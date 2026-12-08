@@ -42,6 +42,33 @@ export interface Release {
 	releaseType: 'theatrical' | 'digital' | 'physical';
 	date: string;
 	precision: DatePrecision;
+	/** Date changes of this Release, oldest first. */
+	history: DateChange[];
+}
+
+/** A recorded Date change. `changedAt` is unix seconds. An empty `newPrecision` means the provider dropped the Release (no date). */
+export interface DateChange {
+	oldDate: string;
+	oldPrecision: DatePrecision;
+	newDate: string;
+	newPrecision: DatePrecision | '';
+	changedAt: number;
+}
+
+export interface Change extends DateChange {
+	country: string;
+	releaseType: 'theatrical' | 'digital' | 'physical' | '';
+}
+
+/** One Item's Date changes on one day; GET /api/changes returns the last 30 days, newest first. */
+export interface ChangeGroup {
+	itemId: number;
+	mediaType: MediaType;
+	name: string;
+	cover: string;
+	/** YYYY-MM-DD */
+	day: string;
+	changes: Change[];
 }
 
 /** GET /api/items/{id} */
