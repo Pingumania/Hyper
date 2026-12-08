@@ -65,6 +65,8 @@ type Item struct {
 	MissingCount     int64
 	MissingSince     sql.NullInt64
 	RemovedAt        sql.NullInt64
+	AirZone          string
+	AirClock         string
 }
 
 type ItemSearch struct {
