@@ -17,15 +17,21 @@ import (
 
 const token = "test-read-token"
 
-// replay serves files under root by request path, the layout the fixture recorder writes.
-func replay(t *testing.T, root string) *tmdb.Client {
+// replay serves files by request path, the layout the fixture recorder writes, from the first root that has the file.
+func replay(t *testing.T, roots ...string) *tmdb.Client {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+token {
 			http.Error(w, "bad auth", http.StatusUnauthorized)
 			return
 		}
-		b, err := os.ReadFile(filepath.Join(root, r.URL.Path+".json"))
+		var b []byte
+		err := os.ErrNotExist
+		for _, root := range roots {
+			if b, err = os.ReadFile(filepath.Join(root, r.URL.Path+".json")); err == nil {
+				break
+			}
+		}
 		if err != nil {
 			http.NotFound(w, r)
 			return
