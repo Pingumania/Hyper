@@ -39,7 +39,8 @@ var bad = provider.Item{
 }
 
 func ep(season, episode int, date, precision string) httpapi.Release {
-	return httpapi.Release{Season: &season, Episode: &episode, Date: date, Precision: precision, History: []httpapi.DateChange{}}
+	// Without an Air time the Local day is the provider's day.
+	return httpapi.Release{Season: &season, Episode: &episode, Date: date, Precision: precision, LocalDay: date, History: []httpapi.DateChange{}}
 }
 
 func TestSeriesDetailShowsStatusNextEpisodeAndEpisodes(t *testing.T) {

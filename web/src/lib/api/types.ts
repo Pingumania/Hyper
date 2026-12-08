@@ -8,6 +8,8 @@ export interface Me {
 	region: string;
 	/** Language code like en or pt-BR, the instance default unless overridden; PATCH /api/me {"language": "de"} changes it. */
 	language: string;
+	/** IANA time zone like Europe/Berlin, empty until set (then the instance time zone applies); PATCH /api/me {"timeZone": "Europe/Berlin"} changes it. */
+	timeZone: string;
 }
 
 /**
@@ -63,6 +65,8 @@ export interface Release {
 	/** Empty for TBA. */
 	date: string;
 	precision: DatePrecision;
+	/** Episodes only: the Local day in the user's Time zone, empty for TBA; `date` stays the provider's day. */
+	localDay?: string;
 	/** Date changes of this Release, oldest first. */
 	history: DateChange[];
 }

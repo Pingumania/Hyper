@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"hyper/internal/auth"
 	"hyper/internal/calendar"
 	"hyper/internal/db"
 )
@@ -67,11 +68,11 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
+	loc := calendar.Location(auth.User(r.Context()))
 	out := []ChangeGroup{}
 	index := map[[2]any]int{}
 	group := func(itemID int64, mediaType, name, cover string, at int64) *ChangeGroup {
-		// shortcut: days are UTC, switch to the user's Time zone once users have one.
-		day := time.Unix(at, 0).UTC().Format(time.DateOnly)
+		day := time.Unix(at, 0).In(loc).Format(time.DateOnly)
 		k := [2]any{itemID, day}
 		i, ok := index[k]
 		if !ok {

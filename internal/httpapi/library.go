@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"hyper/internal/auth"
 	"hyper/internal/db"
@@ -232,7 +231,7 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 	}
 	rows, err := a.Q.ListLibraryPage(r.Context(), db.ListLibraryPageParams{
 		Region: v.region, CollectionID: collectionID, Lang: v.lang, InstanceLang: v.instanceLang, UserID: v.userID,
-		Today: today(auth.User(r.Context()), a.Catalog.Now()), List: list, Off: off, Lim: lim,
+		Today: a.Calendar.Today(auth.User(r.Context())), List: list, Off: off, Lim: lim,
 	})
 	if err != nil {
 		internalError(w, err)
@@ -244,15 +243,4 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 		out.Total = row.Total
 	}
 	writeJSON(w, out)
-}
-
-// today is the user's calendar day in their Time zone, else in the instance time zone.
-func today(u db.User, now time.Time) string {
-	loc := time.Local
-	if u.TimeZone.Valid {
-		if l, err := time.LoadLocation(u.TimeZone.String); err == nil {
-			loc = l
-		}
-	}
-	return now.In(loc).Format(time.DateOnly)
 }

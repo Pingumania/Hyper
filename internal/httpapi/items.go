@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"hyper/internal/auth"
 	"hyper/internal/calendar"
@@ -40,15 +41,17 @@ func (a API) withImage(ctx context.Context, s ItemSummary) ItemSummary {
 
 // Release is keyed by country and Release type for movies, by platform and IGDB region for games, by season and episode for series.
 type Release struct {
-	Country     string       `json:"country,omitempty"`
-	ReleaseType string       `json:"releaseType,omitempty"`
-	Platform    string       `json:"platform,omitempty"`
-	Region      string       `json:"region,omitempty"`
-	Season      *int         `json:"season,omitempty"`
-	Episode     *int         `json:"episode,omitempty"`
-	Date        string       `json:"date"`
-	Precision   string       `json:"precision"`
-	History     []DateChange `json:"history"`
+	Country     string `json:"country,omitempty"`
+	ReleaseType string `json:"releaseType,omitempty"`
+	Platform    string `json:"platform,omitempty"`
+	Region      string `json:"region,omitempty"`
+	Season      *int   `json:"season,omitempty"`
+	Episode     *int   `json:"episode,omitempty"`
+	Date        string `json:"date"`
+	Precision   string `json:"precision"`
+	// LocalDay is an episode's Local day; Date stays the provider's day.
+	LocalDay string       `json:"localDay,omitempty"`
+	History  []DateChange `json:"history"`
 }
 
 // DateChange is one recorded Date change. NewPrecision is empty when the provider dropped the Release.
@@ -275,13 +278,21 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 			internalError(w, err)
 			return
 		}
-		today := today(auth.User(r.Context()), a.Catalog.Now())
+		air, err := a.Q.GetAirTime(r.Context(), id)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		u := auth.User(r.Context())
+		loc := calendar.Location(u)
+		today := a.Calendar.Today(u)
 		for _, rel := range rels {
 			season, episode := int(rel.Season), int(rel.Episode)
-			d.Releases = append(d.Releases, withHistory(Release{Season: &season, Episode: &episode, Date: rel.Date.String, Precision: rel.Precision}))
+			d.Releases = append(d.Releases, withHistory(Release{Season: &season, Episode: &episode, Date: rel.Date.String, Precision: rel.Precision,
+				LocalDay: calendar.LocalDay(rel.Date.String, rel.Precision, air.AirZone, air.AirClock, loc)}))
 		}
 		for i := range d.Releases {
-			if e := &d.Releases[i]; e.Date >= today && (d.NextEpisode == nil || e.Date < d.NextEpisode.Date) {
+			if e := &d.Releases[i]; e.LocalDay >= today && (d.NextEpisode == nil || e.LocalDay < d.NextEpisode.LocalDay) {
 				d.NextEpisode = e
 			}
 		}
@@ -348,6 +359,7 @@ var regionPattern = regexp.MustCompile(`^[A-Z]{2}$`)
 type mePatch struct {
 	Region   *string `json:"region"`
 	Language *string `json:"language"`
+	TimeZone *string `json:"timeZone"`
 }
 
 // patchMe changes the user's own preferences; omitted fields stay unchanged.
@@ -379,6 +391,18 @@ func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		u.Lang = sql.NullString{String: *p.Language, Valid: true}
+	}
+	if p.TimeZone != nil {
+		// LoadLocation also accepts "" and "Local", which are not IANA names.
+		if _, err := time.LoadLocation(*p.TimeZone); err != nil || *p.TimeZone == "" || *p.TimeZone == "Local" {
+			http.Error(w, "timeZone must be an IANA time zone like Europe/Berlin", http.StatusBadRequest)
+			return
+		}
+		if err := a.Q.SetUserTimeZone(r.Context(), db.SetUserTimeZoneParams{TimeZone: sql.NullString{String: *p.TimeZone, Valid: true}, ID: u.ID}); err != nil {
+			internalError(w, err)
+			return
+		}
+		u.TimeZone = sql.NullString{String: *p.TimeZone, Valid: true}
 	}
 	a.writeMe(w, r.Context(), u)
 }

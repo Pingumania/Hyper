@@ -117,6 +117,8 @@ type Me struct {
 	Role     string `json:"role"`
 	Region   string `json:"region"`
 	Language string `json:"language"`
+	// TimeZone is an IANA name like Europe/Berlin, empty until set; empty means the instance time zone.
+	TimeZone string `json:"timeZone"`
 }
 
 func (a API) me(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +136,7 @@ func (a API) writeMe(w http.ResponseWriter, ctx context.Context, u db.User) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang})
+	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang, TimeZone: u.TimeZone.String})
 }
 
 func requireAdmin(next http.Handler) http.Handler {
