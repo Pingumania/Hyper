@@ -65,6 +65,8 @@ type Item struct {
 	OriginalLang string
 	Summary      string
 	Tagline      string
+	Genres       []string
+	Keywords     []string
 	// Cover is an absolute image URL, empty when the provider has none.
 	Cover string
 	// Date and Precision are the provider's own headline date, used until Releases are fetched; Date is empty when unknown.
@@ -90,8 +92,7 @@ type Release struct {
 	Precision   string
 }
 
-// Details is Hyper's display-only document for an Item (ADR 0003), stored as JSON per Item and Language.
+// Details is Hyper's display-only document for an Item (ADR 0003), stored once as JSON; text that differs by Language belongs on Item.
 type Details struct {
-	Genres  []string `json:"genres,omitempty"`
-	Runtime int      `json:"runtime,omitempty"`
+	Runtime int `json:"runtime,omitempty"`
 }

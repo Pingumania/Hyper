@@ -49,7 +49,7 @@ func (cfg Config) catalog() (*catalog.Catalog, settings.Store) {
 			&igdb.Client{BaseURL: igdb.BaseURL, TokenURL: igdb.TokenURL, Credentials: igdbCredentials(store)},
 		}
 	}
-	return &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now}, store
+	return &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now, Settings: store}, store
 }
 
 // NewWorker returns the sync worker for the same database and providers as New.

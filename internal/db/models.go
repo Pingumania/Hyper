@@ -61,15 +61,10 @@ type Item struct {
 	SeriesStatus     sql.NullString
 	SeasonsSyncedAt  sql.NullInt64
 	Popularity       float64
+	Details          string
 	MissingCount     int64
 	MissingSince     sql.NullInt64
 	RemovedAt        sql.NullInt64
-}
-
-type ItemDetail struct {
-	ItemID int64
-	Lang   string
-	Json   string
 }
 
 type ItemSearch struct {
@@ -78,11 +73,13 @@ type ItemSearch struct {
 }
 
 type ItemText struct {
-	ItemID  int64
-	Lang    string
-	Name    string
-	Summary string
-	Tagline string
+	ItemID   int64
+	Lang     string
+	Name     string
+	Summary  string
+	Tagline  string
+	Genres   string
+	Keywords string
 }
 
 type LibraryItem struct {

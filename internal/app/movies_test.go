@@ -24,7 +24,8 @@ var matrix = provider.Item{
 		{Country: "DE", ReleaseType: provider.Theatrical, Date: "1999-06-17", Precision: provider.Day},
 		{Country: "AU", ReleaseType: provider.Theatrical, Date: "1999-03-25", Precision: provider.Day},
 	},
-	Details: provider.Details{Genres: []string{"Action", "Science Fiction"}, Runtime: 136},
+	Genres:  []string{"Action", "Science Fiction"},
+	Details: provider.Details{Runtime: 136},
 }
 
 var undated = provider.Item{
@@ -98,8 +99,8 @@ func TestOpenFetchesOnceAndShowsReleases(t *testing.T) {
 	if d.Tagline != "Believe the unbelievable." || d.Summary != matrix.Summary || len(d.Releases) != 4 {
 		t.Fatalf("detail %+v", d)
 	}
-	if string(d.Details) != `{"genres":["Action","Science Fiction"],"runtime":136}` {
-		t.Fatalf("details %s", d.Details)
+	if string(d.Details) != `{"runtime":136}` || string(d.Genres) != `["Action","Science Fiction"]` {
+		t.Fatalf("details %s, genres %v", d.Details, d.Genres)
 	}
 	// Region defaults to US: earliest US Release, not the earlier AU one.
 	if d.PrimaryReleaseDate != "1999-03-31" {

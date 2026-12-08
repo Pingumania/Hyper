@@ -16,6 +16,7 @@ import (
 	"hyper/internal/db"
 	"hyper/internal/provider"
 	"hyper/internal/provider/igdb"
+	"hyper/internal/settings"
 )
 
 // ItemSummary is one Item in search results and the Library.
@@ -64,6 +65,8 @@ type ItemDetail struct {
 	ItemSummary
 	Summary  string          `json:"summary"`
 	Tagline  string          `json:"tagline"`
+	Genres   json.RawMessage `json:"genres"`
+	Keywords json.RawMessage `json:"keywords"`
 	Details  json.RawMessage `json:"details"`
 	Releases []Release       `json:"releases"`
 	// RemovedAt is when the Item became Removed (unix seconds), 0 while the provider still has it.
@@ -74,10 +77,10 @@ type ItemDetail struct {
 	NextEpisode *Release `json:"nextEpisode,omitempty"`
 }
 
-// view is what every Item query needs from the request: who asks, their Region and their Language.
+// view is what every Item query needs from the request: who asks, their Region, their Language and the instance Language that missing text falls back to.
 type view struct {
-	userID       int64
-	region, lang string
+	userID                     int64
+	region, lang, instanceLang string
 }
 
 func (a API) view(ctx context.Context) (view, error) {
@@ -86,8 +89,8 @@ func (a API) view(ctx context.Context) (view, error) {
 	if err != nil {
 		return view{}, err
 	}
-	lang, err := a.Settings.Get(ctx, "default_language")
-	return view{u.ID, region, lang}, err
+	lang, instance, err := a.Settings.Language(ctx, u)
+	return view{u.ID, region, lang, instance}, err
 }
 
 func (a API) region(ctx context.Context, u db.User) (string, error) {
@@ -162,7 +165,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	p.UserID, p.Region, p.Lang = v.userID, v.region, v.lang
+	p.UserID, p.Region, p.Lang, p.InstanceLang = v.userID, v.region, v.lang, v.instanceLang
 	rows, err := a.Q.SearchItems(r.Context(), p)
 	if err != nil {
 		internalError(w, err)
@@ -183,7 +186,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		catalogError(w, err)
 		return
 	}
-	summaries, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, Ids: ids})
+	summaries, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
 	if err != nil {
 		internalError(w, err)
 		return
@@ -211,11 +214,11 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	if err := a.Catalog.EnsureFull(r.Context(), id, v.lang); err != nil {
+	if err := a.Catalog.EnsureFull(r.Context(), id); err != nil {
 		catalogError(w, err)
 		return
 	}
-	row, err := a.Q.GetItem(r.Context(), db.GetItemParams{UserID: v.userID, Region: v.region, Lang: v.lang, ID: id})
+	row, err := a.Q.GetItem(r.Context(), db.GetItemParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, ID: id})
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "item not found", http.StatusNotFound)
 		return
@@ -226,7 +229,8 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	}
 	d := ItemDetail{
 		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
-		Summary:     row.Summary, Tagline: row.Tagline, Details: json.RawMessage(row.Details), Releases: []Release{},
+		Summary:     row.Summary, Tagline: row.Tagline, Genres: json.RawMessage(row.Genres), Keywords: json.RawMessage(row.Keywords),
+		Details: json.RawMessage(row.Details), Releases: []Release{},
 	}
 	removedAt, err := a.Q.GetItemRemovedAt(r.Context(), id)
 	if err != nil {
@@ -321,11 +325,7 @@ func (a API) track(w http.ResponseWriter, r *http.Request) {
 
 // trackItem fetches the Item in full if needed and adds it to the user's Library.
 func (a API) trackItem(ctx context.Context, id int64) error {
-	lang, err := a.Settings.Get(ctx, "default_language")
-	if err != nil {
-		return err
-	}
-	if err := a.Catalog.EnsureFull(ctx, id, lang); err != nil {
+	if err := a.Catalog.EnsureFull(ctx, id); err != nil {
 		return err
 	}
 	return a.Q.TrackItem(ctx, db.TrackItemParams{UserID: auth.User(ctx).ID, ItemID: id, AddedAt: a.Catalog.Now().Unix()})
@@ -346,7 +346,8 @@ func (a API) untrack(w http.ResponseWriter, r *http.Request) {
 var regionPattern = regexp.MustCompile(`^[A-Z]{2}$`)
 
 type mePatch struct {
-	Region *string `json:"region"`
+	Region   *string `json:"region"`
+	Language *string `json:"language"`
 }
 
 // patchMe changes the user's own preferences; omitted fields stay unchanged.
@@ -367,6 +368,17 @@ func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		u.Region = sql.NullString{String: *p.Region, Valid: true}
+	}
+	if p.Language != nil {
+		if err := settings.ValidLanguage(*p.Language); err != nil {
+			http.Error(w, "language "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err := a.Q.SetUserLanguage(r.Context(), db.SetUserLanguageParams{Lang: sql.NullString{String: *p.Language, Valid: true}, ID: u.ID}); err != nil {
+			internalError(w, err)
+			return
+		}
+		u.Lang = sql.NullString{String: *p.Language, Valid: true}
 	}
 	a.writeMe(w, r.Context(), u)
 }

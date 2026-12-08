@@ -62,9 +62,12 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	if err := s.Images.Evict(ctx, mb<<20); err != nil {
 		return fmt.Errorf("evict images: %w", err)
 	}
-	lang, err := s.Settings.Get(ctx, "default_language")
+	langs, err := s.Settings.Languages(ctx)
 	if err != nil {
 		return err
+	}
+	if err := q.DeleteTextsNotIn(ctx, langs); err != nil {
+		return fmt.Errorf("drop unused languages: %w", err)
 	}
 	monthly, err := s.interval(ctx, "sync_monthly_interval")
 	if err != nil {
@@ -84,7 +87,7 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 			}
 		}
 		if !next.After(now) {
-			if err := s.refresh(ctx, q, it.ID, lang, monthly); err != nil {
+			if err := s.refresh(ctx, q, it.ID, monthly); err != nil {
 				return err
 			}
 			if next, err = s.next(ctx, q, it.ID, s.Now()); err != nil {
@@ -99,8 +102,8 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 }
 
 // refresh syncs one Item and counts provider 404s towards Removed; other provider errors are only logged.
-func (s *Syncer) refresh(ctx context.Context, q *db.Queries, id int64, lang string, monthly time.Duration) error {
-	err := s.Catalog.Sync(ctx, id, lang, monthly)
+func (s *Syncer) refresh(ctx context.Context, q *db.Queries, id int64, monthly time.Duration) error {
+	err := s.Catalog.Sync(ctx, id, monthly)
 	switch {
 	case err == nil:
 		err = q.ClearMissing(ctx, id)

@@ -6,6 +6,8 @@ export interface Me {
 	role: 'user' | 'admin';
 	/** Two-letter country code; PATCH /api/me {"region": "DE"} changes it. */
 	region: string;
+	/** Language code like en or pt-BR, the instance default unless overridden; PATCH /api/me {"language": "de"} changes it. */
+	language: string;
 }
 
 /**
@@ -103,7 +105,10 @@ export interface ChangeGroup {
 export interface ItemDetail extends ItemSummary {
 	summary: string;
 	tagline: string;
-	details: { genres?: string[]; runtime?: number };
+	/** In the user's Language, else the instance Language. */
+	genres: string[];
+	keywords: string[];
+	details: { runtime?: number };
 	releases: Release[];
 	/** Unix seconds when the Item became Removed; absent while the provider has it. */
 	removedAt?: number;

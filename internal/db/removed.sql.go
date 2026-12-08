@@ -71,18 +71,20 @@ func (q *Queries) ListPurgeableItems(ctx context.Context, cutoff int64) ([]int64
 }
 
 const listRemovedChanges = `-- name: ListRemovedChanges :many
-SELECT i.id, i.media_type, i.cover, CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name, CAST(i.removed_at AS INTEGER) AS removed_at
+SELECT i.id, i.media_type, i.cover, CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name, CAST(i.removed_at AS INTEGER) AS removed_at
 FROM items i
 JOIN library_items l ON l.item_id = i.id AND l.user_id = ?1
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?2
-WHERE i.removed_at >= CAST(?3 AS INTEGER)
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?3
+WHERE i.removed_at >= CAST(?4 AS INTEGER)
 ORDER BY i.removed_at DESC, i.id DESC
 `
 
 type ListRemovedChangesParams struct {
-	UserID int64
-	Lang   string
-	Since  int64
+	UserID       int64
+	Lang         string
+	InstanceLang string
+	Since        int64
 }
 
 type ListRemovedChangesRow struct {
@@ -95,7 +97,12 @@ type ListRemovedChangesRow struct {
 
 // Removed Items in the user's Library since a time, newest first.
 func (q *Queries) ListRemovedChanges(ctx context.Context, arg ListRemovedChangesParams) ([]ListRemovedChangesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listRemovedChanges, arg.UserID, arg.Lang, arg.Since)
+	rows, err := q.db.QueryContext(ctx, listRemovedChanges,
+		arg.UserID,
+		arg.Lang,
+		arg.InstanceLang,
+		arg.Since,
+	)
 	if err != nil {
 		return nil, err
 	}

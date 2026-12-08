@@ -147,6 +147,7 @@ func TestSeriesSyncTiers(t *testing.T) {
 func TestSeriesSyncSkipsFinishedSeasonsUntilMonthly(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
+	german(t, a)
 	trackOne(t, a, c, greys)
 	for day := 1; day <= 29; day++ {
 		a.Clock.Set(apptest.Start.Add(time.Duration(day) * 24 * time.Hour))
@@ -161,8 +162,8 @@ func TestSeriesSyncSkipsFinishedSeasonsUntilMonthly(t *testing.T) {
 	if got := a.Provider.Skipped(greys.ProviderID); len(got) != 0 {
 		t.Fatalf("monthly: skipped %v", got)
 	}
-	if n := a.Provider.Fetches(greys.ProviderID); n != 31 {
-		t.Fatalf("fetches = %d", n)
+	if n := a.Provider.Fetches(greys.ProviderID); n != 62 {
+		t.Fatalf("fetches = %d, want 31 syncs in 2 Languages", n)
 	}
 }
 
