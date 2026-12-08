@@ -18,12 +18,15 @@ import (
 type API struct {
 	Sessions auth.Sessions
 	Settings settings.Store
+	OIDC     *auth.OIDC
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
 func (a API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/login", a.login)
+	mux.HandleFunc("GET /api/auth/oidc/login", a.OIDC.Login)
+	mux.HandleFunc("GET /api/auth/oidc/callback", a.OIDC.Callback)
 	authed := http.NewServeMux()
 	authed.HandleFunc("POST /api/logout", a.logout)
 	authed.HandleFunc("GET /api/me", a.me)
@@ -47,6 +50,10 @@ func (a API) login(w http.ResponseWriter, r *http.Request) {
 	c, err := a.Sessions.Login(r.Context(), req.Username, req.Password)
 	if errors.Is(err, auth.ErrInvalidLogin) {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	if errors.Is(err, auth.ErrDisabled) {
+		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}
 	if err != nil {
