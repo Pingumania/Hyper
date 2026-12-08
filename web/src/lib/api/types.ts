@@ -37,9 +37,13 @@ export interface ItemSummary {
 	tracked: boolean;
 }
 
+/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, one per platform for the user's Region. */
 export interface Release {
-	country: string;
-	releaseType: 'theatrical' | 'digital' | 'physical';
+	country?: string;
+	releaseType?: 'theatrical' | 'digital' | 'physical';
+	platform?: string;
+	region?: string;
+	/** Empty for TBA. */
 	date: string;
 	precision: DatePrecision;
 	/** Date changes of this Release, oldest first. */
@@ -58,6 +62,9 @@ export interface DateChange {
 export interface Change extends DateChange {
 	country: string;
 	releaseType: 'theatrical' | 'digital' | 'physical' | '';
+	/** Set for game Releases. */
+	platform?: string;
+	region?: string;
 }
 
 /** One Item's Date changes on one day; GET /api/changes returns the last 30 days, newest first. */
