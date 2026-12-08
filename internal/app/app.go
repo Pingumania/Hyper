@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"hyper/internal/auth"
@@ -13,6 +14,7 @@ import (
 	"hyper/internal/db"
 	"hyper/internal/feed"
 	"hyper/internal/httpapi"
+	"hyper/internal/images"
 	"hyper/internal/provider"
 	"hyper/internal/provider/igdb"
 	"hyper/internal/provider/tmdb"
@@ -30,6 +32,12 @@ type Config struct {
 	Providers []provider.Provider
 	// PublicURL is the external base URL, used for the OIDC redirect URI and Feed URLs.
 	PublicURL string
+	// DataDir is the data directory; cached images live in its images subdirectory.
+	DataDir string
+}
+
+func (cfg Config) images() *images.Cache {
+	return &images.Cache{DB: cfg.DB, Dir: filepath.Join(cfg.DataDir, "images"), Now: cfg.Now}
 }
 
 func (cfg Config) catalog() (*catalog.Catalog, settings.Store) {
@@ -47,7 +55,7 @@ func (cfg Config) catalog() (*catalog.Catalog, settings.Store) {
 // NewWorker returns the sync worker for the same database and providers as New.
 func NewWorker(cfg Config) *syncer.Syncer {
 	cat, store := cfg.catalog()
-	return &syncer.Syncer{DB: cfg.DB, Catalog: cat, Settings: store, Now: cfg.Now}
+	return &syncer.Syncer{DB: cfg.DB, Catalog: cat, Settings: store, Images: cfg.images(), Now: cfg.Now}
 }
 
 // New returns the whole app as one handler.
@@ -57,9 +65,11 @@ func New(cfg Config) http.Handler {
 	cat, store := cfg.catalog()
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
 	cal := calendar.Calendar{Q: q, Settings: store, Now: cfg.Now}
+	imgs := cfg.images()
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, PublicURL: cfg.PublicURL}.Handler())
+	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, Images: imgs, PublicURL: cfg.PublicURL}.Handler())
 	mux.Handle("GET /feed/{token}", feed.Feed{Q: q, Calendar: cal})
+	mux.Handle("GET /images/{item}/{key}", sessions.Require(imgs))
 	mux.HandleFunc("GET /{$}", placeholder)
 	return mux
 }

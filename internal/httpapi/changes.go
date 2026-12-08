@@ -23,13 +23,15 @@ type Change struct {
 
 // ChangeGroup is the Date changes of one Item on one day, as GET /api/changes returns them newest first. Removed means the Item became Removed that day.
 type ChangeGroup struct {
-	ItemID    int64    `json:"itemId"`
-	MediaType string   `json:"mediaType"`
-	Name      string   `json:"name"`
-	Cover     string   `json:"cover"`
-	Day       string   `json:"day"`
-	Removed   bool     `json:"removed,omitempty"`
-	Changes   []Change `json:"changes"`
+	ItemID    int64  `json:"itemId"`
+	MediaType string `json:"mediaType"`
+	Name      string `json:"name"`
+	Cover     string `json:"cover"`
+	// CoverBlurhash is empty until the cover is first loaded.
+	CoverBlurhash string   `json:"coverBlurhash"`
+	Day           string   `json:"day"`
+	Removed       bool     `json:"removed,omitempty"`
+	Changes       []Change `json:"changes"`
 }
 
 // refresh fetches an Item from its provider now instead of waiting for its sync tier.
@@ -77,7 +79,9 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			i = len(out)
 			index[k] = i
-			out = append(out, ChangeGroup{ItemID: itemID, MediaType: mediaType, Name: name, Cover: cover, Day: day, Changes: []Change{}})
+			g := ChangeGroup{ItemID: itemID, MediaType: mediaType, Name: name, Day: day, Changes: []Change{}}
+			g.Cover, g.CoverBlurhash = a.Images.Ref(r.Context(), itemID, cover)
+			out = append(out, g)
 		}
 		return &out[i]
 	}

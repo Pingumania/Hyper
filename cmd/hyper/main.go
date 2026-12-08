@@ -104,7 +104,7 @@ func run() error {
 		}
 	}
 
-	appCfg := app.Config{DB: sqlDB, Now: time.Now, Getenv: os.Getenv, PublicURL: cfg.PublicURL}
+	appCfg := app.Config{DB: sqlDB, Now: time.Now, Getenv: os.Getenv, PublicURL: cfg.PublicURL, DataDir: cfg.DataDir}
 	go app.NewWorker(appCfg).Run(ctx)
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
