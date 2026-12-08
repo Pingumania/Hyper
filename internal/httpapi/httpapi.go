@@ -3,6 +3,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -12,12 +13,16 @@ import (
 	"net/http"
 
 	"hyper/internal/auth"
+	"hyper/internal/catalog"
+	"hyper/internal/db"
 	"hyper/internal/settings"
 )
 
 type API struct {
 	Sessions auth.Sessions
 	Settings settings.Store
+	Catalog  *catalog.Catalog
+	Q        *db.Queries
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
@@ -27,6 +32,12 @@ func (a API) Handler() http.Handler {
 	authed := http.NewServeMux()
 	authed.HandleFunc("POST /api/logout", a.logout)
 	authed.HandleFunc("GET /api/me", a.me)
+	authed.HandleFunc("PATCH /api/me", a.patchMe)
+	authed.HandleFunc("GET /api/search", a.search)
+	authed.HandleFunc("GET /api/items/{id}", a.item)
+	authed.HandleFunc("GET /api/library", a.library)
+	authed.HandleFunc("PUT /api/library/{id}", a.track)
+	authed.HandleFunc("DELETE /api/library/{id}", a.untrack)
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	mux.Handle("/api/", a.Sessions.Require(authed))
@@ -71,11 +82,20 @@ func (a API) logout(w http.ResponseWriter, r *http.Request) {
 type Me struct {
 	Username string `json:"username"`
 	Role     string `json:"role"`
+	Region   string `json:"region"`
 }
 
 func (a API) me(w http.ResponseWriter, r *http.Request) {
-	u := auth.User(r.Context())
-	writeJSON(w, Me{Username: u.Username, Role: u.Role})
+	a.writeMe(w, r.Context(), auth.User(r.Context()))
+}
+
+func (a API) writeMe(w http.ResponseWriter, ctx context.Context, u db.User) {
+	region, err := a.region(ctx, u)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region})
 }
 
 func requireAdmin(next http.Handler) http.Handler {

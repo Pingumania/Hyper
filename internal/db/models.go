@@ -8,6 +8,49 @@ import (
 	"database/sql"
 )
 
+type Item struct {
+	ID               int64
+	Provider         string
+	ProviderID       string
+	MediaType        string
+	Depth            string
+	OriginalName     string
+	OriginalLang     string
+	Cover            string
+	ShallowDate      sql.NullString
+	ShallowPrecision string
+	SyncedAt         sql.NullInt64
+}
+
+type ItemDetail struct {
+	ItemID int64
+	Lang   string
+	Json   string
+}
+
+type ItemText struct {
+	ItemID  int64
+	Lang    string
+	Name    string
+	Summary string
+	Tagline string
+}
+
+type LibraryItem struct {
+	UserID  int64
+	ItemID  int64
+	AddedAt int64
+}
+
+type Release struct {
+	ID          int64
+	ItemID      int64
+	Country     sql.NullString
+	ReleaseType sql.NullString
+	Date        sql.NullString
+	Precision   string
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    int64
