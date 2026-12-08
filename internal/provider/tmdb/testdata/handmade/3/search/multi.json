@@ -4,7 +4,10 @@
     {
       "adult": false,
       "backdrop_path": "/tlm8UkiQsitc8rSuIAscQDCnP8d.jpg",
-      "genre_ids": [28, 878],
+      "genre_ids": [
+        28,
+        878
+      ],
       "id": 603,
       "original_language": "en",
       "original_title": "The Matrix",
@@ -15,7 +18,39 @@
       "title": "The Matrix",
       "video": false,
       "vote_average": 8.266,
-      "vote_count": 29458
+      "vote_count": 29458,
+      "media_type": "movie"
+    },
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "genre_ids": [
+        18
+      ],
+      "id": 1416,
+      "media_type": "tv",
+      "name": "Grey's Matrix",
+      "original_language": "en",
+      "original_name": "Grey's Matrix",
+      "overview": "A series.",
+      "popularity": 12.0,
+      "poster_path": "/gO8Fo47KV1opiutRDdBS5jclTQB.jpg",
+      "first_air_date": "2005-03-27",
+      "origin_country": [
+        "US"
+      ],
+      "vote_average": 8.2,
+      "vote_count": 10000
+    },
+    {
+      "adult": false,
+      "id": 6384,
+      "media_type": "person",
+      "name": "Keanu Reeves",
+      "original_name": "Keanu Reeves",
+      "popularity": 30.0,
+      "profile_path": "/x.jpg",
+      "known_for_department": "Acting"
     },
     {
       "adult": false,
@@ -31,9 +66,10 @@
       "title": "The Matrix (Untitled)",
       "video": false,
       "vote_average": 0,
-      "vote_count": 0
+      "vote_count": 0,
+      "media_type": "movie"
     }
   ],
   "total_pages": 1,
-  "total_results": 2
+  "total_results": 4
 }

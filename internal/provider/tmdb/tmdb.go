@@ -104,19 +104,41 @@ func (m movie) item() provider.Item {
 
 func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Item, error) {
 	var res struct {
-		Results []movie `json:"results"`
+		Results []json.RawMessage `json:"results"`
 	}
-	if err := c.get(ctx, "/3/search/movie", url.Values{"query": {query}, "language": {lang}}, &res); err != nil {
+	if err := c.get(ctx, "/3/search/multi", url.Values{"query": {query}, "language": {lang}}, &res); err != nil {
 		return nil, err
 	}
-	items := make([]provider.Item, len(res.Results))
-	for i, m := range res.Results {
-		items[i] = m.item()
+	var items []provider.Item
+	for _, raw := range res.Results {
+		var kind struct {
+			MediaType string `json:"media_type"`
+		}
+		if err := json.Unmarshal(raw, &kind); err != nil {
+			return nil, fmt.Errorf("tmdb search: decode: %w", err)
+		}
+		var err error
+		switch kind.MediaType {
+		case "movie":
+			var m movie
+			err = json.Unmarshal(raw, &m)
+			items = append(items, m.item())
+		case "tv":
+			var s series
+			err = json.Unmarshal(raw, &s)
+			items = append(items, s.item())
+		}
+		if err != nil {
+			return nil, fmt.Errorf("tmdb search: decode: %w", err)
+		}
 	}
 	return items, nil
 }
 
 func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.Item, error) {
+	if strings.HasPrefix(providerID, "tv/") {
+		return c.FetchSeries(ctx, providerID, lang, nil)
+	}
 	id, ok := strings.CutPrefix(providerID, "movie/")
 	if !ok {
 		return provider.Item{}, fmt.Errorf("tmdb fetch %q: %w", providerID, provider.ErrNotFound)
