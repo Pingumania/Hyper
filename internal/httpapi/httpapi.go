@@ -59,6 +59,8 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("GET /api/calendar/agenda", a.calendarAgenda)
 	authed.HandleFunc("POST /api/feed", a.newFeed)
 	authed.HandleFunc("GET /api/items/{id}/calendar.ics", a.itemCalendar)
+	authed.HandleFunc("GET /api/changes", a.changes)
+	authed.Handle("POST /api/items/{id}/refresh", requireAdmin(http.HandlerFunc(a.refresh)))
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))

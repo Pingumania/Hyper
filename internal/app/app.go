@@ -16,6 +16,7 @@ import (
 	"hyper/internal/provider"
 	"hyper/internal/provider/tmdb"
 	"hyper/internal/settings"
+	"hyper/internal/syncer"
 )
 
 type Config struct {
@@ -30,10 +31,7 @@ type Config struct {
 	PublicURL string
 }
 
-// New returns the whole app as one handler.
-func New(cfg Config) http.Handler {
-	q := db.New(cfg.DB)
-	sessions := auth.Sessions{Q: q, Now: cfg.Now}
+func (cfg Config) catalog() (*catalog.Catalog, settings.Store) {
 	store := settings.Store{DB: cfg.DB, Getenv: cfg.Getenv}
 	providers := cfg.Providers
 	if providers == nil {
@@ -41,8 +39,21 @@ func New(cfg Config) http.Handler {
 			&tmdb.Client{BaseURL: tmdb.BaseURL, Token: func(ctx context.Context) (string, error) { return store.Get(ctx, "tmdb_api_key") }},
 		}
 	}
+	return &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now}, store
+}
+
+// NewWorker returns the sync worker for the same database and providers as New.
+func NewWorker(cfg Config) *syncer.Syncer {
+	cat, store := cfg.catalog()
+	return &syncer.Syncer{DB: cfg.DB, Catalog: cat, Settings: store, Now: cfg.Now}
+}
+
+// New returns the whole app as one handler.
+func New(cfg Config) http.Handler {
+	q := db.New(cfg.DB)
+	sessions := auth.Sessions{Q: q, Now: cfg.Now}
+	cat, store := cfg.catalog()
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
-	cat := &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now}
 	cal := calendar.Calendar{Q: q, Settings: store, Now: cfg.Now}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, PublicURL: cfg.PublicURL}.Handler())
