@@ -4,8 +4,10 @@ package syncer
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"hyper/internal/catalog"
@@ -65,8 +67,8 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 			}
 		}
 		if !next.After(now) {
-			if err := s.Catalog.Refresh(ctx, it.ID, lang); err != nil {
-				slog.Error("sync item", "item", it.ID, "err", err)
+			if err := s.refresh(ctx, q, it.ID, lang); err != nil {
+				return err
 			}
 			if next, err = s.next(ctx, q, it.ID, s.Now()); err != nil {
 				return err
@@ -75,6 +77,45 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 		if err := q.SetNextSync(ctx, db.SetNextSyncParams{NextSyncAt: sql.NullInt64{Int64: next.Unix(), Valid: true}, ID: it.ID}); err != nil {
 			return fmt.Errorf("schedule item %d: %w", it.ID, err)
 		}
+	}
+	return s.purge(ctx, q, now)
+}
+
+// refresh syncs one Item and counts provider 404s towards Removed; other provider errors are only logged.
+func (s *Syncer) refresh(ctx context.Context, q *db.Queries, id int64, lang string) error {
+	err := s.Catalog.Refresh(ctx, id, lang)
+	switch {
+	case err == nil:
+		err = q.ClearMissing(ctx, id)
+	case errors.Is(err, catalog.ErrGone):
+		err = q.MarkMissing(ctx, db.MarkMissingParams{Now: s.Now().Unix(), ID: id})
+	default:
+		slog.Error("sync item", "item", id, "err", err)
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("item %d missing state: %w", id, err)
+	}
+	return nil
+}
+
+// purge deletes Removed Items past the grace period and Removed Items nobody tracks.
+func (s *Syncer) purge(ctx context.Context, q *db.Queries, now time.Time) error {
+	v, err := s.Settings.Get(ctx, "removed_grace_days")
+	if err != nil {
+		return err
+	}
+	days, err := strconv.Atoi(v)
+	if err != nil {
+		return fmt.Errorf("removed_grace_days: %w", err)
+	}
+	purged, err := q.PurgeRemovedItems(ctx, now.AddDate(0, 0, -days).Unix())
+	if err != nil {
+		return fmt.Errorf("purge removed items: %w", err)
+	}
+	// HOOK(ticket 15 images): delete the cached images of each purged Item (p.ID, p.Cover) here.
+	for _, p := range purged {
+		slog.Info("purged removed item", "item", p.ID)
 	}
 	return nil
 }
