@@ -50,6 +50,8 @@ type App struct {
 	DB      *sql.DB
 	Clock   *Clock
 	DataDir string
+	// Env is the app's environment; tests set entries to pin settings.
+	Env map[string]string
 }
 
 // New opens a fresh migrated database in a temp dir and builds the app on it.
@@ -65,11 +67,13 @@ func New(t testing.TB) *App {
 	if err := db.Migrate(context.Background(), sqlDB, db.Migrations, filepath.Join(dir, "backups"), clock.Now()); err != nil {
 		t.Fatal(err)
 	}
+	env := map[string]string{}
 	return &App{
-		Handler: app.New(app.Config{DB: sqlDB, Now: clock.Now}),
+		Handler: app.New(app.Config{DB: sqlDB, Now: clock.Now, Getenv: func(k string) string { return env[k] }}),
 		DB:      sqlDB,
 		Clock:   clock,
 		DataDir: dir,
+		Env:     env,
 	}
 }
 

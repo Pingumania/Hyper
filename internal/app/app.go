@@ -9,12 +9,15 @@ import (
 	"hyper/internal/auth"
 	"hyper/internal/db"
 	"hyper/internal/httpapi"
+	"hyper/internal/settings"
 )
 
 type Config struct {
 	DB *sql.DB
 	// Now is the only time source; every time decision goes through it.
 	Now func() time.Time
+	// Getenv reads the env overrides for instance settings.
+	Getenv func(string) string
 }
 
 // New returns the whole app as one handler.
@@ -22,7 +25,7 @@ func New(cfg Config) http.Handler {
 	q := db.New(cfg.DB)
 	sessions := auth.Sessions{Q: q, Now: cfg.Now}
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.API{Sessions: sessions}.Handler())
+	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: settings.Store{DB: cfg.DB, Getenv: cfg.Getenv}}.Handler())
 	mux.HandleFunc("GET /{$}", placeholder)
 	return mux
 }

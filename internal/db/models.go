@@ -14,6 +14,11 @@ type Session struct {
 	ExpiresAt int64
 }
 
+type Setting struct {
+	Key   string
+	Value string
+}
+
 type User struct {
 	ID            int64
 	OidcSub       sql.NullString
