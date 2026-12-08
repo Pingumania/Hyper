@@ -5,3 +5,12 @@ ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash, rol
 
 -- name: GetUserByUsername :one
 SELECT * FROM users WHERE username = ?;
+
+-- name: GetUserByOIDCSub :one
+SELECT * FROM users WHERE oidc_sub = ?;
+
+-- name: CreateOIDCUser :one
+INSERT INTO users (oidc_sub, username, role) VALUES (?, ?, 'user') RETURNING *;
+
+-- name: GetFirstAdmin :one
+SELECT * FROM users WHERE role = 'admin' ORDER BY id LIMIT 1;

@@ -10,6 +10,77 @@ import (
 	"database/sql"
 )
 
+const createOIDCUser = `-- name: CreateOIDCUser :one
+INSERT INTO users (oidc_sub, username, role) VALUES (?, ?, 'user') RETURNING id, oidc_sub, username, password_hash, role, disabled, region, lang, time_zone, feed_token_hash
+`
+
+type CreateOIDCUserParams struct {
+	OidcSub  sql.NullString
+	Username string
+}
+
+func (q *Queries) CreateOIDCUser(ctx context.Context, arg CreateOIDCUserParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, createOIDCUser, arg.OidcSub, arg.Username)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.OidcSub,
+		&i.Username,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Disabled,
+		&i.Region,
+		&i.Lang,
+		&i.TimeZone,
+		&i.FeedTokenHash,
+	)
+	return i, err
+}
+
+const getFirstAdmin = `-- name: GetFirstAdmin :one
+SELECT id, oidc_sub, username, password_hash, role, disabled, region, lang, time_zone, feed_token_hash FROM users WHERE role = 'admin' ORDER BY id LIMIT 1
+`
+
+func (q *Queries) GetFirstAdmin(ctx context.Context) (User, error) {
+	row := q.db.QueryRowContext(ctx, getFirstAdmin)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.OidcSub,
+		&i.Username,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Disabled,
+		&i.Region,
+		&i.Lang,
+		&i.TimeZone,
+		&i.FeedTokenHash,
+	)
+	return i, err
+}
+
+const getUserByOIDCSub = `-- name: GetUserByOIDCSub :one
+SELECT id, oidc_sub, username, password_hash, role, disabled, region, lang, time_zone, feed_token_hash FROM users WHERE oidc_sub = ?
+`
+
+func (q *Queries) GetUserByOIDCSub(ctx context.Context, oidcSub sql.NullString) (User, error) {
+	row := q.db.QueryRowContext(ctx, getUserByOIDCSub, oidcSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.OidcSub,
+		&i.Username,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Disabled,
+		&i.Region,
+		&i.Lang,
+		&i.TimeZone,
+		&i.FeedTokenHash,
+	)
+	return i, err
+}
+
 const getUserByUsername = `-- name: GetUserByUsername :one
 SELECT id, oidc_sub, username, password_hash, role, disabled, region, lang, time_zone, feed_token_hash FROM users WHERE username = ?
 `

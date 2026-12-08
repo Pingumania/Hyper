@@ -25,7 +25,10 @@ const (
 	SessionTTL = 30 * 24 * time.Hour
 )
 
-var ErrInvalidLogin = errors.New("invalid username or password")
+var (
+	ErrInvalidLogin = errors.New("invalid username or password")
+	ErrDisabled     = errors.New("this account is disabled; ask an admin to enable it")
+)
 
 // argon2id parameters from RFC 9106's second recommended option.
 const (
@@ -110,13 +113,21 @@ func (s Sessions) Login(ctx context.Context, username, password string) (*http.C
 	if err != nil {
 		return nil, fmt.Errorf("login: %w", err)
 	}
-	if !u.PasswordHash.Valid || !checkPassword(u.PasswordHash.String, password) || u.Disabled != 0 {
+	if !u.PasswordHash.Valid || !checkPassword(u.PasswordHash.String, password) {
 		return nil, ErrInvalidLogin
 	}
+	if u.Disabled != 0 {
+		return nil, ErrDisabled
+	}
+	return s.Start(ctx, u.ID)
+}
+
+// Start creates a session for userID and returns its cookie.
+func (s Sessions) Start(ctx context.Context, userID int64) (*http.Cookie, error) {
 	token := rand.Text()
 	expires := s.Now().Add(SessionTTL)
-	if err := s.Q.CreateSession(ctx, db.CreateSessionParams{TokenHash: hashToken(token), UserID: u.ID, ExpiresAt: expires.Unix()}); err != nil {
-		return nil, fmt.Errorf("login: %w", err)
+	if err := s.Q.CreateSession(ctx, db.CreateSessionParams{TokenHash: hashToken(token), UserID: userID, ExpiresAt: expires.Unix()}); err != nil {
+		return nil, fmt.Errorf("start session: %w", err)
 	}
 	return &http.Cookie{
 		Name:     CookieName,
