@@ -33,7 +33,7 @@ type Catalog struct {
 	Now       func() time.Time
 	// Settings says which Languages are in use; full fetches cover all of them.
 	Settings settings.Store
-	group     singleflight.Group
+	group    singleflight.Group
 }
 
 func (c *Catalog) provider(name string) provider.Provider {
