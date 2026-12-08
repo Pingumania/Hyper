@@ -11,6 +11,7 @@ import (
 	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
+	"hyper/internal/feed"
 	"hyper/internal/httpapi"
 	"hyper/internal/provider"
 	"hyper/internal/provider/tmdb"
@@ -25,7 +26,7 @@ type Config struct {
 	Getenv func(string) string
 	// Providers replaces the real providers; tests pass fakes.
 	Providers []provider.Provider
-	// PublicURL is the external base URL, used for the OIDC redirect URI.
+	// PublicURL is the external base URL, used for the OIDC redirect URI and Feed URLs.
 	PublicURL string
 }
 
@@ -42,8 +43,10 @@ func New(cfg Config) http.Handler {
 	}
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
 	cat := &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now}
+	cal := calendar.Calendar{Q: q, Settings: store, Now: cfg.Now}
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: calendar.Calendar{Q: q, Settings: store, Now: cfg.Now}}.Handler())
+	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, PublicURL: cfg.PublicURL}.Handler())
+	mux.Handle("GET /feed/{token}", feed.Feed{Q: q, Calendar: cal})
 	mux.HandleFunc("GET /{$}", placeholder)
 	return mux
 }
