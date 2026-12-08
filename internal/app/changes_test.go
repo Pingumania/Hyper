@@ -9,12 +9,13 @@ import (
 	"time"
 
 	"hyper/internal/apptest"
+	"hyper/internal/auth"
 	"hyper/internal/httpapi"
 	"hyper/internal/provider"
 )
 
-// dune is upcoming at apptest.Start (2026-06-01): its US theatrical Release is within 90 days.
-var dune = provider.Item{
+// duneThree is upcoming at apptest.Start (2026-06-01): its US theatrical Release is within 90 days.
+var duneThree = provider.Item{
 	ProviderID: "movie/1", MediaType: provider.Movie, Name: "Dune Three", OriginalName: "Dune Three", OriginalLang: "en", Precision: provider.Day,
 	Releases: []provider.Release{
 		{Country: "US", ReleaseType: provider.Theatrical, Date: "2026-07-10", Precision: provider.Day},
@@ -22,7 +23,7 @@ var dune = provider.Item{
 	},
 }
 
-func track(t *testing.T, a *apptest.App, c *http.Cookie, it provider.Item) int64 {
+func trackOne(t *testing.T, a *apptest.App, c *http.Cookie, it provider.Item) int64 {
 	t.Helper()
 	a.Provider.Add(it)
 	id := search(t, a, c, url.QueryEscape(it.Name))[0].ID
@@ -52,7 +53,7 @@ func releaseOf(t *testing.T, d httpapi.ItemDetail, country, typ string) httpapi.
 
 // delayDune moves the US date, drops DE and adds a US digital Release.
 func delayDune() provider.Item {
-	it := dune
+	it := duneThree
 	it.Releases = []provider.Release{
 		{Country: "US", ReleaseType: provider.Theatrical, Date: "2026-07-24", Precision: provider.Day},
 		{Country: "US", ReleaseType: provider.Digital, Date: "2026-09-01", Precision: provider.Month},
@@ -63,7 +64,7 @@ func delayDune() provider.Item {
 func TestSyncRecordsDateChanges(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
-	id := track(t, a, c, dune)
+	id := trackOne(t, a, c, duneThree)
 	a.Provider.Add(delayDune())
 
 	a.Clock.Advance(24 * time.Hour)
@@ -94,7 +95,7 @@ func changes(t *testing.T, a *apptest.App, c *http.Cookie) []httpapi.ChangeGroup
 func TestChanges(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
-	id := track(t, a, c, dune)
+	id := trackOne(t, a, c, duneThree)
 	a.Provider.Add(delayDune())
 	a.Clock.Advance(24 * time.Hour)
 	runWorker(t, a)
@@ -144,14 +145,14 @@ func TestSyncTiers(t *testing.T) {
 		notYet   time.Duration
 		interval time.Duration
 	}{
-		{"upcoming within 90 days is daily", dune, 23 * time.Hour, 24 * time.Hour},
+		{"upcoming within 90 days is daily", duneThree, 23 * time.Hour, 24 * time.Hour},
 		{"imprecise date is weekly", later, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
 		{"Released movie is monthly", matrix, 29 * 24 * time.Hour, 30 * 24 * time.Hour},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := apptest.New(t)
 			c := a.LoginAdmin(t)
-			track(t, a, c, tc.it)
+			trackOne(t, a, c, tc.it)
 			runWorker(t, a)
 			a.Clock.Advance(tc.notYet)
 			runWorker(t, a)
@@ -170,7 +171,7 @@ func TestSyncTiers(t *testing.T) {
 func TestSyncSkipsUntrackedItems(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
-	id := track(t, a, c, dune)
+	id := trackOne(t, a, c, duneThree)
 	a.Do(t, "DELETE", fmt.Sprintf("/api/library/%d", id), struct{}{}, c)
 	a.Clock.Advance(48 * time.Hour)
 	runWorker(t, a)
@@ -183,10 +184,48 @@ func TestSyncIntervalsComeFromSettings(t *testing.T) {
 	a := apptest.New(t)
 	a.Env["HYPER_SYNC_DAILY_INTERVAL"] = "1h"
 	c := a.LoginAdmin(t)
-	track(t, a, c, dune)
+	trackOne(t, a, c, duneThree)
 	a.Clock.Advance(time.Hour)
 	runWorker(t, a)
 	if n := a.Provider.Fetches("movie/1"); n != 2 {
 		t.Fatalf("fetches = %d, want 2", n)
+	}
+}
+
+func TestAdminRefresh(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	id := trackOne(t, a, c, duneThree)
+	a.Provider.Add(delayDune())
+	path := fmt.Sprintf("/api/items/%d/refresh", id)
+
+	a.CreateLocalUser(t, "bob", "bob-password", "user")
+	if res := a.Do(t, "POST", path, struct{}{}, a.Login(t, "bob", "bob-password")); res.Code != http.StatusForbidden {
+		t.Fatalf("user refresh: status %d", res.Code)
+	}
+	if res := a.Do(t, "POST", path, struct{}{}, c); res.Code != http.StatusNoContent {
+		t.Fatalf("refresh: status %d: %s", res.Code, res.Body)
+	}
+	d := decode[httpapi.ItemDetail](t, a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c))
+	if us := releaseOf(t, d, "US", "theatrical"); us.Date != "2026-07-24" || len(us.History) != 1 {
+		t.Fatalf("US theatrical %+v", us)
+	}
+	if res := a.Do(t, "POST", "/api/items/42/refresh", struct{}{}, c); res.Code != http.StatusNotFound {
+		t.Fatalf("unknown item: status %d", res.Code)
+	}
+}
+
+func TestWorkerDeletesExpiredSessions(t *testing.T) {
+	a := apptest.New(t)
+	a.LoginAdmin(t)
+	a.Clock.Advance(auth.SessionTTL)
+	a.Login(t, "admin", "admin-password")
+	runWorker(t, a)
+	var n int
+	if err := a.DB.QueryRow("SELECT count(*) FROM sessions").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Fatalf("sessions = %d, want only the live one", n)
 	}
 }

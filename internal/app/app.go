@@ -54,6 +54,7 @@ func New(cfg Config) http.Handler {
 	sessions := auth.Sessions{Q: q, Now: cfg.Now}
 	cat, store := cfg.catalog()
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
+	cal := calendar.Calendar{Q: q, Settings: store, Now: cfg.Now}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, PublicURL: cfg.PublicURL}.Handler())
 	mux.Handle("GET /feed/{token}", feed.Feed{Q: q, Calendar: cal})
