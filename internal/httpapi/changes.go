@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"hyper/internal/db"
@@ -19,13 +21,14 @@ type Change struct {
 	DateChange
 }
 
-// ChangeGroup is the Date changes of one Item on one day, as GET /api/changes returns them newest first.
+// ChangeGroup is the Date changes of one Item on one day, as GET /api/changes returns them newest first. Removed means the Item became Removed that day.
 type ChangeGroup struct {
 	ItemID    int64    `json:"itemId"`
 	MediaType string   `json:"mediaType"`
 	Name      string   `json:"name"`
 	Cover     string   `json:"cover"`
 	Day       string   `json:"day"`
+	Removed   bool     `json:"removed,omitempty"`
 	Changes   []Change `json:"changes"`
 }
 
@@ -53,28 +56,39 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{
-		UserID: v.userID, Lang: v.lang, Region: v.region,
-		Since: a.Catalog.Now().Add(-ChangesWindow).Unix(),
-	})
+	since := a.Catalog.Now().Add(-ChangesWindow).Unix()
+	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{UserID: v.userID, Lang: v.lang, Region: v.region, Since: since})
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	removed, err := a.Q.ListRemovedChanges(r.Context(), db.ListRemovedChangesParams{UserID: v.userID, Lang: v.lang, Since: since})
 	if err != nil {
 		internalError(w, err)
 		return
 	}
 	out := []ChangeGroup{}
 	index := map[[2]any]int{}
-	for _, c := range rows {
+	group := func(itemID int64, mediaType, name, cover string, at int64) *ChangeGroup {
 		// shortcut: days are UTC, switch to the user's Time zone once users have one.
-		day := time.Unix(c.ChangedAt, 0).UTC().Format(time.DateOnly)
-		k := [2]any{c.ItemID, day}
+		day := time.Unix(at, 0).UTC().Format(time.DateOnly)
+		k := [2]any{itemID, day}
 		i, ok := index[k]
 		if !ok {
 			i = len(out)
 			index[k] = i
-			out = append(out, ChangeGroup{ItemID: c.ItemID, MediaType: c.MediaType, Name: c.Name, Cover: c.Cover, Day: day})
+			out = append(out, ChangeGroup{ItemID: itemID, MediaType: mediaType, Name: name, Cover: cover, Day: day, Changes: []Change{}})
 		}
-		out[i].Changes = append(out[i].Changes, Change{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String,
+		return &out[i]
+	}
+	for _, c := range rows {
+		g := group(c.ItemID, c.MediaType, c.Name, c.Cover, c.ChangedAt)
+		g.Changes = append(g.Changes, Change{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String,
 			DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt}})
 	}
+	for _, it := range removed {
+		group(it.ID, it.MediaType, it.Name, it.Cover, it.RemovedAt).Removed = true
+	}
+	slices.SortStableFunc(out, func(x, y ChangeGroup) int { return strings.Compare(y.Day, x.Day) })
 	writeJSON(w, out)
 }
