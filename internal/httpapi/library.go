@@ -231,7 +231,7 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 		return
 	}
 	rows, err := a.Q.ListLibraryPage(r.Context(), db.ListLibraryPageParams{
-		Region: v.region, CollectionID: collectionID, Lang: v.lang, UserID: v.userID,
+		Region: v.region, CollectionID: collectionID, Lang: v.lang, InstanceLang: v.instanceLang, UserID: v.userID,
 		Today: today(auth.User(r.Context()), a.Catalog.Now()), List: list, Off: off, Lim: lim,
 	})
 	if err != nil {

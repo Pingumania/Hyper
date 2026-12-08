@@ -43,12 +43,7 @@ func (a API) refresh(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	lang, err := a.Settings.Get(r.Context(), "default_language")
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	if err := a.Catalog.Refresh(r.Context(), id, lang); err != nil {
+	if err := a.Catalog.Refresh(r.Context(), id); err != nil {
 		catalogError(w, err)
 		return
 	}
@@ -61,13 +56,10 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	since := a.Catalog.Now().Add(-ChangesWindow).Unix()
-	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{UserID: v.userID, Lang: v.lang, Region: v.region, Since: since})
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	removed, err := a.Q.ListRemovedChanges(r.Context(), db.ListRemovedChangesParams{UserID: v.userID, Lang: v.lang, Since: since})
+	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{
+		UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Region: v.region,
+		Since: a.Catalog.Now().Add(-ChangesWindow).Unix(),
+	})
 	if err != nil {
 		internalError(w, err)
 		return

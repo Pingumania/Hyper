@@ -29,7 +29,7 @@ DELETE FROM collection_items WHERE collection_id = ? AND user_id = ? AND item_id
 SELECT id, media_type, cover, name, primary_date, primary_precision, COUNT(*) OVER () AS total
 FROM (
     SELECT i.id, i.media_type, i.cover, l.added_at,
-        CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+        CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
         CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
             ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
         CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
@@ -38,6 +38,7 @@ FROM (
     JOIN items i ON i.id = l.item_id
     CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region, CAST(sqlc.arg(collection_id) AS INTEGER) AS collection_id) p
     LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
+    LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = sqlc.arg(instance_lang)
     LEFT JOIN collection_items c ON c.collection_id = p.collection_id AND c.item_id = l.item_id
     WHERE l.user_id = sqlc.arg(user_id) AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
 ) x

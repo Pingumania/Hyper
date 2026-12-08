@@ -116,6 +116,7 @@ type Me struct {
 	Username string `json:"username"`
 	Role     string `json:"role"`
 	Region   string `json:"region"`
+	Language string `json:"language"`
 }
 
 func (a API) me(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +129,12 @@ func (a API) writeMe(w http.ResponseWriter, ctx context.Context, u db.User) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region})
+	lang, _, err := a.Settings.Language(ctx, u)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang})
 }
 
 func requireAdmin(next http.Handler) http.Handler {

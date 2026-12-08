@@ -154,7 +154,7 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 	it := m.item()
 	it.Releases = rd.releases()
 	for _, g := range m.Genres {
-		it.Details.Genres = append(it.Details.Genres, g.Name)
+		it.Genres = append(it.Genres, g.Name)
 	}
 	it.Details.Runtime = m.Runtime
 	return it, nil

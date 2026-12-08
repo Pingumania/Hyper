@@ -13,16 +13,13 @@ ON CONFLICT (item_id, lang) DO UPDATE SET name = excluded.name;
 SELECT id, provider, provider_id, depth FROM items WHERE id = ?;
 
 -- name: UpdateFullItem :exec
-UPDATE items SET depth = 'full', original_name = ?, original_lang = ?, cover = ?, shallow_date = ?, shallow_precision = ?, synced_at = ?
+UPDATE items SET depth = 'full', original_name = ?, original_lang = ?, cover = ?, shallow_date = ?, shallow_precision = ?, synced_at = ?, details = ?
 WHERE id = ?;
 
 -- name: UpsertItemText :exec
-INSERT INTO item_texts (item_id, lang, name, summary, tagline) VALUES (?, ?, ?, ?, ?)
-ON CONFLICT (item_id, lang) DO UPDATE SET name = excluded.name, summary = excluded.summary, tagline = excluded.tagline;
-
--- name: UpsertItemDetails :exec
-INSERT INTO item_details (item_id, lang, json) VALUES (?, ?, ?)
-ON CONFLICT (item_id, lang) DO UPDATE SET json = excluded.json;
+INSERT INTO item_texts (item_id, lang, name, summary, tagline, genres, keywords) VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (item_id, lang) DO UPDATE SET
+    name = excluded.name, summary = excluded.summary, tagline = excluded.tagline, genres = excluded.genres, keywords = excluded.keywords;
 
 -- name: DeleteReleases :exec
 DELETE FROM releases WHERE item_id = ?;
@@ -34,14 +31,17 @@ INSERT INTO releases (item_id, country, release_type, date, precision) VALUES (?
 SELECT country, release_type, date, precision FROM releases WHERE item_id = ?
 ORDER BY country, date;
 
+-- Missing text falls back to the instance Language, then the original name.
 -- The Primary release date is the earliest dated Release in the Region, else the earliest anywhere, else the shallow date.
 
 -- name: GetItem :one
 SELECT i.id, i.media_type, i.depth, i.cover,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
-    CAST(COALESCE(t.summary, '') AS TEXT) AS summary,
-    CAST(COALESCE(t.tagline, '') AS TEXT) AS tagline,
-    CAST(COALESCE(d.json, '{}') AS TEXT) AS details,
+    CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
+    CAST(COALESCE(NULLIF(t.summary, ''), f.summary, '') AS TEXT) AS summary,
+    CAST(COALESCE(NULLIF(t.tagline, ''), f.tagline, '') AS TEXT) AS tagline,
+    CAST(COALESCE(NULLIF(t.genres, '[]'), f.genres, '[]') AS TEXT) AS genres,
+    CAST(COALESCE(NULLIF(t.keywords, '[]'), f.keywords, '[]') AS TEXT) AS keywords,
+    i.details,
     CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
         ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
     CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
@@ -50,12 +50,12 @@ SELECT i.id, i.media_type, i.depth, i.cover,
 FROM items i
 CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region) p
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
-LEFT JOIN item_details d ON d.item_id = i.id AND d.lang = sqlc.arg(lang)
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = sqlc.arg(instance_lang)
 WHERE i.id = sqlc.arg(id);
 
 -- name: ListItemSummaries :many
 SELECT i.id, i.media_type, i.cover,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+    CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
         ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
     CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
@@ -64,6 +64,7 @@ SELECT i.id, i.media_type, i.cover,
 FROM items i
 CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region) p
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = sqlc.arg(instance_lang)
 WHERE i.id IN (sqlc.slice(ids));
 
 -- name: TrackItem :exec
