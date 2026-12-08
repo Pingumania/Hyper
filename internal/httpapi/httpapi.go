@@ -17,6 +17,7 @@ import (
 	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
+	"hyper/internal/images"
 	"hyper/internal/settings"
 )
 
@@ -27,6 +28,7 @@ type API struct {
 	Q        *db.Queries
 	OIDC     *auth.OIDC
 	Calendar calendar.Calendar
+	Images   *images.Cache
 	// PublicURL is the external base URL that Feed URLs start with.
 	PublicURL string
 }
@@ -61,6 +63,9 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("GET /api/items/{id}/calendar.ics", a.itemCalendar)
 	authed.HandleFunc("GET /api/changes", a.changes)
 	authed.Handle("POST /api/items/{id}/refresh", requireAdmin(http.HandlerFunc(a.refresh)))
+	authed.Handle("GET /api/users", requireAdmin(http.HandlerFunc(a.listUsers)))
+	authed.Handle("PATCH /api/users/{uid}", requireAdmin(http.HandlerFunc(a.patchUser)))
+	authed.Handle("DELETE /api/users/{uid}", requireAdmin(http.HandlerFunc(a.deleteUser)))
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))

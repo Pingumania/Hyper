@@ -22,6 +22,8 @@ const Timeout = 10 * time.Second
 
 var (
 	ErrNotFound = errors.New("item not found")
+	// ErrGone means the provider answered that it does not have the Item; it is also an ErrNotFound.
+	ErrGone = fmt.Errorf("%w at provider", ErrNotFound)
 	// ErrProvider means a provider call failed; the caller sees a gateway error.
 	ErrProvider = errors.New("provider unavailable")
 )
@@ -181,7 +183,7 @@ func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, lang string, 
 			it, err = p.Fetch(ctx, ref.ProviderID, lang)
 		}
 		if errors.Is(err, provider.ErrNotFound) {
-			return nil, ErrNotFound
+			return nil, ErrGone
 		}
 		if err != nil {
 			slog.Error("provider fetch", "provider", ref.Provider, "item", id, "err", err)

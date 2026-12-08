@@ -36,6 +36,15 @@ type DateChange struct {
 	Episode      sql.NullInt64
 }
 
+type Image struct {
+	Path       string
+	ItemID     int64
+	Url        string
+	Blurhash   string
+	Bytes      int64
+	LastUsedAt int64
+}
+
 type Item struct {
 	ID               int64
 	Provider         string
@@ -51,6 +60,9 @@ type Item struct {
 	NextSyncAt       sql.NullInt64
 	SeriesStatus     sql.NullString
 	SeasonsSyncedAt  sql.NullInt64
+	MissingCount     int64
+	MissingSince     sql.NullInt64
+	RemovedAt        sql.NullInt64
 }
 
 type ItemDetail struct {

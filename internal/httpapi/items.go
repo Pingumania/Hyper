@@ -25,6 +25,14 @@ type ItemSummary struct {
 	PrimaryReleaseDate      string `json:"primaryReleaseDate"`
 	PrimaryReleasePrecision string `json:"primaryReleasePrecision"`
 	Tracked                 bool   `json:"tracked"`
+	// CoverBlurhash is empty until the cover is first loaded.
+	CoverBlurhash string `json:"coverBlurhash"`
+}
+
+// withImage swaps the provider cover URL for its image route URL and adds its BlurHash.
+func (a API) withImage(ctx context.Context, s ItemSummary) ItemSummary {
+	s.Cover, s.CoverBlurhash = a.Images.Ref(ctx, s.ID, s.Cover)
+	return s
 }
 
 // Release is keyed by country and Release type for movies, by platform and IGDB region for games, by season and episode for series.
@@ -56,6 +64,8 @@ type ItemDetail struct {
 	Tagline  string          `json:"tagline"`
 	Details  json.RawMessage `json:"details"`
 	Releases []Release       `json:"releases"`
+	// RemovedAt is when the Item became Removed (unix seconds), 0 while the provider still has it.
+	RemovedAt int64 `json:"removedAt,omitempty"`
 	// SeriesStatus is returning or ended for a series, empty when unknown.
 	SeriesStatus string `json:"seriesStatus,omitempty"`
 	// NextEpisode is a series' first episode airing today or later.
@@ -127,7 +137,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	}
 	byID := map[int64]ItemSummary{}
 	for _, row := range rows {
-		byID[row.ID] = ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0}
+		byID[row.ID] = a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""})
 	}
 	out := make([]ItemSummary, 0, len(ids))
 	for _, id := range ids {
@@ -160,9 +170,15 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := ItemDetail{
-		ItemSummary: ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0},
+		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
 		Summary:     row.Summary, Tagline: row.Tagline, Details: json.RawMessage(row.Details), Releases: []Release{},
 	}
+	removedAt, err := a.Q.GetItemRemovedAt(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	d.RemovedAt = removedAt.Int64
 	changes, err := a.Q.ListItemDateChanges(r.Context(), id)
 	if err != nil {
 		internalError(w, err)
