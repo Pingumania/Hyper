@@ -85,6 +85,8 @@ export interface ChangeGroup {
 	cover: string;
 	/** YYYY-MM-DD */
 	day: string;
+	/** The Item became Removed on this day. */
+	removed?: boolean;
 	changes: Change[];
 }
 
@@ -94,6 +96,8 @@ export interface ItemDetail extends ItemSummary {
 	tagline: string;
 	details: { genres?: string[]; runtime?: number };
 	releases: Release[];
+	/** Unix seconds when the Item became Removed; absent while the provider has it. */
+	removedAt?: number;
 }
 
 /** One entry of GET /api/settings (settings.Setting). Secrets never carry a value; `set` says whether one exists. */

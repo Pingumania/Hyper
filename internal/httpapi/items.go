@@ -54,6 +54,8 @@ type ItemDetail struct {
 	Tagline  string          `json:"tagline"`
 	Details  json.RawMessage `json:"details"`
 	Releases []Release       `json:"releases"`
+	// RemovedAt is when the Item became Removed (unix seconds), 0 while the provider still has it.
+	RemovedAt int64 `json:"removedAt,omitempty"`
 }
 
 // view is what every Item query needs from the request: who asks, their Region and their Language.
@@ -157,6 +159,12 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		ItemSummary: ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0},
 		Summary:     row.Summary, Tagline: row.Tagline, Details: json.RawMessage(row.Details), Releases: []Release{},
 	}
+	removedAt, err := a.Q.GetItemRemovedAt(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	d.RemovedAt = removedAt.Int64
 	changes, err := a.Q.ListItemDateChanges(r.Context(), id)
 	if err != nil {
 		internalError(w, err)
