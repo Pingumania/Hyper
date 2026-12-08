@@ -120,7 +120,8 @@ func TestSearchHandmadeFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 2 {
+	// Movies and series in provider order; people are not Items.
+	if len(items) != 3 {
 		t.Fatalf("got %d items", len(items))
 	}
 	m := items[0]
@@ -131,7 +132,11 @@ func TestSearchHandmadeFixture(t *testing.T) {
 	if m.Popularity != 45.9823 {
 		t.Errorf("popularity %v", m.Popularity)
 	}
-	u := items[1]
+	s := items[1]
+	if s.ProviderID != "tv/1416" || s.MediaType != provider.Series || s.Name != "Grey's Matrix" || s.Date != "2005-03-27" || s.Precision != provider.Day {
+		t.Fatalf("series: %+v", s)
+	}
+	u := items[2]
 	if u.Date != "" || u.Precision != provider.TBA || u.Cover != "" || u.OriginalName != "マトリックス" {
 		t.Fatalf("undated: %+v", u)
 	}

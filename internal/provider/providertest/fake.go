@@ -18,6 +18,7 @@ type Fake struct {
 	items   []provider.Item
 	err     error
 	fetches map[string]int
+	skipped map[string][]int
 }
 
 func (f *Fake) Name() string { return "fake" }
@@ -53,6 +54,13 @@ func (f *Fake) Fetches(providerID string) int {
 	return f.fetches[providerID]
 }
 
+// Skipped is the seasons the last fetch of providerID left out.
+func (f *Fake) Skipped(providerID string) []int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.skipped[providerID]
+}
+
 func (f *Fake) Search(_ context.Context, query, _ string) ([]provider.Item, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -69,18 +77,26 @@ func (f *Fake) Search(_ context.Context, query, _ string) ([]provider.Item, erro
 	return out, nil
 }
 
-func (f *Fake) Fetch(_ context.Context, providerID, _ string) (provider.Item, error) {
+func (f *Fake) Fetch(ctx context.Context, providerID, lang string) (provider.Item, error) {
+	return f.FetchSeries(ctx, providerID, lang, nil)
+}
+
+func (f *Fake) FetchSeries(_ context.Context, providerID, _ string, skip []int) (provider.Item, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.fetches == nil {
-		f.fetches = map[string]int{}
+		f.fetches, f.skipped = map[string]int{}, map[string][]int{}
 	}
 	f.fetches[providerID]++
+	f.skipped[providerID] = skip
 	if f.err != nil {
 		return provider.Item{}, f.err
 	}
 	for _, it := range f.items {
 		if it.ProviderID == providerID {
+			it.Releases = slices.DeleteFunc(slices.Clone(it.Releases), func(r provider.Release) bool {
+				return r.Episode != 0 && slices.Contains(skip, r.Season)
+			})
 			return it, nil
 		}
 	}

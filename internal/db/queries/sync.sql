@@ -1,5 +1,5 @@
 -- name: ListReleaseRows :many
-SELECT id, country, release_type, platform, region, date, precision FROM releases WHERE item_id = ?;
+SELECT id, country, release_type, platform, region, season, episode, date, precision FROM releases WHERE item_id = ?;
 
 -- name: UpdateReleaseDate :exec
 UPDATE releases SET date = ?, precision = ? WHERE id = ?;
@@ -8,11 +8,11 @@ UPDATE releases SET date = ?, precision = ? WHERE id = ?;
 DELETE FROM releases WHERE id = ?;
 
 -- name: InsertDateChange :exec
-INSERT INTO date_changes (item_id, country, release_type, platform, region, old_date, old_precision, new_date, new_precision, changed_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO date_changes (item_id, country, release_type, platform, region, season, episode, old_date, old_precision, new_date, new_precision, changed_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: ListItemDateChanges :many
-SELECT country, release_type, platform, region, old_date, old_precision, new_date, new_precision, changed_at
+SELECT country, release_type, platform, region, season, episode, old_date, old_precision, new_date, new_precision, changed_at
 FROM date_changes WHERE item_id = ?
 ORDER BY changed_at, id;
 
@@ -33,7 +33,7 @@ DELETE FROM sessions WHERE expires_at <= ?;
 -- name: ListChanges :many
 SELECT c.id, c.item_id, i.media_type, i.cover,
     CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
-    c.country, c.release_type, c.platform, c.region, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
+    c.country, c.release_type, c.platform, c.region, c.season, c.episode, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
 FROM date_changes c
 JOIN library_items l ON l.item_id = c.item_id AND l.user_id = sqlc.arg(user_id)
 JOIN items i ON i.id = c.item_id
