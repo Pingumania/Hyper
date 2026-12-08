@@ -40,7 +40,7 @@ SELECT i.id, i.provider, i.provider_id, i.media_type,
     CAST(COALESCE(r.release_type, '') AS TEXT) AS release_type,
     r.season, r.episode,
     CAST(COALESCE(r.date, '') AS TEXT) AS date,
-    r.precision
+    r.precision, i.air_zone, i.air_clock
 FROM items i
 CROSS JOIN (SELECT CAST(?1 AS TEXT) AS region) p
 JOIN releases r ON r.item_id = i.id
@@ -56,7 +56,7 @@ SELECT i.id, i.provider, i.provider_id, i.media_type,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     '' AS country, '' AS release_type, NULL AS season, NULL AS episode,
     CAST(COALESCE(i.shallow_date, '') AS TEXT) AS date,
-    i.shallow_precision AS precision
+    i.shallow_precision AS precision, i.air_zone, i.air_clock
 FROM items i
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?2
 LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?3
@@ -86,6 +86,8 @@ type ListCalendarReleasesRow struct {
 	Episode     sql.NullInt64
 	Date        string
 	Precision   string
+	AirZone     string
+	AirClock    string
 }
 
 // A movie shows its Releases in the Region, else its earliest Release anywhere; a series shows every episode. A Library movie without Releases shows its shallow date.
@@ -119,6 +121,8 @@ func (q *Queries) ListCalendarReleases(ctx context.Context, arg ListCalendarRele
 			&i.Episode,
 			&i.Date,
 			&i.Precision,
+			&i.AirZone,
+			&i.AirClock,
 		); err != nil {
 			return nil, err
 		}
