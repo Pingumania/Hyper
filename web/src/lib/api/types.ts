@@ -11,7 +11,21 @@ export interface Me {
 export type MediaType = 'movie' | 'series' | 'game';
 export type DatePrecision = 'day' | 'month' | 'quarter' | 'year' | 'tba';
 
-/** An Item in GET /api/search and GET /api/library. Dates are YYYY-MM-DD strings: never pass them to `new Date()`. */
+/** One slice of a list endpoint, requested with ?offset= and ?limit= (default 50, at most 200). `total` counts the whole list and is 0 when offset is past its end. */
+export interface Page<T> {
+	items: T[];
+	total: number;
+}
+
+/** GET /api/collections returns Page<Collection>; POST creates and PATCH /api/collections/{id} renames with {"name"}. */
+export interface Collection {
+	id: number;
+	name: string;
+}
+
+/**
+ * An Item in GET /api/search (array) and in Page<ItemSummary> from GET /api/library and GET /api/collections/{id}/items,
+ * which take ?list=upcoming|released. Dates are YYYY-MM-DD strings: never pass them to `new Date()`. */
 export interface ItemSummary {
 	id: number;
 	mediaType: MediaType;
