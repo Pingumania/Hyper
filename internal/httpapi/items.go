@@ -27,12 +27,14 @@ type ItemSummary struct {
 	Tracked                 bool   `json:"tracked"`
 }
 
-// Release is keyed by country and Release type for movies, by platform and IGDB region for games.
+// Release is keyed by country and Release type for movies, by platform and IGDB region for games, by season and episode for series.
 type Release struct {
 	Country     string       `json:"country,omitempty"`
 	ReleaseType string       `json:"releaseType,omitempty"`
 	Platform    string       `json:"platform,omitempty"`
 	Region      string       `json:"region,omitempty"`
+	Season      *int         `json:"season,omitempty"`
+	Episode     *int         `json:"episode,omitempty"`
 	Date        string       `json:"date"`
 	Precision   string       `json:"precision"`
 	History     []DateChange `json:"history"`
@@ -54,6 +56,10 @@ type ItemDetail struct {
 	Tagline  string          `json:"tagline"`
 	Details  json.RawMessage `json:"details"`
 	Releases []Release       `json:"releases"`
+	// SeriesStatus is returning or ended for a series, empty when unknown.
+	SeriesStatus string `json:"seriesStatus,omitempty"`
+	// NextEpisode is a series' first episode airing today or later.
+	NextEpisode *Release `json:"nextEpisode,omitempty"`
 }
 
 // view is what every Item query needs from the request: who asks, their Region and their Language.
@@ -162,18 +168,50 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	type key struct{ country, releaseType, platform, region string }
+	type key struct {
+		country, releaseType, platform, region string
+		season, episode                        int
+	}
 	history := map[key][]DateChange{}
 	for _, c := range changes {
-		k := key{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String}
+		k := key{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String, int(c.Season.Int64), int(c.Episode.Int64)}
 		history[k] = append(history[k], DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt})
 	}
 	withHistory := func(rel Release) Release {
-		rel.History = history[key{rel.Country, rel.ReleaseType, rel.Platform, rel.Region}]
+		k := key{rel.Country, rel.ReleaseType, rel.Platform, rel.Region, 0, 0}
+		if rel.Episode != nil {
+			k.season, k.episode = *rel.Season, *rel.Episode
+		}
+		rel.History = history[k]
 		if rel.History == nil {
 			rel.History = []DateChange{}
 		}
 		return rel
+	}
+	if row.MediaType == provider.Series {
+		s, err := a.Q.GetSeriesSync(r.Context(), id)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		d.SeriesStatus = s.SeriesStatus
+		rels, err := a.Q.ListEpisodeReleases(r.Context(), id)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		today := today(auth.User(r.Context()), a.Catalog.Now())
+		for _, rel := range rels {
+			season, episode := int(rel.Season), int(rel.Episode)
+			d.Releases = append(d.Releases, withHistory(Release{Season: &season, Episode: &episode, Date: rel.Date.String, Precision: rel.Precision}))
+		}
+		for i := range d.Releases {
+			if e := &d.Releases[i]; e.Date >= today && (d.NextEpisode == nil || e.Date < d.NextEpisode.Date) {
+				d.NextEpisode = e
+			}
+		}
+		writeJSON(w, d)
+		return
 	}
 	if row.MediaType == provider.Game {
 		rels, err := a.Q.ListGameReleases(r.Context(), db.ListGameReleasesParams{Region: igdb.Region(v.region), ItemID: id})

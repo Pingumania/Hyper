@@ -32,6 +32,8 @@ type DateChange struct {
 	ChangedAt    int64
 	Platform     sql.NullString
 	Region       sql.NullString
+	Season       sql.NullInt64
+	Episode      sql.NullInt64
 }
 
 type Item struct {
@@ -47,6 +49,8 @@ type Item struct {
 	ShallowPrecision string
 	SyncedAt         sql.NullInt64
 	NextSyncAt       sql.NullInt64
+	SeriesStatus     sql.NullString
+	SeasonsSyncedAt  sql.NullInt64
 }
 
 type ItemDetail struct {
@@ -84,6 +88,8 @@ type Release struct {
 	Precision   string
 	Platform    sql.NullString
 	Region      sql.NullString
+	Season      sql.NullInt64
+	Episode     sql.NullInt64
 }
 
 type Session struct {

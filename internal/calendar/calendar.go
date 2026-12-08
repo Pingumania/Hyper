@@ -4,6 +4,7 @@ package calendar
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"fmt"
 	"slices"
 	"strings"
@@ -23,6 +24,8 @@ type Entry struct {
 	Name        string `json:"name"`
 	Country     string `json:"country"`
 	ReleaseType string `json:"releaseType"`
+	Season      *int   `json:"season,omitempty"`
+	Episode     *int   `json:"episode,omitempty"`
 	// Date is the Local day as YYYY-MM-DD, empty for TBA.
 	Date      string `json:"date"`
 	Precision string `json:"precision"`
@@ -69,13 +72,30 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	}
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, localDay(r), r.Precision})
+		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, IntPtr(r.Season), IntPtr(r.Episode), localDay(r), r.Precision})
 	}
 	slices.SortFunc(out, func(a, b Entry) int {
 		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
-			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType))
+			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType),
+			cmp.Compare(deref(a.Season), deref(b.Season)), cmp.Compare(deref(a.Episode), deref(b.Episode)))
 	})
 	return out, nil
+}
+
+// IntPtr is nil for NULL, so JSON leaves the field out.
+func IntPtr(n sql.NullInt64) *int {
+	if !n.Valid {
+		return nil
+	}
+	i := int(n.Int64)
+	return &i
+}
+
+func deref(p *int) int {
+	if p == nil {
+		return -1
+	}
+	return *p
 }
 
 func compareBool(a, b bool) int {

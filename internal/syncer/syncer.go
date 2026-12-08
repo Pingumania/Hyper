@@ -51,6 +51,10 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	monthly, err := s.interval(ctx, "sync_monthly_interval")
+	if err != nil {
+		return err
+	}
 	items, err := q.ListSyncItems(ctx, sql.NullInt64{Int64: now.Unix(), Valid: true})
 	if err != nil {
 		return fmt.Errorf("list due items: %w", err)
@@ -65,7 +69,7 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 			}
 		}
 		if !next.After(now) {
-			if err := s.Catalog.Refresh(ctx, it.ID, lang); err != nil {
+			if err := s.Catalog.Sync(ctx, it.ID, lang, monthly); err != nil {
 				slog.Error("sync item", "item", it.ID, "err", err)
 			}
 			if next, err = s.next(ctx, q, it.ID, s.Now()); err != nil {
@@ -85,21 +89,32 @@ func (s *Syncer) next(ctx context.Context, q *db.Queries, id int64, from time.Ti
 	if err != nil {
 		return time.Time{}, fmt.Errorf("item %d releases: %w", id, err)
 	}
-	key := tier(rels, from)
-	v, err := s.Settings.Get(ctx, key)
+	series, err := q.GetSeriesSync(ctx, id)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("item %d: %w", id, err)
+	}
+	d, err := s.interval(ctx, tier(rels, series.SeriesStatus, from))
 	if err != nil {
 		return time.Time{}, err
-	}
-	d, err := time.ParseDuration(v)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("%s: %w", key, err)
 	}
 	return from.Add(d), nil
 }
 
-// tier returns the interval setting for an Item: daily with a day-precision Release within 90 days, monthly once Released, else weekly.
-// shortcut: series tiers (returning, ended) are not handled, add them with series support.
-func tier(rels []db.ListReleasesRow, now time.Time) string {
+func (s *Syncer) interval(ctx context.Context, key string) (time.Duration, error) {
+	v, err := s.Settings.Get(ctx, key)
+	if err != nil {
+		return 0, err
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", key, err)
+	}
+	return d, nil
+}
+
+// tier returns the interval setting for an Item: daily with a day-precision Release within 90 days or as a returning series,
+// monthly once Released or as an ended series, else weekly.
+func tier(rels []db.ListReleasesRow, seriesStatus string, now time.Time) string {
 	today := now.UTC().Format(time.DateOnly)
 	soon := now.UTC().AddDate(0, 0, 90).Format(time.DateOnly)
 	released := false
@@ -112,7 +127,12 @@ func tier(rels []db.ListReleasesRow, now time.Time) string {
 		}
 		released = released || r.Date.String < today
 	}
-	if released {
+	switch {
+	case seriesStatus == provider.Returning:
+		return "sync_daily_interval"
+	case seriesStatus == provider.Ended:
+		return "sync_monthly_interval"
+	case released:
 		return "sync_monthly_interval"
 	}
 	return "sync_weekly_interval"

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"hyper/internal/calendar"
 	"hyper/internal/db"
 )
 
@@ -16,6 +17,8 @@ type Change struct {
 	ReleaseType string `json:"releaseType"`
 	Platform    string `json:"platform,omitempty"`
 	Region      string `json:"region,omitempty"`
+	Season      *int   `json:"season,omitempty"`
+	Episode     *int   `json:"episode,omitempty"`
 	DateChange
 }
 
@@ -74,7 +77,7 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 			out = append(out, ChangeGroup{ItemID: c.ItemID, MediaType: c.MediaType, Name: c.Name, Cover: c.Cover, Day: day})
 		}
 		out[i].Changes = append(out[i].Changes, Change{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String,
-			DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt}})
+			calendar.IntPtr(c.Season), calendar.IntPtr(c.Episode), DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt}})
 	}
 	writeJSON(w, out)
 }
