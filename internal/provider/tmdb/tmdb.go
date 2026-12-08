@@ -65,15 +65,16 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 }
 
 type movie struct {
-	ID            int    `json:"id"`
-	Title         string `json:"title"`
-	OriginalTitle string `json:"original_title"`
-	OriginalLang  string `json:"original_language"`
-	Overview      string `json:"overview"`
-	Tagline       string `json:"tagline"`
-	PosterPath    string `json:"poster_path"`
-	ReleaseDate   string `json:"release_date"`
-	Runtime       int    `json:"runtime"`
+	ID            int     `json:"id"`
+	Title         string  `json:"title"`
+	OriginalTitle string  `json:"original_title"`
+	OriginalLang  string  `json:"original_language"`
+	Overview      string  `json:"overview"`
+	Tagline       string  `json:"tagline"`
+	PosterPath    string  `json:"poster_path"`
+	ReleaseDate   string  `json:"release_date"`
+	Runtime       int     `json:"runtime"`
+	Popularity    float64 `json:"popularity"`
 	Genres        []struct {
 		Name string `json:"name"`
 	} `json:"genres"`
@@ -90,6 +91,7 @@ func (m movie) item() provider.Item {
 		Tagline:      m.Tagline,
 		Date:         m.ReleaseDate,
 		Precision:    provider.Day,
+		Popularity:   m.Popularity,
 	}
 	if m.PosterPath != "" {
 		it.Cover = imageURL + m.PosterPath
