@@ -16,3 +16,8 @@ export interface Setting {
 	source: 'default' | 'database' | 'env';
 	env: string;
 }
+
+/** POST /api/settings/oidc: open `url` to run the test login; the OIDC settings are saved once it succeeds. */
+export interface OIDCTest {
+	url: string;
+}

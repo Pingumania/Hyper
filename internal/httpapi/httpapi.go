@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"strings"
 
 	"hyper/internal/auth"
 	"hyper/internal/settings"
@@ -32,6 +33,7 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("GET /api/me", a.me)
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
+	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))
 	mux.Handle("/api/", a.Sessions.Require(authed))
 	return requireJSON(etag(mux))
 }
@@ -111,19 +113,51 @@ func (a API) patchSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "body must be an object of string or null values", http.StatusBadRequest)
 		return
 	}
-	err := a.Settings.Update(r.Context(), changes)
-	switch {
-	case errors.Is(err, settings.ErrLocked):
-		http.Error(w, err.Error(), http.StatusConflict)
-		return
-	case errors.Is(err, settings.ErrUnknown), errors.Is(err, settings.ErrInvalid):
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	case err != nil:
-		internalError(w, err)
+	for key := range changes {
+		if strings.HasPrefix(key, "oidc_") {
+			http.Error(w, key+": OIDC settings are saved through POST /api/settings/oidc after a test login", http.StatusBadRequest)
+			return
+		}
+	}
+	if settingsError(w, a.Settings.Update(r.Context(), changes)) {
 		return
 	}
 	a.getSettings(w, r)
+}
+
+// settingsError writes the response for a failed settings change and reports whether err was non-nil.
+func settingsError(w http.ResponseWriter, err error) bool {
+	switch {
+	case err == nil:
+		return false
+	case errors.Is(err, settings.ErrLocked):
+		http.Error(w, err.Error(), http.StatusConflict)
+	case errors.Is(err, settings.ErrUnknown), errors.Is(err, settings.ErrInvalid), errors.Is(err, auth.ErrDiscovery):
+		http.Error(w, err.Error(), http.StatusBadRequest)
+	default:
+		internalError(w, err)
+	}
+	return true
+}
+
+// OIDCTest is the response of POST /api/settings/oidc: the browser opens URL to run the test login.
+type OIDCTest struct {
+	URL string `json:"url"`
+}
+
+// testOIDC takes OIDC changes in the PATCH /api/settings format; they are saved once the test login succeeds.
+func (a API) testOIDC(w http.ResponseWriter, r *http.Request) {
+	var changes map[string]*string
+	if err := json.NewDecoder(r.Body).Decode(&changes); err != nil {
+		http.Error(w, "body must be an object of string or null values", http.StatusBadRequest)
+		return
+	}
+	url, cookie, err := a.OIDC.TestLogin(r.Context(), changes)
+	if settingsError(w, err) {
+		return
+	}
+	http.SetCookie(w, cookie)
+	writeJSON(w, OIDCTest{URL: url})
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
