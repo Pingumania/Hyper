@@ -27,6 +27,24 @@ type ChangeGroup struct {
 	Changes   []Change `json:"changes"`
 }
 
+// refresh fetches an Item from its provider now instead of waiting for its sync tier.
+func (a API) refresh(w http.ResponseWriter, r *http.Request) {
+	id, ok := itemID(w, r)
+	if !ok {
+		return
+	}
+	lang, err := a.Settings.Get(r.Context(), "default_language")
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	if err := a.Catalog.Refresh(r.Context(), id, lang); err != nil {
+		catalogError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a API) changes(w http.ResponseWriter, r *http.Request) {
 	v, err := a.view(r.Context())
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"hyper/internal/apptest"
+	"hyper/internal/auth"
 	"hyper/internal/httpapi"
 	"hyper/internal/provider"
 )
@@ -188,5 +189,43 @@ func TestSyncIntervalsComeFromSettings(t *testing.T) {
 	runWorker(t, a)
 	if n := a.Provider.Fetches("movie/1"); n != 2 {
 		t.Fatalf("fetches = %d, want 2", n)
+	}
+}
+
+func TestAdminRefresh(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	id := track(t, a, c, dune)
+	a.Provider.Add(delayDune())
+	path := fmt.Sprintf("/api/items/%d/refresh", id)
+
+	a.CreateLocalUser(t, "bob", "bob-password", "user")
+	if res := a.Do(t, "POST", path, struct{}{}, a.Login(t, "bob", "bob-password")); res.Code != http.StatusForbidden {
+		t.Fatalf("user refresh: status %d", res.Code)
+	}
+	if res := a.Do(t, "POST", path, struct{}{}, c); res.Code != http.StatusNoContent {
+		t.Fatalf("refresh: status %d: %s", res.Code, res.Body)
+	}
+	d := decode[httpapi.ItemDetail](t, a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c))
+	if us := releaseOf(t, d, "US", "theatrical"); us.Date != "2026-07-24" || len(us.History) != 1 {
+		t.Fatalf("US theatrical %+v", us)
+	}
+	if res := a.Do(t, "POST", "/api/items/42/refresh", struct{}{}, c); res.Code != http.StatusNotFound {
+		t.Fatalf("unknown item: status %d", res.Code)
+	}
+}
+
+func TestWorkerDeletesExpiredSessions(t *testing.T) {
+	a := apptest.New(t)
+	a.LoginAdmin(t)
+	a.Clock.Advance(auth.SessionTTL)
+	a.Login(t, "admin", "admin-password")
+	runWorker(t, a)
+	var n int
+	if err := a.DB.QueryRow("SELECT count(*) FROM sessions").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Fatalf("sessions = %d, want only the live one", n)
 	}
 }
