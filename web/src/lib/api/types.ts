@@ -8,6 +8,16 @@ export interface Me {
 	region: string;
 }
 
+/**
+ * Admin only. GET /api/users returns Page<User>; PATCH /api/users/{id} {"role"?, "disabled"?} returns User; DELETE removes the user and their data.
+ * Both answer 409 when the change would leave no enabled admin. */
+export interface User {
+	id: number;
+	username: string;
+	role: 'user' | 'admin';
+	disabled: boolean;
+}
+
 export type MediaType = 'movie' | 'series' | 'game';
 export type DatePrecision = 'day' | 'month' | 'quarter' | 'year' | 'tba';
 
