@@ -60,15 +60,20 @@ type DateChange struct {
 	ChangedAt    int64  `json:"changedAt"`
 }
 
-// ItemDetail is GET /api/items/{id}.
+// ItemDetail is GET /api/items/{id}; empty fields are omitted.
 type ItemDetail struct {
 	ItemSummary
-	Summary  string          `json:"summary"`
-	Tagline  string          `json:"tagline"`
-	Genres   json.RawMessage `json:"genres"`
-	Keywords json.RawMessage `json:"keywords"`
-	Details  json.RawMessage `json:"details"`
+	Summary  string          `json:"summary,omitempty"`
+	Tagline  string          `json:"tagline,omitempty"`
+	Genres   json.RawMessage `json:"genres,omitempty"`
+	Keywords json.RawMessage `json:"keywords,omitempty"`
+	// Details is provider.Details as stored.
+	Details  json.RawMessage `json:"details,omitempty"`
 	Releases []Release       `json:"releases"`
+	Related  []RelatedItem   `json:"related,omitempty"`
+	// Source is the provider the data comes from; RefreshedAt is its last fetch in unix seconds.
+	Source      string `json:"source"`
+	RefreshedAt int64  `json:"refreshedAt,omitempty"`
 	// RemovedAt is when the Item became Removed (unix seconds), 0 while the provider still has it.
 	RemovedAt int64 `json:"removedAt,omitempty"`
 	// SeriesStatus is returning or ended for a series, empty when unknown.
@@ -229,8 +234,18 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	}
 	d := ItemDetail{
 		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
-		Summary:     row.Summary, Tagline: row.Tagline, Genres: json.RawMessage(row.Genres), Keywords: json.RawMessage(row.Keywords),
-		Details: json.RawMessage(row.Details), Releases: []Release{},
+		Summary:     row.Summary, Tagline: row.Tagline,
+		Genres: nonEmpty(row.Genres), Keywords: nonEmpty(row.Keywords), Details: nonEmpty(row.Details), Releases: []Release{},
+	}
+	src, err := a.Q.GetItemSource(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	d.Source, d.RefreshedAt = src.Provider, src.SyncedAt.Int64
+	if d.Related, err = a.related(r.Context(), v, id); err != nil {
+		internalError(w, err)
+		return
 	}
 	removedAt, err := a.Q.GetItemRemovedAt(r.Context(), id)
 	if err != nil {
@@ -309,6 +324,44 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		d.Releases = append(d.Releases, withHistory(Release{Country: rel.Country.String, ReleaseType: rel.ReleaseType.String, Date: rel.Date.String, Precision: rel.Precision}))
 	}
 	writeJSON(w, d)
+}
+
+// RelatedItem is a related Item, such as a sequel, DLC or similar Item; Relation is one of the provider package's relation constants.
+type RelatedItem struct {
+	ItemSummary
+	Relation string `json:"relation"`
+}
+
+func (a API) related(ctx context.Context, v view, id int64) ([]RelatedItem, error) {
+	rels, err := a.Q.ListItemRelations(ctx, id)
+	if err != nil || len(rels) == 0 {
+		return nil, err
+	}
+	ids := make([]int64, len(rels))
+	for i, rel := range rels {
+		ids[i] = rel.RelatedID
+	}
+	rows, err := a.Q.ListItemSummaries(ctx, db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
+	if err != nil {
+		return nil, err
+	}
+	byID := map[int64]ItemSummary{}
+	for _, row := range rows {
+		byID[row.ID] = a.withImage(ctx, ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""})
+	}
+	out := make([]RelatedItem, len(rels))
+	for i, rel := range rels {
+		out[i] = RelatedItem{byID[rel.RelatedID], rel.Relation}
+	}
+	return out, nil
+}
+
+// nonEmpty drops a stored JSON value that holds nothing, so the field is omitted.
+func nonEmpty(s string) json.RawMessage {
+	if s == "" || s == "[]" || s == "{}" {
+		return nil
+	}
+	return json.RawMessage(s)
 }
 
 func (a API) track(w http.ResponseWriter, r *http.Request) {

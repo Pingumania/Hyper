@@ -78,6 +78,27 @@ type Item struct {
 	SeriesStatus string
 	Releases     []Release
 	Details      Details
+	// Related are shallow Items linked to this one, in display order.
+	Related []Related
+}
+
+// Relations of a Related Item.
+const (
+	Franchise = "franchise"
+	Sequel    = "sequel"
+	Prequel   = "prequel"
+	DLC       = "dlc"
+	Expansion = "expansion"
+	Remake    = "remake"
+	Remaster  = "remaster"
+	Port      = "port"
+	Similar   = "similar"
+)
+
+// Related is a shallow Item and how it relates to the Item that lists it.
+type Related struct {
+	Relation string
+	Item     Item
 }
 
 // Release is one dated event: a movie Release keyed by Country and ReleaseType, a game Release keyed by Platform and Region (an IGDB region name), or an episode keyed by Season and Episode. Date is YYYY-MM-DD, empty when TBA.
@@ -93,6 +114,82 @@ type Release struct {
 }
 
 // Details is Hyper's display-only document for an Item (ADR 0003), stored once as JSON; text that differs by Language belongs on Item.
+// Every field is omitted from JSON when empty.
 type Details struct {
-	Runtime int `json:"runtime,omitempty"`
+	// Runtime is minutes: a movie's length or a series' episode length.
+	Runtime      int           `json:"runtime,omitempty"`
+	TimeToBeat   *TimeToBeat   `json:"timeToBeat,omitempty"`
+	Themes       []string      `json:"themes,omitempty"`
+	AgeRatings   []AgeRating   `json:"ageRatings,omitempty"`
+	GameModes    []string      `json:"gameModes,omitempty"`
+	Perspectives []string      `json:"perspectives,omitempty"`
+	Multiplayer  []Multiplayer `json:"multiplayer,omitempty"`
+	// Languages are English language names: spoken in a movie or series, supported by a game.
+	Languages   []string `json:"languages,omitempty"`
+	Engines     []string `json:"engines,omitempty"`
+	Cast        []Credit `json:"cast,omitempty"`
+	Crew        []Credit `json:"crew,omitempty"`
+	Creators    []string `json:"creators,omitempty"`
+	Developers  []string `json:"developers,omitempty"`
+	Publishers  []string `json:"publishers,omitempty"`
+	Studios     []string `json:"studios,omitempty"`
+	Networks    []string `json:"networks,omitempty"`
+	Videos      []Video  `json:"videos,omitempty"`
+	Screenshots []string `json:"screenshots,omitempty"`
+	Artwork     []string `json:"artwork,omitempty"`
+	Ratings     []Rating `json:"ratings,omitempty"`
+	Links       []Link   `json:"links,omitempty"`
+}
+
+// TimeToBeat is in seconds.
+type TimeToBeat struct {
+	Hastily    int `json:"hastily,omitempty"`
+	Normally   int `json:"normally,omitempty"`
+	Completely int `json:"completely,omitempty"`
+}
+
+// AgeRating is a rating by one system: a country code for movies and series, a rating board such as PEGI for games.
+type AgeRating struct {
+	System string `json:"system"`
+	Rating string `json:"rating"`
+}
+
+// Multiplayer is a game's multiplayer support on one platform; the Max fields are player counts.
+type Multiplayer struct {
+	Platform       string `json:"platform,omitempty"`
+	OnlineMax      int    `json:"onlineMax,omitempty"`
+	OfflineMax     int    `json:"offlineMax,omitempty"`
+	OnlineCoopMax  int    `json:"onlineCoopMax,omitempty"`
+	OfflineCoopMax int    `json:"offlineCoopMax,omitempty"`
+	OnlineCoop     bool   `json:"onlineCoop,omitempty"`
+	OfflineCoop    bool   `json:"offlineCoop,omitempty"`
+	LANCoop        bool   `json:"lanCoop,omitempty"`
+	Splitscreen    bool   `json:"splitscreen,omitempty"`
+	DropIn         bool   `json:"dropIn,omitempty"`
+}
+
+// Credit is a person and their role: the character for cast, the job for crew.
+type Credit struct {
+	Name string `json:"name"`
+	Role string `json:"role,omitempty"`
+}
+
+// Video is a trailer or other video; Type is the provider's kind, such as Trailer or Teaser.
+type Video struct {
+	Name string `json:"name"`
+	Type string `json:"type,omitempty"`
+	URL  string `json:"url"`
+}
+
+// Rating is a provider score from 0 to 100 and how many votes it has.
+type Rating struct {
+	Source string  `json:"source"`
+	Score  float64 `json:"score"`
+	Count  int     `json:"count,omitempty"`
+}
+
+// Link is an external page such as IMDb, the official site or a store.
+type Link struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
 }

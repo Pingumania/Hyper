@@ -67,6 +67,13 @@ type Item struct {
 	RemovedAt        sql.NullInt64
 }
 
+type ItemRelation struct {
+	ItemID    int64
+	Position  int64
+	Relation  string
+	RelatedID int64
+}
+
 type ItemSearch struct {
 	ItemID string
 	Name   string

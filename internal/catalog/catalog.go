@@ -99,7 +99,14 @@ func (c *Catalog) storeShallow(ctx context.Context, providerName string, it prov
 		return 0, fmt.Errorf("store shallow item: %w", err)
 	}
 	defer tx.Rollback()
-	q := db.New(tx)
+	id, err := upsertShallow(ctx, db.New(tx), providerName, it, lang)
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit()
+}
+
+func upsertShallow(ctx context.Context, q *db.Queries, providerName string, it provider.Item, lang string) (int64, error) {
 	id, err := q.UpsertShallowItem(ctx, db.UpsertShallowItemParams{
 		Provider: providerName, ProviderID: it.ProviderID, MediaType: it.MediaType,
 		OriginalName: it.OriginalName, OriginalLang: it.OriginalLang, Cover: it.Cover,
@@ -114,7 +121,7 @@ func (c *Catalog) storeShallow(ctx context.Context, providerName string, it prov
 	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
 		return 0, fmt.Errorf("store shallow item popularity: %w", err)
 	}
-	return id, tx.Commit()
+	return id, nil
 }
 
 // EnsureFull fetches a shallow Item in full; full Items are left to the sync worker.
@@ -206,13 +213,14 @@ func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, skip []int64)
 			}
 			texts[lang] = it
 		}
-		return nil, c.storeFull(ctx, id, texts[langs[0]], texts, skip)
+		return nil, c.storeFull(ctx, ref.Provider, id, langs, texts, skip)
 	})
 	return err
 }
 
-// storeFull stores a fetched Item: it supplies the Language-neutral data, texts the text per Language; skip lists the seasons it was fetched without, whose stored episodes stay as they are.
-func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, texts map[string]provider.Item, skip []int64) error {
+// storeFull stores an Item fetched in each of langs: the first Language supplies the Language-neutral data, texts the text per Language; skip lists the seasons it was fetched without, whose stored episodes stay as they are.
+func (c *Catalog) storeFull(ctx context.Context, providerName string, id int64, langs []string, texts map[string]provider.Item, skip []int64) error {
+	it := texts[langs[0]]
 	details, err := json.Marshal(it.Details)
 	if err != nil {
 		return fmt.Errorf("item %d details: %w", id, err)
@@ -248,6 +256,9 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, tex
 	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
 		return fmt.Errorf("store item %d popularity: %w", id, err)
 	}
+	if err := storeRelated(ctx, q, providerName, id, langs, texts); err != nil {
+		return fmt.Errorf("store item %d related: %w", id, err)
+	}
 	if err := storeReleases(ctx, q, id, it.Releases, skip, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d releases: %w", id, err)
 	}
@@ -262,6 +273,28 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, tex
 		}
 	}
 	return tx.Commit()
+}
+
+// storeRelated replaces the Item's relations with the first Language's Related, storing each related Item shallow with its name in every Language.
+func storeRelated(ctx context.Context, q *db.Queries, providerName string, id int64, langs []string, texts map[string]provider.Item) error {
+	if err := q.DeleteItemRelations(ctx, id); err != nil {
+		return err
+	}
+	for _, lang := range langs {
+		for pos, r := range texts[lang].Related {
+			relatedID, err := upsertShallow(ctx, q, providerName, r.Item, lang)
+			if err != nil {
+				return err
+			}
+			if lang != langs[0] {
+				continue
+			}
+			if err := q.InsertItemRelation(ctx, db.InsertItemRelationParams{ItemID: id, Position: int64(pos), Relation: r.Relation, RelatedID: relatedID}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 type releaseKey struct {

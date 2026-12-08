@@ -101,21 +101,74 @@ export interface ChangeGroup {
 	changes: Change[];
 }
 
-/** GET /api/items/{id} */
+/** GET /api/items/{id}. Empty fields are absent. */
 export interface ItemDetail extends ItemSummary {
-	summary: string;
-	tagline: string;
+	summary?: string;
+	tagline?: string;
 	/** In the user's Language, else the instance Language. */
-	genres: string[];
-	keywords: string[];
-	details: { runtime?: number };
+	genres?: string[];
+	keywords?: string[];
+	details?: Details;
 	releases: Release[];
+	related?: RelatedItem[];
+	/** Provider the data comes from, e.g. `tmdb`. */
+	source: string;
+	/** Unix seconds of the last provider fetch. */
+	refreshedAt?: number;
 	/** Unix seconds when the Item became Removed; absent while the provider has it. */
 	removedAt?: number;
 	/** Series only; absent when unknown. */
 	seriesStatus?: 'returning' | 'ended';
 	/** Series only: the first episode airing today or later. */
 	nextEpisode?: Release;
+}
+
+export type Relation = 'franchise' | 'sequel' | 'prequel' | 'dlc' | 'expansion' | 'remake' | 'remaster' | 'port' | 'similar';
+
+/** A related Item; its `id` opens its own detail page. */
+export interface RelatedItem extends ItemSummary {
+	relation: Relation;
+}
+
+/** Display-only facts of an Item (provider.Details); empty fields are absent. Image and video URLs point at the provider. */
+export interface Details {
+	/** Minutes: movie length or series episode length. */
+	runtime?: number;
+	/** Seconds. */
+	timeToBeat?: { hastily?: number; normally?: number; completely?: number };
+	themes?: string[];
+	/** `system` is a country code for movies and series, a rating board such as PEGI for games. */
+	ageRatings?: { system: string; rating: string }[];
+	gameModes?: string[];
+	perspectives?: string[];
+	multiplayer?: {
+		platform?: string;
+		onlineMax?: number;
+		offlineMax?: number;
+		onlineCoopMax?: number;
+		offlineCoopMax?: number;
+		onlineCoop?: boolean;
+		offlineCoop?: boolean;
+		lanCoop?: boolean;
+		splitscreen?: boolean;
+		dropIn?: boolean;
+	}[];
+	languages?: string[];
+	engines?: string[];
+	/** `role` is the character for cast, the job for crew. */
+	cast?: { name: string; role?: string }[];
+	crew?: { name: string; role?: string }[];
+	creators?: string[];
+	developers?: string[];
+	publishers?: string[];
+	studios?: string[];
+	networks?: string[];
+	videos?: { name: string; type?: string; url: string }[];
+	screenshots?: string[];
+	artwork?: string[];
+	/** `score` is 0 to 100. */
+	ratings?: { source: string; score: number; count?: number }[];
+	links?: { name: string; url: string }[];
 }
 
 /** One entry of GET /api/settings (settings.Setting). Secrets never carry a value; `set` says whether one exists. */
