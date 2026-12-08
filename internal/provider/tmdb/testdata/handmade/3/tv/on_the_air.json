@@ -1,0 +1,23 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/airBackdrop.jpg",
+      "genre_ids": [18],
+      "id": 2001,
+      "origin_country": ["US"],
+      "original_language": "en",
+      "original_name": "On The Air Show",
+      "overview": "Hand-made series with an episode in the next 7 days.",
+      "popularity": 220.3,
+      "poster_path": "/airPoster.jpg",
+      "first_air_date": "2024-09-12",
+      "name": "On The Air Show",
+      "vote_average": 8.1,
+      "vote_count": 300
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 1
+}

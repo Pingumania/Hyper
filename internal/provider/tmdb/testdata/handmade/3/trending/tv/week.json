@@ -1,0 +1,24 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/trendTvBackdrop.jpg",
+      "id": 2021,
+      "name": "Trending Show",
+      "original_language": "en",
+      "original_name": "Trending Show",
+      "overview": "Hand-made trending series.",
+      "poster_path": "/trendTvPoster.jpg",
+      "media_type": "tv",
+      "genre_ids": [35],
+      "popularity": 99.5,
+      "first_air_date": "2026-05-01",
+      "vote_average": 7.0,
+      "vote_count": 40,
+      "origin_country": ["GB"]
+    }
+  ],
+  "total_pages": 500,
+  "total_results": 10000
+}

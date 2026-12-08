@@ -1,0 +1,43 @@
+{
+  "dates": {
+    "maximum": "2026-07-01",
+    "minimum": "2026-06-10"
+  },
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/upBackdrop1.jpg",
+      "genre_ids": [878, 12],
+      "id": 1001,
+      "original_language": "en",
+      "original_title": "Upcoming One",
+      "overview": "Hand-made upcoming movie.",
+      "popularity": 310.5,
+      "poster_path": "/upPoster1.jpg",
+      "release_date": "2026-06-19",
+      "title": "Upcoming One",
+      "video": false,
+      "vote_average": 0,
+      "vote_count": 0
+    },
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "genre_ids": [],
+      "id": 1002,
+      "original_language": "fr",
+      "original_title": "Le Prochain",
+      "overview": "",
+      "popularity": 12.1,
+      "poster_path": null,
+      "release_date": "",
+      "title": "The Next One",
+      "video": false,
+      "vote_average": 0,
+      "vote_count": 0
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

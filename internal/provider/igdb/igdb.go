@@ -35,6 +35,8 @@ type Client struct {
 	HTTP *http.Client
 	// Interval is the minimum gap between request starts; zero means 250 ms.
 	Interval time.Duration
+	// Now dates the upcoming and trending lists.
+	Now func() time.Time
 
 	once   sync.Once
 	slot   chan struct{}
@@ -146,14 +148,16 @@ func (g game) item(rels []provider.Release) provider.Item {
 
 const releaseFields = "y,m,d,human,date_format,status,platform,release_region"
 
-func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Item, error) {
+// shallowFields are the games fields of a shallow Item, its headline date taken from the expanded release dates.
+var shallowFields = "fields name,summary,hypes,total_rating_count,release_dates." + strings.ReplaceAll(releaseFields, ",", ",release_dates.") + ";"
+
+// shallow posts a games query that selects shallowFields and returns shallow Items.
+func (c *Client) shallow(ctx context.Context, query string) ([]provider.Item, error) {
 	var res []struct {
 		game
 		ReleaseDates []releaseDate `json:"release_dates"`
 	}
-	q := fmt.Sprintf("search %s; fields name,summary,hypes,total_rating_count,release_dates.%s; limit 20;",
-		strconv.Quote(query), strings.ReplaceAll(releaseFields, ",", ",release_dates."))
-	if err := c.post(ctx, "games", q, &res); err != nil {
+	if err := c.post(ctx, "games", query, &res); err != nil {
 		return nil, err
 	}
 	items := make([]provider.Item, len(res))
@@ -161,6 +165,10 @@ func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Ite
 		items[i] = g.item(releases(g.ReleaseDates))
 	}
 	return items, nil
+}
+
+func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Item, error) {
+	return c.shallow(ctx, fmt.Sprintf("search %s; %s limit 20;", strconv.Quote(query), shallowFields))
 }
 
 func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.Item, error) {
@@ -185,7 +193,23 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 	return it, nil
 }
 
-// shortcut: Discover lists are not wired yet, add the IGDB list queries with the Discover ticket.
+// List returns 20 games: upcoming = unreleased by hypes, popular = by rating count, trending = released in the last 30 days by hypes.
+// shortcut: popular and trending approximate IGDB's PopScore with game fields, switch to the popularity_primitives endpoint once a response is recorded.
 func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
-	return nil, fmt.Errorf("igdb list %s: %w", list, errors.ErrUnsupported)
+	if mediaType != provider.Game {
+		return nil, fmt.Errorf("igdb list %s %s: %w", list, mediaType, errors.ErrUnsupported)
+	}
+	now := c.Now()
+	var where string
+	switch list {
+	case "upcoming":
+		where = fmt.Sprintf("where first_release_date > %d; sort hypes desc;", now.Unix())
+	case "popular":
+		where = "where total_rating_count != null; sort total_rating_count desc;"
+	case "trending":
+		where = fmt.Sprintf("where first_release_date >= %d & first_release_date <= %d; sort hypes desc;", now.AddDate(0, 0, -30).Unix(), now.Unix())
+	default:
+		return nil, fmt.Errorf("igdb list %s: %w", list, errors.ErrUnsupported)
+	}
+	return c.shallow(ctx, shallowFields+" "+where+" limit 20;")
 }

@@ -16,6 +16,13 @@ _Avoid_: Category, kind
 The state of an Item its provider no longer has. A Removed Item is purged from Hyper after a grace period.
 _Avoid_: Deleted, gone, orphaned
 
+**Shallow Item**:
+An Item known only from a list (search, Discover, related): name, cover, year, Media type and Primary release date. It is fetched in full when first opened or tracked.
+
+**Discover list**:
+A provider's upcoming, popular or trending list of one Media type, stored as Shallow Items and refreshed by the worker every 6 hours.
+_Avoid_: Feed, chart
+
 ## Library
 
 **Track**:

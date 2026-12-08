@@ -56,6 +56,8 @@ func replay(t *testing.T, root string, tokens *atomic.Int32) *igdb.Client {
 		switch {
 		case r.URL.Path == "/v4/games" && strings.HasPrefix(body, "search "):
 			file = "handmade/v4/games/search.json"
+		case r.URL.Path == "/v4/games" && strings.Contains(body, " sort "):
+			file = "handmade/v4/games/list.json"
 		case r.URL.Path == "/v4/games" && whereID.MatchString(body):
 			file = "v4/games/" + whereID.FindStringSubmatch(body)[1] + ".json"
 		case r.URL.Path == "/v4/release_dates" && whereGame.MatchString(body):
@@ -190,6 +192,50 @@ func TestSearchHandmadeFixture(t *testing.T) {
 		if got != w || it.MediaType != provider.Game || it.Releases != nil {
 			t.Errorf("item %d: got %+v, want %+v", i, it, w)
 		}
+	}
+}
+
+// bodyRecorder keeps the body of the last games request.
+type bodyRecorder struct{ last string }
+
+func (b *bodyRecorder) RoundTrip(r *http.Request) (*http.Response, error) {
+	if strings.HasSuffix(r.URL.Path, "/games") {
+		raw, _ := io.ReadAll(r.Body)
+		b.last = string(raw)
+		r.Body = io.NopCloser(strings.NewReader(b.last))
+	}
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+// The handmade list fixture follows the documented games response shape; no list responses were recorded.
+func TestListHandmadeFixture(t *testing.T) {
+	c := replay(t, "testdata", nil)
+	rec := &bodyRecorder{}
+	c.HTTP = &http.Client{Transport: rec}
+	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
+	c.Now = func() time.Time { return now }
+	for _, tc := range []struct{ list, where string }{
+		{"upcoming", fmt.Sprintf("where first_release_date > %d; sort hypes desc;", now.Unix())},
+		{"popular", "where total_rating_count != null; sort total_rating_count desc;"},
+		{"trending", fmt.Sprintf("where first_release_date >= %d & first_release_date <= %d; sort hypes desc;", now.AddDate(0, 0, -30).Unix(), now.Unix())},
+	} {
+		items, err := c.List(context.Background(), tc.list, provider.Game, "en")
+		if err != nil {
+			t.Fatalf("%s: %v", tc.list, err)
+		}
+		if !strings.Contains(rec.last, tc.where) {
+			t.Errorf("%s: query %q lacks %q", tc.list, rec.last, tc.where)
+		}
+		if len(items) != 2 || items[0].ProviderID != "301" || items[0].Date != "2026-09-17" || items[0].Precision != provider.Day ||
+			items[0].Popularity != 290 || items[0].MediaType != provider.Game || items[0].Releases != nil {
+			t.Fatalf("%s: %+v", tc.list, items)
+		}
+		if it := items[1]; it.Name != "Listed TBD Game" || it.Date != "" || it.Precision != provider.TBA {
+			t.Fatalf("%s: %+v", tc.list, it)
+		}
+	}
+	if _, err := c.List(context.Background(), "popular", provider.Movie, "en"); !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("movies: %v", err)
 	}
 }
 
