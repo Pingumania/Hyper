@@ -13,4 +13,4 @@ SELECT * FROM users WHERE oidc_sub = ?;
 INSERT INTO users (oidc_sub, username, role) VALUES (?, ?, 'user') RETURNING *;
 
 -- name: GetFirstAdmin :one
-SELECT * FROM users WHERE role = 'admin' ORDER BY id LIMIT 1;
+SELECT * FROM users WHERE role = 'admin' AND disabled = 0 ORDER BY id LIMIT 1;
