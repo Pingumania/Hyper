@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"hyper/internal/auth"
+	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/settings"
@@ -25,6 +26,7 @@ type API struct {
 	Catalog  *catalog.Catalog
 	Q        *db.Queries
 	OIDC     *auth.OIDC
+	Calendar calendar.Calendar
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
@@ -43,6 +45,9 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("GET /api/library", a.library)
 	authed.HandleFunc("PUT /api/library/{id}", a.track)
 	authed.HandleFunc("DELETE /api/library/{id}", a.untrack)
+	authed.HandleFunc("GET /api/calendar/month", a.calendarMonth)
+	authed.HandleFunc("GET /api/calendar/year", a.calendarYear)
+	authed.HandleFunc("GET /api/calendar/agenda", a.calendarAgenda)
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))
