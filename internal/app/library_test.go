@@ -161,6 +161,9 @@ func track(t *testing.T, a *apptest.App, c *http.Cookie, path string, all ...pro
 func TestLibrarySplitsIntoUpcomingAndReleased(t *testing.T) {
 	a := apptest.New(t) // today is 2026-06-01
 	c := a.LoginAdmin(t)
+	if _, err := a.DB.Exec(`UPDATE users SET time_zone = 'UTC' WHERE username = 'admin'`); err != nil {
+		t.Fatal(err)
+	}
 	track(t, a, c, "/api/library",
 		matrix,
 		dated("movie/0", "Someday", provider.Movie, "", provider.TBA),
