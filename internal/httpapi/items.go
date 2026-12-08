@@ -153,43 +153,28 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, d)
 }
 
-func (a API) library(w http.ResponseWriter, r *http.Request) {
-	v, err := a.view(r.Context())
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	rows, err := a.Q.ListLibrary(r.Context(), db.ListLibraryParams{UserID: v.userID, Region: v.region, Lang: v.lang})
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	out := make([]ItemSummary, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, true})
-	}
-	writeJSON(w, out)
-}
-
 func (a API) track(w http.ResponseWriter, r *http.Request) {
 	id, ok := itemID(w, r)
 	if !ok {
 		return
 	}
-	lang, err := a.Settings.Get(r.Context(), "default_language")
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	if err := a.Catalog.EnsureFull(r.Context(), id, lang); err != nil {
+	if err := a.trackItem(r.Context(), id); err != nil {
 		catalogError(w, err)
 		return
 	}
-	if err := a.Q.TrackItem(r.Context(), db.TrackItemParams{UserID: auth.User(r.Context()).ID, ItemID: id, AddedAt: a.Catalog.Now().Unix()}); err != nil {
-		internalError(w, err)
-		return
-	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// trackItem fetches the Item in full if needed and adds it to the user's Library.
+func (a API) trackItem(ctx context.Context, id int64) error {
+	lang, err := a.Settings.Get(ctx, "default_language")
+	if err != nil {
+		return err
+	}
+	if err := a.Catalog.EnsureFull(ctx, id, lang); err != nil {
+		return err
+	}
+	return a.Q.TrackItem(ctx, db.TrackItemParams{UserID: auth.User(ctx).ID, ItemID: id, AddedAt: a.Catalog.Now().Unix()})
 }
 
 func (a API) untrack(w http.ResponseWriter, r *http.Request) {
