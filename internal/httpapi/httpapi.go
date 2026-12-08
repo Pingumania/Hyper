@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"hyper/internal/auth"
+	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/settings"
@@ -25,6 +26,9 @@ type API struct {
 	Catalog  *catalog.Catalog
 	Q        *db.Queries
 	OIDC     *auth.OIDC
+	Calendar calendar.Calendar
+	// PublicURL is the external base URL that Feed URLs start with.
+	PublicURL string
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
@@ -50,6 +54,11 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("GET /api/collections/{cid}/items", a.collectionItems)
 	authed.HandleFunc("PUT /api/collections/{cid}/items/{id}", a.addToCollection)
 	authed.HandleFunc("DELETE /api/collections/{cid}/items/{id}", a.removeFromCollection)
+	authed.HandleFunc("GET /api/calendar/month", a.calendarMonth)
+	authed.HandleFunc("GET /api/calendar/year", a.calendarYear)
+	authed.HandleFunc("GET /api/calendar/agenda", a.calendarAgenda)
+	authed.HandleFunc("POST /api/feed", a.newFeed)
+	authed.HandleFunc("GET /api/items/{id}/calendar.ics", a.itemCalendar)
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))

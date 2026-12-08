@@ -67,3 +67,33 @@ export interface Setting {
 export interface OIDCTest {
 	url: string;
 }
+
+/**
+ * One Release in GET /api/calendar/month?month=YYYY-MM, /year?year=YYYY and /agenda; each takes an optional `type` filter.
+ * In month data, `precision: 'month'` marks a banner across the month.
+ */
+export interface CalendarEntry {
+	itemId: number;
+	mediaType: MediaType;
+	name: string;
+	/** Empty when the Item has no Releases and shows its Primary release date. */
+	country: string;
+	releaseType: '' | 'theatrical' | 'digital' | 'physical';
+	/** Local day as YYYY-MM-DD, empty for TBA. */
+	date: string;
+	precision: DatePrecision;
+}
+
+/** GET /api/calendar/agenda: upcoming day and month precision entries, then the Later group (quarter, year, TBA). */
+export interface Agenda {
+	entries: CalendarEntry[];
+	later: CalendarEntry[];
+}
+
+/**
+ * POST /api/feed creates the user's Feed URL and revokes any earlier one. The URL is only returned here;
+ * append `?type=movie|series|game` to filter it. GET /api/items/{id}/calendar.ics downloads one Item's events.
+ */
+export interface Feed {
+	url: string;
+}
