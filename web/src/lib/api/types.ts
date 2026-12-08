@@ -50,12 +50,14 @@ export interface ItemSummary {
 	tracked: boolean;
 }
 
-/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, one per platform for the user's Region. */
+/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, one per platform for the user's Region; episodes carry season (0 = specials) and episode. */
 export interface Release {
 	country?: string;
 	releaseType?: 'theatrical' | 'digital' | 'physical';
 	platform?: string;
 	region?: string;
+	season?: number;
+	episode?: number;
 	/** Empty for TBA. */
 	date: string;
 	precision: DatePrecision;
@@ -78,6 +80,9 @@ export interface Change extends DateChange {
 	/** Set for game Releases. */
 	platform?: string;
 	region?: string;
+	/** Set for episodes. */
+	season?: number;
+	episode?: number;
 }
 
 /** One Item's Date changes on one day; GET /api/changes returns the last 30 days, newest first. */
@@ -102,6 +107,10 @@ export interface ItemDetail extends ItemSummary {
 	releases: Release[];
 	/** Unix seconds when the Item became Removed; absent while the provider has it. */
 	removedAt?: number;
+	/** Series only; absent when unknown. */
+	seriesStatus?: 'returning' | 'ended';
+	/** Series only: the first episode airing today or later. */
+	nextEpisode?: Release;
 }
 
 /** One entry of GET /api/settings (settings.Setting). Secrets never carry a value; `set` says whether one exists. */
@@ -131,6 +140,9 @@ export interface CalendarEntry {
 	/** Empty when the Item has no Releases and shows its Primary release date. */
 	country: string;
 	releaseType: '' | 'theatrical' | 'digital' | 'physical';
+	/** Set for episodes. */
+	season?: number;
+	episode?: number;
 	/** Local day as YYYY-MM-DD, empty for TBA. */
 	date: string;
 	precision: DatePrecision;

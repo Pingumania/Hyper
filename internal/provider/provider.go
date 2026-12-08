@@ -70,6 +70,8 @@ type Item struct {
 	// Date and Precision are the provider's own headline date, used until Releases are fetched; Date is empty when unknown.
 	Date      string
 	Precision string
+	// Popularity orders search results; it is comparable only within one provider.
+	Popularity float64
 	// SeriesStatus is Returning or Ended for a series, empty when unknown or not a series.
 	SeriesStatus string
 	Releases     []Release

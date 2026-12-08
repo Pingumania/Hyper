@@ -6,8 +6,10 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -69,6 +71,10 @@ func Write(w http.ResponseWriter, name string, now time.Time, es []calendar.Entr
 		if e.ReleaseType != "" {
 			uid = append(uid, e.Country, e.ReleaseType)
 			summary += " (" + e.ReleaseType + ", " + e.Country + ")"
+		}
+		if e.Episode != nil {
+			uid = append(uid, strconv.Itoa(*e.Season), strconv.Itoa(*e.Episode))
+			summary += fmt.Sprintf(" S%02dE%02d", *e.Season, *e.Episode)
 		}
 		events = append(events, ical.Event{UID: strings.Join(uid, ":"), Summary: summary, Date: e.Date})
 	}

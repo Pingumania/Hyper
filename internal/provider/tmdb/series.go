@@ -12,15 +12,16 @@ import (
 )
 
 type series struct {
-	ID           int    `json:"id"`
-	Name         string `json:"name"`
-	OriginalName string `json:"original_name"`
-	OriginalLang string `json:"original_language"`
-	Overview     string `json:"overview"`
-	Tagline      string `json:"tagline"`
-	PosterPath   string `json:"poster_path"`
-	FirstAirDate string `json:"first_air_date"`
-	Status       string `json:"status"`
+	ID           int     `json:"id"`
+	Name         string  `json:"name"`
+	OriginalName string  `json:"original_name"`
+	OriginalLang string  `json:"original_language"`
+	Overview     string  `json:"overview"`
+	Tagline      string  `json:"tagline"`
+	PosterPath   string  `json:"poster_path"`
+	FirstAirDate string  `json:"first_air_date"`
+	Status       string  `json:"status"`
+	Popularity   float64 `json:"popularity"`
 	Genres       []struct {
 		Name string `json:"name"`
 	} `json:"genres"`
@@ -45,6 +46,7 @@ func (s series) item() provider.Item {
 		Date:         day(s.FirstAirDate),
 		Precision:    provider.Day,
 		SeriesStatus: seriesStatuses[s.Status],
+		Popularity:   s.Popularity,
 	}
 	if s.PosterPath != "" {
 		it.Cover = imageURL + s.PosterPath

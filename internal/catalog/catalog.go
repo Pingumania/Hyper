@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
+	"slices"
 	"time"
 
 	"golang.org/x/sync/singleflight"
@@ -126,7 +126,7 @@ func (c *Catalog) EnsureFull(ctx context.Context, id int64, lang string) error {
 	if ref.Depth == "full" {
 		return nil
 	}
-	return c.fetch(ctx, ref, lang)
+	return c.fetch(ctx, ref, lang, nil)
 }
 
 // Refresh fetches an Item in full again, recording Date changes.
@@ -138,17 +138,53 @@ func (c *Catalog) Refresh(ctx context.Context, id int64, lang string) error {
 	if err != nil {
 		return fmt.Errorf("get item %d: %w", id, err)
 	}
-	return c.fetch(ctx, ref, lang)
+	return c.fetch(ctx, ref, lang, nil)
 }
 
-func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, lang string) error {
+// Sync is Refresh for the sync worker: a series skips its finished seasons unless all seasons were last fetched fullEvery ago or longer.
+func (c *Catalog) Sync(ctx context.Context, id int64, lang string, fullEvery time.Duration) error {
+	q := db.New(c.DB)
+	ref, err := q.GetItemRef(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("get item %d: %w", id, err)
+	}
+	s, err := q.GetSeriesSync(ctx, id)
+	if err != nil {
+		return fmt.Errorf("get item %d: %w", id, err)
+	}
+	var skip []int64
+	now := c.Now()
+	if s.SeasonsSyncedAt.Valid && now.Sub(time.Unix(s.SeasonsSyncedAt.Int64, 0)) < fullEvery {
+		if skip, err = q.ListFinishedSeasons(ctx, db.ListFinishedSeasonsParams{ItemID: id, Today: now.UTC().Format(time.DateOnly)}); err != nil {
+			return fmt.Errorf("item %d finished seasons: %w", id, err)
+		}
+	}
+	return c.fetch(ctx, ref, lang, skip)
+}
+
+// fetch fetches an Item in full, except the seasons in skip when its provider can leave seasons out.
+func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, lang string, skip []int64) error {
 	id := ref.ID
-	_, err := c.lookup(ctx, "fetch\x00"+strconv.FormatInt(id, 10)+"\x00"+lang, func(ctx context.Context) (any, error) {
+	_, err := c.lookup(ctx, fmt.Sprint("fetch\x00", id, "\x00", lang, "\x00", skip), func(ctx context.Context) (any, error) {
 		p := c.provider(ref.Provider)
 		if p == nil {
 			return nil, fmt.Errorf("item %d: provider %q not registered: %w", id, ref.Provider, ErrProvider)
 		}
-		it, err := p.Fetch(ctx, ref.ProviderID, lang)
+		var it provider.Item
+		var err error
+		if sf, ok := p.(provider.SeriesFetcher); ok && len(skip) > 0 {
+			seasons := make([]int, len(skip))
+			for i, n := range skip {
+				seasons[i] = int(n)
+			}
+			it, err = sf.FetchSeries(ctx, ref.ProviderID, lang, seasons)
+		} else {
+			skip = nil
+			it, err = p.Fetch(ctx, ref.ProviderID, lang)
+		}
 		if errors.Is(err, provider.ErrNotFound) {
 			return nil, ErrGone
 		}
@@ -156,12 +192,13 @@ func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, lang string) 
 			slog.Error("provider fetch", "provider", ref.Provider, "item", id, "err", err)
 			return nil, ErrProvider
 		}
-		return nil, c.storeFull(ctx, id, it, lang)
+		return nil, c.storeFull(ctx, id, it, lang, skip)
 	})
 	return err
 }
 
-func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, lang string) error {
+// storeFull stores a fetched Item; skip lists the seasons it was fetched without, whose stored episodes stay as they are.
+func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, lang string, skip []int64) error {
 	details, err := json.Marshal(it.Details)
 	if err != nil {
 		return fmt.Errorf("item %d details: %w", id, err)
@@ -188,35 +225,60 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, lan
 	if err := q.UpsertItemDetails(ctx, db.UpsertItemDetailsParams{ItemID: id, Lang: lang, Json: string(details)}); err != nil {
 		return fmt.Errorf("store item %d details: %w", id, err)
 	}
-	if err := storeReleases(ctx, q, id, it.Releases, c.Now().Unix()); err != nil {
+	if err := storeReleases(ctx, q, id, it.Releases, skip, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d releases: %w", id, err)
+	}
+	if it.MediaType == provider.Series {
+		if err := q.SetSeriesStatus(ctx, db.SetSeriesStatusParams{SeriesStatus: nullString(it.SeriesStatus), ID: id}); err != nil {
+			return fmt.Errorf("store item %d status: %w", id, err)
+		}
+		if skip == nil {
+			if err := q.SetSeasonsSyncedAt(ctx, db.SetSeasonsSyncedAtParams{SeasonsSyncedAt: sql.NullInt64{Int64: c.Now().Unix(), Valid: true}, ID: id}); err != nil {
+				return fmt.Errorf("store item %d: %w", id, err)
+			}
+		}
 	}
 	return tx.Commit()
 }
 
-type releaseKey struct{ country, releaseType, platform, region string }
+type releaseKey struct {
+	country, releaseType, platform, region string
+	season, episode                        int64
+}
 
 // storeReleases diffs the stored Releases against the fetched ones; a changed or dropped Release is a Date change, a new one is not.
-func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []provider.Release, now int64) error {
+// Stored episodes of the seasons in skip were not fetched and stay untouched.
+func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []provider.Release, skip []int64, now int64) error {
 	old, err := q.ListReleaseRows(ctx, itemID)
 	if err != nil {
 		return err
 	}
 	stored := map[releaseKey]db.ListReleaseRowsRow{}
 	for _, r := range old {
-		stored[releaseKey{r.Country.String, r.ReleaseType.String, r.Platform.String, r.Region.String}] = r
+		if r.Episode.Valid && slices.Contains(skip, r.Season.Int64) {
+			continue
+		}
+		stored[releaseKey{r.Country.String, r.ReleaseType.String, r.Platform.String, r.Region.String, r.Season.Int64, r.Episode.Int64}] = r
 	}
 	change := func(r db.ListReleaseRowsRow, date sql.NullString, precision sql.NullString) error {
 		return q.InsertDateChange(ctx, db.InsertDateChangeParams{
-			ItemID: itemID, Country: r.Country, ReleaseType: r.ReleaseType, Platform: r.Platform, Region: r.Region,
+			ItemID: itemID, Country: r.Country, ReleaseType: r.ReleaseType, Platform: r.Platform, Region: r.Region, Season: r.Season, Episode: r.Episode,
 			OldDate: r.Date, OldPrecision: r.Precision, NewDate: date, NewPrecision: precision, ChangedAt: now,
 		})
 	}
 	for _, r := range rels {
-		k := releaseKey{r.Country, r.ReleaseType, r.Platform, r.Region}
+		k := releaseKey{r.Country, r.ReleaseType, r.Platform, r.Region, int64(r.Season), int64(r.Episode)}
 		s, ok := stored[k]
 		delete(stored, k)
 		date := nullString(r.Date)
+		if !ok && r.Episode != 0 {
+			if err := q.InsertEpisodeRelease(ctx, db.InsertEpisodeReleaseParams{
+				ItemID: itemID, Season: sql.NullInt64{Int64: int64(r.Season), Valid: true}, Episode: sql.NullInt64{Int64: int64(r.Episode), Valid: true}, Date: date, Precision: r.Precision,
+			}); err != nil {
+				return err
+			}
+			continue
+		}
 		if !ok && r.Platform != "" {
 			if err := q.InsertGameRelease(ctx, db.InsertGameReleaseParams{
 				ItemID: itemID, Platform: nullString(r.Platform), Region: nullString(r.Region), Date: date, Precision: r.Precision,

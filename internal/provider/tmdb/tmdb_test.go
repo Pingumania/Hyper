@@ -129,6 +129,9 @@ func TestSearchHandmadeFixture(t *testing.T) {
 		m.Cover != "https://image.tmdb.org/t/p/original/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg" || m.Releases != nil {
 		t.Fatalf("first: %+v", m)
 	}
+	if m.Popularity != 45.9823 {
+		t.Errorf("popularity %v", m.Popularity)
+	}
 	s := items[1]
 	if s.ProviderID != "tv/1416" || s.MediaType != provider.Series || s.Name != "Grey's Matrix" || s.Date != "2005-03-27" || s.Precision != provider.Day {
 		t.Fatalf("series: %+v", s)
