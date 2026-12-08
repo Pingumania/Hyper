@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"hyper/internal/apptest"
@@ -57,7 +58,7 @@ func TestSearchStoresShallowItems(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	m := got[0]
-	if m.Name != "The Matrix" || m.MediaType != "movie" || m.Cover != matrix.Cover || m.PrimaryReleaseDate != "1999-03-31" || m.PrimaryReleasePrecision != "day" || m.Tracked {
+	if m.Name != "The Matrix" || m.MediaType != "movie" || !strings.HasPrefix(m.Cover, fmt.Sprintf("/images/%d/", m.ID)) || m.PrimaryReleaseDate != "1999-03-31" || m.PrimaryReleasePrecision != "day" || m.Tracked {
 		t.Fatalf("summary %+v", m)
 	}
 	if got[1].PrimaryReleaseDate != "" || got[1].PrimaryReleasePrecision != "tba" {

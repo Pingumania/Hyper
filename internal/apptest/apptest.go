@@ -80,7 +80,7 @@ func New(t testing.TB) *App {
 	}
 	env := map[string]string{}
 	fake := &providertest.Fake{}
-	cfg := app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}}
+	cfg := app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}, DataDir: dir}
 	return &App{
 		Handler:  app.New(cfg),
 		Worker:   app.NewWorker(cfg),
