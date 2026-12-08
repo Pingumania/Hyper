@@ -28,6 +28,7 @@ func (a API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/login", a.login)
 	mux.HandleFunc("GET /api/auth/oidc/login", a.OIDC.Login)
 	mux.HandleFunc("GET /api/auth/oidc/callback", a.OIDC.Callback)
+	mux.HandleFunc("GET /api/auth/link", a.Sessions.UseLoginLink)
 	authed := http.NewServeMux()
 	authed.HandleFunc("POST /api/logout", a.logout)
 	authed.HandleFunc("GET /api/me", a.me)

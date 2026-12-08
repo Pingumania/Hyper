@@ -38,7 +38,7 @@ func (q *Queries) CreateOIDCUser(ctx context.Context, arg CreateOIDCUserParams) 
 }
 
 const getFirstAdmin = `-- name: GetFirstAdmin :one
-SELECT id, oidc_sub, username, password_hash, role, disabled, region, lang, time_zone, feed_token_hash FROM users WHERE role = 'admin' ORDER BY id LIMIT 1
+SELECT id, oidc_sub, username, password_hash, role, disabled, region, lang, time_zone, feed_token_hash FROM users WHERE role = 'admin' AND disabled = 0 ORDER BY id LIMIT 1
 `
 
 func (q *Queries) GetFirstAdmin(ctx context.Context) (User, error) {
