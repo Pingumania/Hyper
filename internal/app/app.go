@@ -46,7 +46,7 @@ func (cfg Config) catalog() (*catalog.Catalog, settings.Store) {
 	if providers == nil {
 		providers = []provider.Provider{
 			&tmdb.Client{BaseURL: tmdb.BaseURL, Token: func(ctx context.Context) (string, error) { return store.Get(ctx, "tmdb_api_key") }},
-			&igdb.Client{BaseURL: igdb.BaseURL, TokenURL: igdb.TokenURL, Credentials: igdbCredentials(store)},
+			&igdb.Client{BaseURL: igdb.BaseURL, TokenURL: igdb.TokenURL, Credentials: igdbCredentials(store), Now: cfg.Now},
 		}
 	}
 	return &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now, Settings: store}, store

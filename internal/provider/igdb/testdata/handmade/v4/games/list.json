@@ -1,0 +1,21 @@
+[
+  {
+    "id": 301,
+    "name": "Listed Day Game",
+    "summary": "Hand-made Discover list entry.",
+    "hypes": 250,
+    "total_rating_count": 40,
+    "release_dates": [
+      {"id": 31, "platform": 167, "release_region": 8, "date_format": 0, "y": 2026, "m": 9, "human": "Sep 17, 2026", "status": 6},
+      {"id": 32, "platform": 6, "release_region": 8, "date_format": 0, "y": 2026, "m": 10, "human": "Oct 2, 2026", "status": 6}
+    ]
+  },
+  {
+    "id": 302,
+    "name": "Listed TBD Game",
+    "hypes": 90,
+    "release_dates": [
+      {"id": 33, "platform": 6, "release_region": 8, "date_format": 7, "y": 2027, "human": "TBD"}
+    ]
+  }
+]

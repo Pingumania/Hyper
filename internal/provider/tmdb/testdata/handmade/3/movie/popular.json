@@ -1,0 +1,23 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/popBackdrop.jpg",
+      "genre_ids": [28],
+      "id": 1011,
+      "original_language": "en",
+      "original_title": "Popular Movie",
+      "overview": "Hand-made popular movie.",
+      "popularity": 980.2,
+      "poster_path": "/popPoster.jpg",
+      "release_date": "2026-04-03",
+      "title": "Popular Movie",
+      "video": false,
+      "vote_average": 7.4,
+      "vote_count": 812
+    }
+  ],
+  "total_pages": 500,
+  "total_results": 10000
+}
