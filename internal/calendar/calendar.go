@@ -1,0 +1,151 @@
+// Package calendar lists a user's Releases as calendar entries on their Local day.
+package calendar
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"hyper/internal/db"
+	"hyper/internal/provider"
+	"hyper/internal/settings"
+)
+
+// Entry is one Release on the calendar.
+type Entry struct {
+	ItemID      int64  `json:"itemId"`
+	Provider    string `json:"-"`
+	ProviderID  string `json:"-"`
+	MediaType   string `json:"mediaType"`
+	Name        string `json:"name"`
+	Country     string `json:"country"`
+	ReleaseType string `json:"releaseType"`
+	// Date is the Local day as YYYY-MM-DD, empty for TBA.
+	Date      string `json:"date"`
+	Precision string `json:"precision"`
+}
+
+// Filter narrows Entries; zero values mean every media type and the whole Library.
+type Filter struct {
+	MediaType string
+	// ItemID selects one Item, tracked or not, instead of the Library.
+	ItemID int64
+}
+
+// ValidMediaType reports whether t is a media type filter value; empty means no filter.
+func ValidMediaType(t string) bool {
+	switch t {
+	case "", provider.Movie, provider.Series, provider.Game:
+		return true
+	}
+	return false
+}
+
+type Calendar struct {
+	Q        *db.Queries
+	Settings settings.Store
+	Now      func() time.Time
+}
+
+// Entries returns the user's entries sorted by day, TBA last.
+func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, error) {
+	region := u.Region.String
+	if !u.Region.Valid {
+		var err error
+		if region, err = c.Settings.Get(ctx, "default_region"); err != nil {
+			return nil, err
+		}
+	}
+	lang, err := c.Settings.Get(ctx, "default_language")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := c.Q.ListCalendarReleases(ctx, db.ListCalendarReleasesParams{Region: region, Lang: lang, ItemID: f.ItemID, UserID: u.ID, MediaType: f.MediaType})
+	if err != nil {
+		return nil, fmt.Errorf("list calendar releases: %w", err)
+	}
+	out := make([]Entry, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, localDay(r), r.Precision})
+	}
+	slices.SortFunc(out, func(a, b Entry) int {
+		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
+			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType))
+	})
+	return out, nil
+}
+
+func compareBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	}
+	return -1
+}
+
+// localDay is the one place a Release becomes the day it falls on for the user.
+func localDay(r db.ListCalendarReleasesRow) string {
+	return r.Date
+}
+
+// Month keeps day and month precision entries in month (YYYY-MM); month precision ones span it as a banner.
+func Month(es []Entry, month string) []Entry {
+	return keep(es, func(e Entry) bool {
+		return strings.HasPrefix(e.Date, month+"-") && (e.Precision == provider.Day || e.Precision == provider.Month)
+	})
+}
+
+// Year keeps the dated entries in year (YYYY).
+func Year(es []Entry, year string) []Entry {
+	return keep(es, func(e Entry) bool { return strings.HasPrefix(e.Date, year+"-") })
+}
+
+// Agenda splits the entries not yet past into day and month precision ones and the Later group of quarter, year and TBA ones.
+func (c Calendar) Agenda(es []Entry) (upcoming, later []Entry) {
+	today := c.Now().Format(time.DateOnly)
+	upcoming, later = []Entry{}, []Entry{}
+	for _, e := range es {
+		switch {
+		case e.Precision == provider.TBA:
+			later = append(later, e)
+		case periodEnd(e) < today:
+		case e.Precision == provider.Day || e.Precision == provider.Month:
+			upcoming = append(upcoming, e)
+		default:
+			later = append(later, e)
+		}
+	}
+	return upcoming, later
+}
+
+// periodEnd is the last day an imprecise date can mean; such dates are stored as the period's first day.
+func periodEnd(e Entry) string {
+	t, err := time.Parse(time.DateOnly, e.Date)
+	if err != nil {
+		return e.Date
+	}
+	switch e.Precision {
+	case provider.Month:
+		t = t.AddDate(0, 1, -1)
+	case provider.Quarter:
+		t = t.AddDate(0, 3, -1)
+	case provider.Year:
+		t = t.AddDate(1, 0, -1)
+	}
+	return t.Format(time.DateOnly)
+}
+
+func keep(es []Entry, ok func(Entry) bool) []Entry {
+	out := []Entry{}
+	for _, e := range es {
+		if ok(e) {
+			out = append(out, e)
+		}
+	}
+	return out
+}

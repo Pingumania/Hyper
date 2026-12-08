@@ -1,0 +1,62 @@
+package httpapi
+
+import (
+	"net/http"
+	"regexp"
+
+	"hyper/internal/auth"
+	"hyper/internal/calendar"
+)
+
+// CalendarEntry is one Release in the calendar views.
+type CalendarEntry = calendar.Entry
+
+// Agenda is GET /api/calendar/agenda.
+type Agenda struct {
+	Entries []CalendarEntry `json:"entries"`
+	Later   []CalendarEntry `json:"later"`
+}
+
+var (
+	monthPattern = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)
+	yearPattern  = regexp.MustCompile(`^\d{4}$`)
+)
+
+// calendarEntries answers a calendar view: it checks the view's own parameter against pattern, then the media type filter.
+func (a API) calendarEntries(w http.ResponseWriter, r *http.Request, param string, pattern *regexp.Regexp) ([]CalendarEntry, string, bool) {
+	value := r.URL.Query().Get(param)
+	if pattern != nil && !pattern.MatchString(value) {
+		http.Error(w, param+" is required in the form "+map[string]string{"month": "YYYY-MM", "year": "YYYY"}[param], http.StatusBadRequest)
+		return nil, "", false
+	}
+	mediaType := r.URL.Query().Get("type")
+	if !calendar.ValidMediaType(mediaType) {
+		http.Error(w, "type must be movie, series or game", http.StatusBadRequest)
+		return nil, "", false
+	}
+	es, err := a.Calendar.Entries(r.Context(), auth.User(r.Context()), calendar.Filter{MediaType: mediaType})
+	if err != nil {
+		internalError(w, err)
+		return nil, "", false
+	}
+	return es, value, true
+}
+
+func (a API) calendarMonth(w http.ResponseWriter, r *http.Request) {
+	if es, month, ok := a.calendarEntries(w, r, "month", monthPattern); ok {
+		writeJSON(w, calendar.Month(es, month))
+	}
+}
+
+func (a API) calendarYear(w http.ResponseWriter, r *http.Request) {
+	if es, year, ok := a.calendarEntries(w, r, "year", yearPattern); ok {
+		writeJSON(w, calendar.Year(es, year))
+	}
+}
+
+func (a API) calendarAgenda(w http.ResponseWriter, r *http.Request) {
+	if es, _, ok := a.calendarEntries(w, r, "", nil); ok {
+		upcoming, later := a.Calendar.Agenda(es)
+		writeJSON(w, Agenda{upcoming, later})
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"hyper/internal/auth"
+	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/httpapi"
@@ -42,7 +43,7 @@ func New(cfg Config) http.Handler {
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
 	cat := &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now}
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q}.Handler())
+	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: calendar.Calendar{Q: q, Settings: store, Now: cfg.Now}}.Handler())
 	mux.HandleFunc("GET /{$}", placeholder)
 	return mux
 }
