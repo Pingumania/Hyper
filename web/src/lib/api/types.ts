@@ -30,7 +30,10 @@ export interface ItemSummary {
 	id: number;
 	mediaType: MediaType;
 	name: string;
+	/** Image route URL (/images/...), empty when the Item has no cover. */
 	cover: string;
+	/** BlurHash of the cover, empty until the cover is first loaded. */
+	coverBlurhash: string;
 	/** Empty when no date is known. */
 	primaryReleaseDate: string;
 	primaryReleasePrecision: DatePrecision;
@@ -73,6 +76,7 @@ export interface ChangeGroup {
 	mediaType: MediaType;
 	name: string;
 	cover: string;
+	coverBlurhash: string;
 	/** YYYY-MM-DD */
 	day: string;
 	changes: Change[];

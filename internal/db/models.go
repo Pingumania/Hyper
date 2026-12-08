@@ -34,6 +34,15 @@ type DateChange struct {
 	Region       sql.NullString
 }
 
+type Image struct {
+	Path       string
+	ItemID     int64
+	Url        string
+	Blurhash   string
+	Bytes      int64
+	LastUsedAt int64
+}
+
 type Item struct {
 	ID               int64
 	Provider         string

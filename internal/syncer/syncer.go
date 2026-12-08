@@ -6,10 +6,12 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"hyper/internal/catalog"
 	"hyper/internal/db"
+	"hyper/internal/images"
 	"hyper/internal/provider"
 	"hyper/internal/settings"
 )
@@ -21,6 +23,7 @@ type Syncer struct {
 	DB       *sql.DB
 	Catalog  *catalog.Catalog
 	Settings settings.Store
+	Images   *images.Cache
 	Now      func() time.Time
 }
 
@@ -46,6 +49,17 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	q := db.New(s.DB)
 	if err := q.DeleteExpiredSessions(ctx, now.Unix()); err != nil {
 		return fmt.Errorf("delete expired sessions: %w", err)
+	}
+	capMB, err := s.Settings.Get(ctx, "image_cache_cap_mb")
+	if err != nil {
+		return err
+	}
+	mb, err := strconv.ParseInt(capMB, 10, 64)
+	if err != nil {
+		return fmt.Errorf("image_cache_cap_mb: %w", err)
+	}
+	if err := s.Images.Evict(ctx, mb<<20); err != nil {
+		return fmt.Errorf("evict images: %w", err)
 	}
 	lang, err := s.Settings.Get(ctx, "default_language")
 	if err != nil {

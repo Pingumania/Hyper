@@ -17,6 +17,7 @@ import (
 	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
+	"hyper/internal/images"
 	"hyper/internal/settings"
 )
 
@@ -27,6 +28,7 @@ type API struct {
 	Q        *db.Queries
 	OIDC     *auth.OIDC
 	Calendar calendar.Calendar
+	Images   *images.Cache
 	// PublicURL is the external base URL that Feed URLs start with.
 	PublicURL string
 }
