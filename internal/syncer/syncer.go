@@ -122,13 +122,19 @@ func (s *Syncer) purge(ctx context.Context, q *db.Queries, now time.Time) error 
 	if err != nil {
 		return fmt.Errorf("removed_grace_days: %w", err)
 	}
-	purged, err := q.PurgeRemovedItems(ctx, now.AddDate(0, 0, -days).Unix())
+	ids, err := q.ListPurgeableItems(ctx, now.AddDate(0, 0, -days).Unix())
 	if err != nil {
-		return fmt.Errorf("purge removed items: %w", err)
+		return fmt.Errorf("list purgeable items: %w", err)
 	}
-	// HOOK(ticket 15 images): delete the cached images of each purged Item (p.ID, p.Cover) here.
-	for _, p := range purged {
-		slog.Info("purged removed item", "item", p.ID)
+	for _, id := range ids {
+		// Image rows cascade with the Item but their files do not, so images go first.
+		if err := s.Images.DeleteItem(ctx, id); err != nil {
+			return fmt.Errorf("item %d images: %w", id, err)
+		}
+		if err := q.DeleteRemovedItem(ctx, id); err != nil {
+			return fmt.Errorf("purge item %d: %w", id, err)
+		}
+		slog.Info("purged removed item", "item", id)
 	}
 	return nil
 }
