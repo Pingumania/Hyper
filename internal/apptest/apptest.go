@@ -19,6 +19,7 @@ import (
 	"hyper/internal/db"
 	"hyper/internal/provider"
 	"hyper/internal/provider/providertest"
+	"hyper/internal/syncer"
 )
 
 // Start is the time every test clock begins at.
@@ -57,6 +58,8 @@ type App struct {
 	Env map[string]string
 	// Provider is the app's only provider.
 	Provider *providertest.Fake
+	// Worker is the sync worker; tests call RunOnce instead of starting it.
+	Worker *syncer.Syncer
 }
 
 // PublicURL is the public base URL every test app runs at.
@@ -77,8 +80,10 @@ func New(t testing.TB) *App {
 	}
 	env := map[string]string{}
 	fake := &providertest.Fake{}
+	cfg := app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}}
 	return &App{
-		Handler:  app.New(app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}}),
+		Handler:  app.New(cfg),
+		Worker:   app.NewWorker(cfg),
 		Provider: fake,
 		DB:       sqlDB,
 		Clock:    clock,

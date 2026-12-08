@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -21,11 +22,14 @@ type Fake struct {
 
 func (f *Fake) Name() string { return "fake" }
 
-// Add stores full Items; Search returns them shallow.
+// Add stores full Items, replacing any with the same ProviderID; Search returns them shallow.
 func (f *Fake) Add(items ...provider.Item) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.items = append(f.items, items...)
+	for _, it := range items {
+		f.items = slices.DeleteFunc(f.items, func(old provider.Item) bool { return old.ProviderID == it.ProviderID })
+		f.items = append(f.items, it)
+	}
 }
 
 // SetErr makes every call fail with err, or succeed again with nil.

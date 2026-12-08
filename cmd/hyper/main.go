@@ -104,9 +104,11 @@ func run() error {
 		}
 	}
 
+	appCfg := app.Config{DB: sqlDB, Now: time.Now, Getenv: os.Getenv, PublicURL: cfg.PublicURL}
+	go app.NewWorker(appCfg).Run(ctx)
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
-		Handler:           app.New(app.Config{DB: sqlDB, Now: time.Now, Getenv: os.Getenv, PublicURL: cfg.PublicURL}),
+		Handler:           app.New(appCfg),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errc := make(chan error, 1)

@@ -121,7 +121,24 @@ func (c *Catalog) EnsureFull(ctx context.Context, id int64, lang string) error {
 	if ref.Depth == "full" {
 		return nil
 	}
-	_, err = c.lookup(ctx, "fetch\x00"+strconv.FormatInt(id, 10)+"\x00"+lang, func(ctx context.Context) (any, error) {
+	return c.fetch(ctx, ref, lang)
+}
+
+// Refresh fetches an Item in full again, recording Date changes.
+func (c *Catalog) Refresh(ctx context.Context, id int64, lang string) error {
+	ref, err := db.New(c.DB).GetItemRef(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("get item %d: %w", id, err)
+	}
+	return c.fetch(ctx, ref, lang)
+}
+
+func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, lang string) error {
+	id := ref.ID
+	_, err := c.lookup(ctx, "fetch\x00"+strconv.FormatInt(id, 10)+"\x00"+lang, func(ctx context.Context) (any, error) {
 		p := c.provider(ref.Provider)
 		if p == nil {
 			return nil, fmt.Errorf("item %d: provider %q not registered: %w", id, ref.Provider, ErrProvider)
@@ -163,18 +180,62 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, lan
 	if err := q.UpsertItemDetails(ctx, db.UpsertItemDetailsParams{ItemID: id, Lang: lang, Json: string(details)}); err != nil {
 		return fmt.Errorf("store item %d details: %w", id, err)
 	}
-	if err := q.DeleteReleases(ctx, id); err != nil {
+	if err := storeReleases(ctx, q, id, it.Releases, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d releases: %w", id, err)
 	}
-	for _, r := range it.Releases {
-		if err := q.InsertRelease(ctx, db.InsertReleaseParams{
-			ItemID: id, Country: nullString(r.Country), ReleaseType: nullString(r.ReleaseType),
-			Date: nullString(r.Date), Precision: r.Precision,
-		}); err != nil {
-			return fmt.Errorf("store item %d release: %w", id, err)
+	return tx.Commit()
+}
+
+type releaseKey struct{ country, releaseType string }
+
+// storeReleases diffs the stored Releases against the fetched ones; a changed or dropped Release is a Date change, a new one is not.
+func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []provider.Release, now int64) error {
+	old, err := q.ListReleaseRows(ctx, itemID)
+	if err != nil {
+		return err
+	}
+	stored := map[releaseKey]db.ListReleaseRowsRow{}
+	for _, r := range old {
+		stored[releaseKey{r.Country.String, r.ReleaseType.String}] = r
+	}
+	change := func(r db.ListReleaseRowsRow, date sql.NullString, precision sql.NullString) error {
+		return q.InsertDateChange(ctx, db.InsertDateChangeParams{
+			ItemID: itemID, Country: r.Country, ReleaseType: r.ReleaseType,
+			OldDate: r.Date, OldPrecision: r.Precision, NewDate: date, NewPrecision: precision, ChangedAt: now,
+		})
+	}
+	for _, r := range rels {
+		k := releaseKey{r.Country, r.ReleaseType}
+		s, ok := stored[k]
+		delete(stored, k)
+		date := nullString(r.Date)
+		if !ok {
+			if err := q.InsertRelease(ctx, db.InsertReleaseParams{
+				ItemID: itemID, Country: nullString(r.Country), ReleaseType: nullString(r.ReleaseType), Date: date, Precision: r.Precision,
+			}); err != nil {
+				return err
+			}
+			continue
+		}
+		if s.Date == date && s.Precision == r.Precision {
+			continue
+		}
+		if err := q.UpdateReleaseDate(ctx, db.UpdateReleaseDateParams{Date: date, Precision: r.Precision, ID: s.ID}); err != nil {
+			return err
+		}
+		if err := change(s, date, nullString(r.Precision)); err != nil {
+			return err
 		}
 	}
-	return tx.Commit()
+	for _, s := range stored {
+		if err := q.DeleteRelease(ctx, s.ID); err != nil {
+			return err
+		}
+		if err := change(s, sql.NullString{}, sql.NullString{}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func nullString(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }

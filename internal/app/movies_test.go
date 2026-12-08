@@ -107,7 +107,7 @@ func TestOpenFetchesOnceAndShowsReleases(t *testing.T) {
 	want := httpapi.Release{Country: "DE", ReleaseType: "theatrical", Date: "1999-06-17", Precision: "day"}
 	found := false
 	for _, r := range d.Releases {
-		found = found || r == want
+		found = found || (r.Country == want.Country && r.ReleaseType == want.ReleaseType && r.Date == want.Date && r.Precision == want.Precision)
 	}
 	if !found {
 		t.Fatalf("releases %+v", d.Releases)
