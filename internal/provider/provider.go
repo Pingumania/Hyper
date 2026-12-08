@@ -29,6 +29,12 @@ const (
 	TBA     = "tba"
 )
 
+// Series statuses; empty means unknown.
+const (
+	Returning = "returning"
+	Ended     = "ended"
+)
+
 // ErrNotFound means the provider does not have the requested Item.
 var ErrNotFound = errors.New("not found at provider")
 
@@ -42,6 +48,12 @@ type Provider interface {
 	Fetch(ctx context.Context, providerID, lang string) (Item, error)
 	// List returns a Discover list (upcoming, popular, trending) of one media type as shallow Items.
 	List(ctx context.Context, list, mediaType, lang string) ([]Item, error)
+}
+
+// SeriesFetcher is a Provider that can fetch a series without re-fetching some of its seasons.
+type SeriesFetcher interface {
+	// FetchSeries is Fetch, except the returned Item has no Releases for the seasons in skip.
+	FetchSeries(ctx context.Context, providerID, lang string, skip []int) (Item, error)
 }
 
 type Item struct {
@@ -58,16 +70,20 @@ type Item struct {
 	// Date and Precision are the provider's own headline date, used until Releases are fetched; Date is empty when unknown.
 	Date      string
 	Precision string
-	Releases  []Release
-	Details   Details
+	// SeriesStatus is Returning or Ended for a series, empty when unknown or not a series.
+	SeriesStatus string
+	Releases     []Release
+	Details      Details
 }
 
-// Release is one dated event: a movie Release keyed by Country and ReleaseType, or a game Release keyed by Platform and Region (an IGDB region name). Date is YYYY-MM-DD, empty when TBA.
+// Release is one dated event: a movie Release keyed by Country and ReleaseType, a game Release keyed by Platform and Region (an IGDB region name), or an episode keyed by Season and Episode. Date is YYYY-MM-DD, empty when TBA.
 type Release struct {
 	Country     string
 	ReleaseType string
 	Platform    string
 	Region      string
+	Season      int
+	Episode     int
 	Date        string
 	Precision   string
 }
