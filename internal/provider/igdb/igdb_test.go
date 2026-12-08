@@ -97,6 +97,9 @@ func TestFetchWitcher3Recorded(t *testing.T) {
 		!strings.HasPrefix(item.Summary, "The Witcher 3: Wild Hunt is an open-world") {
 		t.Fatalf("item: %+v", item)
 	}
+	if item.Popularity != 179+5597 {
+		t.Errorf("popularity %v, want hypes plus total_rating_count", item.Popularity)
+	}
 	if item.Date != "2015-05-19" || item.Precision != provider.Day {
 		t.Fatalf("headline date %q %q", item.Date, item.Precision)
 	}
@@ -181,6 +184,9 @@ func TestSearchHandmadeFixture(t *testing.T) {
 	for i, w := range want {
 		it := items[i]
 		got := headline{it.ProviderID, it.Name, it.Date, it.Precision}
+		if i == 0 && it.Popularity != 12 {
+			t.Errorf("popularity %v", it.Popularity)
+		}
 		if got != w || it.MediaType != provider.Game || it.Releases != nil {
 			t.Errorf("item %d: got %+v, want %+v", i, it, w)
 		}

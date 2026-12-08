@@ -8,8 +8,10 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"hyper/internal/auth"
+	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/provider"
@@ -108,10 +110,45 @@ func catalogError(w http.ResponseWriter, err error) {
 	}
 }
 
+// searchLimit caps local results; provider results follow them when searching everywhere.
+const searchLimit = 20
+
+// ftsQuery turns typed text into an FTS5 query where every word is a quoted prefix, so punctuation is never FTS syntax.
+func ftsQuery(q string) string {
+	var terms []string
+	for _, w := range strings.Fields(q) {
+		terms = append(terms, `"`+strings.ReplaceAll(w, `"`, `""`)+`"*`)
+	}
+	return strings.Join(terms, " ")
+}
+
+// search takes q, scope (everywhere, library or collection with collection={id}) and type; local results come first and only everywhere asks providers.
 func (a API) search(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query().Get("q")
+	query := r.URL.Query()
+	q := strings.TrimSpace(query.Get("q"))
 	if q == "" {
 		http.Error(w, "q is required", http.StatusBadRequest)
+		return
+	}
+	mediaType := query.Get("type")
+	if !calendar.ValidMediaType(mediaType) {
+		http.Error(w, "type must be movie, series or game", http.StatusBadRequest)
+		return
+	}
+	p := db.SearchItemsParams{Term: q, Fts: ftsQuery(q), MediaType: mediaType, Lim: searchLimit}
+	switch query.Get("scope") {
+	case "", "everywhere":
+	case "library":
+		p.Library = 1
+	case "collection":
+		cid, err := strconv.ParseInt(query.Get("collection"), 10, 64)
+		if err != nil || cid <= 0 {
+			http.Error(w, "collection must be a Collection id", http.StatusBadRequest)
+			return
+		}
+		p.Library, p.CollectionID = 1, cid
+	default:
+		http.Error(w, "scope must be everywhere, library or collection", http.StatusBadRequest)
 		return
 	}
 	v, err := a.view(r.Context())
@@ -119,23 +156,41 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
+	p.UserID, p.Region, p.Lang = v.userID, v.region, v.lang
+	rows, err := a.Q.SearchItems(r.Context(), p)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	out := make([]ItemSummary, 0, len(rows))
+	seen := map[int64]bool{}
+	for _, row := range rows {
+		out = append(out, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked, ""}))
+		seen[row.ID] = true
+	}
+	if p.Library == 1 {
+		writeJSON(w, out)
+		return
+	}
 	ids, err := a.Catalog.Search(r.Context(), q, v.lang)
 	if err != nil {
 		catalogError(w, err)
 		return
 	}
-	rows, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, Ids: ids})
+	summaries, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, Ids: ids})
 	if err != nil {
 		internalError(w, err)
 		return
 	}
 	byID := map[int64]ItemSummary{}
-	for _, row := range rows {
+	for _, row := range summaries {
 		byID[row.ID] = a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""})
 	}
-	out := make([]ItemSummary, 0, len(ids))
 	for _, id := range ids {
-		out = append(out, byID[id])
+		if s := byID[id]; !seen[id] && (mediaType == "" || s.MediaType == mediaType) {
+			out = append(out, s)
+			seen[id] = true
+		}
 	}
 	writeJSON(w, out)
 }

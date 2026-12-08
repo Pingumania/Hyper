@@ -128,6 +128,9 @@ func TestSearchHandmadeFixture(t *testing.T) {
 		m.Cover != "https://image.tmdb.org/t/p/original/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg" || m.Releases != nil {
 		t.Fatalf("first: %+v", m)
 	}
+	if m.Popularity != 45.9823 {
+		t.Errorf("popularity %v", m.Popularity)
+	}
 	u := items[1]
 	if u.Date != "" || u.Precision != provider.TBA || u.Cover != "" || u.OriginalName != "マトリックス" {
 		t.Fatalf("undated: %+v", u)
