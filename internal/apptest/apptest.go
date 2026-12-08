@@ -17,6 +17,8 @@ import (
 	"hyper/internal/app"
 	"hyper/internal/auth"
 	"hyper/internal/db"
+	"hyper/internal/provider"
+	"hyper/internal/provider/providertest"
 )
 
 // Start is the time every test clock begins at.
@@ -53,6 +55,8 @@ type App struct {
 	DataDir string
 	// Env is the app's environment; tests set entries to pin settings.
 	Env map[string]string
+	// Provider is the app's only provider.
+	Provider *providertest.Fake
 }
 
 // PublicURL is the public base URL every test app runs at.
@@ -72,12 +76,14 @@ func New(t testing.TB) *App {
 		t.Fatal(err)
 	}
 	env := map[string]string{}
+	fake := &providertest.Fake{}
 	return &App{
-		Handler: app.New(app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }}),
-		DB:      sqlDB,
-		Clock:   clock,
-		DataDir: dir,
-		Env:     env,
+		Handler:  app.New(app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}}),
+		Provider: fake,
+		DB:       sqlDB,
+		Clock:    clock,
+		DataDir:  dir,
+		Env:      env,
 	}
 }
 

@@ -1,0 +1,177 @@
+// Package tmdb is the TMDB adapter of the Provider interface.
+package tmdb
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"hyper/internal/provider"
+)
+
+const (
+	BaseURL  = "https://api.themoviedb.org"
+	imageURL = "https://image.tmdb.org/t/p/original"
+)
+
+// Client calls TMDB v3 with the API Read Access Token as a Bearer header, so the token never appears in URLs or url.Error text.
+type Client struct {
+	BaseURL string
+	Token   func(context.Context) (string, error)
+	// HTTP defaults to http.DefaultClient.
+	HTTP *http.Client
+}
+
+func (c *Client) Name() string { return "tmdb" }
+
+func (c *Client) get(ctx context.Context, path string, query url.Values, out any) error {
+	token, err := c.Token(ctx)
+	if err != nil {
+		return fmt.Errorf("tmdb token: %w", err)
+	}
+	if token == "" {
+		return errors.New("tmdb: setting tmdb_api_key is empty")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+path+"?"+query.Encode(), nil)
+	if err != nil {
+		return fmt.Errorf("tmdb %s: %w", path, err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/json")
+	hc := c.HTTP
+	if hc == nil {
+		hc = http.DefaultClient
+	}
+	res, err := hc.Do(req)
+	if err != nil {
+		return fmt.Errorf("tmdb %s: %w", path, err)
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode == http.StatusNotFound:
+		return fmt.Errorf("tmdb %s: %w", path, provider.ErrNotFound)
+	case res.StatusCode != http.StatusOK:
+		return fmt.Errorf("tmdb %s: status %d", path, res.StatusCode)
+	}
+	if err := json.NewDecoder(res.Body).Decode(out); err != nil {
+		return fmt.Errorf("tmdb %s: decode: %w", path, err)
+	}
+	return nil
+}
+
+type movie struct {
+	ID            int    `json:"id"`
+	Title         string `json:"title"`
+	OriginalTitle string `json:"original_title"`
+	OriginalLang  string `json:"original_language"`
+	Overview      string `json:"overview"`
+	Tagline       string `json:"tagline"`
+	PosterPath    string `json:"poster_path"`
+	ReleaseDate   string `json:"release_date"`
+	Runtime       int    `json:"runtime"`
+	Genres        []struct {
+		Name string `json:"name"`
+	} `json:"genres"`
+}
+
+func (m movie) item() provider.Item {
+	it := provider.Item{
+		ProviderID:   "movie/" + strconv.Itoa(m.ID),
+		MediaType:    provider.Movie,
+		Name:         m.Title,
+		OriginalName: m.OriginalTitle,
+		OriginalLang: m.OriginalLang,
+		Summary:      m.Overview,
+		Tagline:      m.Tagline,
+		Date:         m.ReleaseDate,
+		Precision:    provider.Day,
+	}
+	if m.PosterPath != "" {
+		it.Cover = imageURL + m.PosterPath
+	}
+	if it.Date == "" {
+		it.Precision = provider.TBA
+	}
+	return it
+}
+
+func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Item, error) {
+	var res struct {
+		Results []movie `json:"results"`
+	}
+	if err := c.get(ctx, "/3/search/movie", url.Values{"query": {query}, "language": {lang}}, &res); err != nil {
+		return nil, err
+	}
+	items := make([]provider.Item, len(res.Results))
+	for i, m := range res.Results {
+		items[i] = m.item()
+	}
+	return items, nil
+}
+
+func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.Item, error) {
+	id, ok := strings.CutPrefix(providerID, "movie/")
+	if !ok {
+		return provider.Item{}, fmt.Errorf("tmdb fetch %q: %w", providerID, provider.ErrNotFound)
+	}
+	var m movie
+	if err := c.get(ctx, "/3/movie/"+id, url.Values{"language": {lang}}, &m); err != nil {
+		return provider.Item{}, err
+	}
+	var rd releaseDates
+	if err := c.get(ctx, "/3/movie/"+id+"/release_dates", url.Values{}, &rd); err != nil {
+		return provider.Item{}, err
+	}
+	it := m.item()
+	it.Releases = rd.releases()
+	for _, g := range m.Genres {
+		it.Details.Genres = append(it.Details.Genres, g.Name)
+	}
+	it.Details.Runtime = m.Runtime
+	return it, nil
+}
+
+// shortcut: Discover lists are not wired yet, add the TMDB list endpoints with the Discover ticket.
+func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
+	return nil, fmt.Errorf("tmdb list %s: %w", list, errors.ErrUnsupported)
+}
+
+type releaseDates struct {
+	Results []struct {
+		Country string `json:"iso_3166_1"`
+		Dates   []struct {
+			Date string `json:"release_date"`
+			Type int    `json:"type"`
+		} `json:"release_dates"`
+	} `json:"results"`
+}
+
+// TMDB release types; 1 premiere and 6 TV are not Releases.
+var releaseTypes = map[int]string{2: provider.Theatrical, 3: provider.Theatrical, 4: provider.Digital, 5: provider.Physical}
+
+// releases keeps the earliest date per (country, Release type), taking the day from the YYYY-MM-DD prefix without time-zone conversion.
+func (rd releaseDates) releases() []provider.Release {
+	var out []provider.Release
+	for _, c := range rd.Results {
+		idx := map[string]int{}
+		for _, d := range c.Dates {
+			typ, ok := releaseTypes[d.Type]
+			if !ok || len(d.Date) < 10 {
+				continue
+			}
+			day := d.Date[:10]
+			if i, seen := idx[typ]; seen {
+				out[i].Date = min(out[i].Date, day)
+				continue
+			}
+			idx[typ] = len(out)
+			out = append(out, provider.Release{Country: c.Country, ReleaseType: typ, Date: day, Precision: provider.Day})
+		}
+	}
+	return out
+}

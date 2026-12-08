@@ -2,13 +2,17 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"time"
 
 	"hyper/internal/auth"
+	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/httpapi"
+	"hyper/internal/provider"
+	"hyper/internal/provider/tmdb"
 	"hyper/internal/settings"
 )
 
@@ -18,6 +22,8 @@ type Config struct {
 	Now func() time.Time
 	// Getenv reads the env overrides for instance settings.
 	Getenv func(string) string
+	// Providers replaces the real providers; tests pass fakes.
+	Providers []provider.Provider
 	// PublicURL is the external base URL, used for the OIDC redirect URI.
 	PublicURL string
 }
@@ -27,9 +33,16 @@ func New(cfg Config) http.Handler {
 	q := db.New(cfg.DB)
 	sessions := auth.Sessions{Q: q, Now: cfg.Now}
 	store := settings.Store{DB: cfg.DB, Getenv: cfg.Getenv}
+	providers := cfg.Providers
+	if providers == nil {
+		providers = []provider.Provider{
+			&tmdb.Client{BaseURL: tmdb.BaseURL, Token: func(ctx context.Context) (string, error) { return store.Get(ctx, "tmdb_api_key") }},
+		}
+	}
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
+	cat := &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now}
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc}.Handler())
+	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q}.Handler())
 	mux.HandleFunc("GET /{$}", placeholder)
 	return mux
 }

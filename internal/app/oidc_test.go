@@ -37,7 +37,7 @@ func TestOIDCLoginCreatesUserOnFirstLogin(t *testing.T) {
 		t.Fatal("no session cookie")
 	}
 	code, m := me(t, a, session)
-	if code != http.StatusOK || m != (httpapi.Me{Username: "alice", Role: "user"}) {
+	if code != http.StatusOK || m != (httpapi.Me{Username: "alice", Role: "user", Region: "US"}) {
 		t.Fatalf("me = %d %+v", code, m)
 	}
 
@@ -87,7 +87,7 @@ func TestOIDCLoginTakenUsernameFallsBack(t *testing.T) {
 	a.CreateLocalUser(t, "admin", "pw-pw-pw-pw", "admin")
 
 	res := a.OIDCLogin(t, iss, map[string]any{"sub": "u-1", "preferred_username": "admin", "email": "a@example.com"})
-	if code, m := me(t, a, apptest.SessionCookie(res)); code != http.StatusOK || m != (httpapi.Me{Username: "a@example.com", Role: "user"}) {
+	if code, m := me(t, a, apptest.SessionCookie(res)); code != http.StatusOK || m != (httpapi.Me{Username: "a@example.com", Role: "user", Region: "US"}) {
 		t.Fatalf("me = %d %+v", code, m)
 	}
 }
