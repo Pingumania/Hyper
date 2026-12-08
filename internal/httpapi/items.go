@@ -26,10 +26,20 @@ type ItemSummary struct {
 }
 
 type Release struct {
-	Country     string `json:"country"`
-	ReleaseType string `json:"releaseType"`
-	Date        string `json:"date"`
-	Precision   string `json:"precision"`
+	Country     string       `json:"country"`
+	ReleaseType string       `json:"releaseType"`
+	Date        string       `json:"date"`
+	Precision   string       `json:"precision"`
+	History     []DateChange `json:"history"`
+}
+
+// DateChange is one recorded Date change. NewPrecision is empty when the provider dropped the Release.
+type DateChange struct {
+	OldDate      string `json:"oldDate"`
+	OldPrecision string `json:"oldPrecision"`
+	NewDate      string `json:"newDate"`
+	NewPrecision string `json:"newPrecision"`
+	ChangedAt    int64  `json:"changedAt"`
 }
 
 // ItemDetail is GET /api/items/{id}.
@@ -147,8 +157,23 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		ItemSummary: ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0},
 		Summary:     row.Summary, Tagline: row.Tagline, Details: json.RawMessage(row.Details), Releases: []Release{},
 	}
+	changes, err := a.Q.ListItemDateChanges(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	type key struct{ country, releaseType string }
+	history := map[key][]DateChange{}
+	for _, c := range changes {
+		k := key{c.Country.String, c.ReleaseType.String}
+		history[k] = append(history[k], DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt})
+	}
 	for _, rel := range rels {
-		d.Releases = append(d.Releases, Release{rel.Country.String, rel.ReleaseType.String, rel.Date.String, rel.Precision})
+		h := history[key{rel.Country.String, rel.ReleaseType.String}]
+		if h == nil {
+			h = []DateChange{}
+		}
+		d.Releases = append(d.Releases, Release{rel.Country.String, rel.ReleaseType.String, rel.Date.String, rel.Precision, h})
 	}
 	writeJSON(w, d)
 }

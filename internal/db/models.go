@@ -8,6 +8,18 @@ import (
 	"database/sql"
 )
 
+type DateChange struct {
+	ID           int64
+	ItemID       int64
+	Country      sql.NullString
+	ReleaseType  sql.NullString
+	OldDate      sql.NullString
+	OldPrecision string
+	NewDate      sql.NullString
+	NewPrecision sql.NullString
+	ChangedAt    int64
+}
+
 type Item struct {
 	ID               int64
 	Provider         string
@@ -20,6 +32,7 @@ type Item struct {
 	ShallowDate      sql.NullString
 	ShallowPrecision string
 	SyncedAt         sql.NullInt64
+	NextSyncAt       sql.NullInt64
 }
 
 type ItemDetail struct {
