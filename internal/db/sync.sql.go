@@ -29,14 +29,16 @@ func (q *Queries) DeleteRelease(ctx context.Context, id int64) error {
 }
 
 const insertDateChange = `-- name: InsertDateChange :exec
-INSERT INTO date_changes (item_id, country, release_type, old_date, old_precision, new_date, new_precision, changed_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO date_changes (item_id, country, release_type, platform, region, old_date, old_precision, new_date, new_precision, changed_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertDateChangeParams struct {
 	ItemID       int64
 	Country      sql.NullString
 	ReleaseType  sql.NullString
+	Platform     sql.NullString
+	Region       sql.NullString
 	OldDate      sql.NullString
 	OldPrecision string
 	NewDate      sql.NullString
@@ -49,6 +51,8 @@ func (q *Queries) InsertDateChange(ctx context.Context, arg InsertDateChangePara
 		arg.ItemID,
 		arg.Country,
 		arg.ReleaseType,
+		arg.Platform,
+		arg.Region,
 		arg.OldDate,
 		arg.OldPrecision,
 		arg.NewDate,
@@ -61,7 +65,7 @@ func (q *Queries) InsertDateChange(ctx context.Context, arg InsertDateChangePara
 const listChanges = `-- name: ListChanges :many
 SELECT c.id, c.item_id, i.media_type, i.cover,
     CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
-    c.country, c.release_type, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
+    c.country, c.release_type, c.platform, c.region, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
 FROM date_changes c
 JOIN library_items l ON l.item_id = c.item_id AND l.user_id = ?1
 JOIN items i ON i.id = c.item_id
@@ -88,6 +92,8 @@ type ListChangesRow struct {
 	Name         string
 	Country      sql.NullString
 	ReleaseType  sql.NullString
+	Platform     sql.NullString
+	Region       sql.NullString
 	OldDate      sql.NullString
 	OldPrecision string
 	NewDate      sql.NullString
@@ -118,6 +124,8 @@ func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]Lis
 			&i.Name,
 			&i.Country,
 			&i.ReleaseType,
+			&i.Platform,
+			&i.Region,
 			&i.OldDate,
 			&i.OldPrecision,
 			&i.NewDate,
@@ -138,7 +146,7 @@ func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]Lis
 }
 
 const listItemDateChanges = `-- name: ListItemDateChanges :many
-SELECT country, release_type, old_date, old_precision, new_date, new_precision, changed_at
+SELECT country, release_type, platform, region, old_date, old_precision, new_date, new_precision, changed_at
 FROM date_changes WHERE item_id = ?
 ORDER BY changed_at, id
 `
@@ -146,6 +154,8 @@ ORDER BY changed_at, id
 type ListItemDateChangesRow struct {
 	Country      sql.NullString
 	ReleaseType  sql.NullString
+	Platform     sql.NullString
+	Region       sql.NullString
 	OldDate      sql.NullString
 	OldPrecision string
 	NewDate      sql.NullString
@@ -165,6 +175,8 @@ func (q *Queries) ListItemDateChanges(ctx context.Context, itemID int64) ([]List
 		if err := rows.Scan(
 			&i.Country,
 			&i.ReleaseType,
+			&i.Platform,
+			&i.Region,
 			&i.OldDate,
 			&i.OldPrecision,
 			&i.NewDate,
@@ -185,13 +197,15 @@ func (q *Queries) ListItemDateChanges(ctx context.Context, itemID int64) ([]List
 }
 
 const listReleaseRows = `-- name: ListReleaseRows :many
-SELECT id, country, release_type, date, precision FROM releases WHERE item_id = ?
+SELECT id, country, release_type, platform, region, date, precision FROM releases WHERE item_id = ?
 `
 
 type ListReleaseRowsRow struct {
 	ID          int64
 	Country     sql.NullString
 	ReleaseType sql.NullString
+	Platform    sql.NullString
+	Region      sql.NullString
 	Date        sql.NullString
 	Precision   string
 }
@@ -209,6 +223,8 @@ func (q *Queries) ListReleaseRows(ctx context.Context, itemID int64) ([]ListRele
 			&i.ID,
 			&i.Country,
 			&i.ReleaseType,
+			&i.Platform,
+			&i.Region,
 			&i.Date,
 			&i.Precision,
 		); err != nil {

@@ -1,0 +1,188 @@
+// Package igdb is the IGDB adapter of the Provider interface.
+package igdb
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/clientcredentials"
+
+	"hyper/internal/provider"
+)
+
+const (
+	BaseURL  = "https://api.igdb.com/v4"
+	TokenURL = "https://id.twitch.tv/oauth2/token"
+	// interval keeps requests under IGDB's limit of 4 per second.
+	interval = 250 * time.Millisecond
+)
+
+// Client calls IGDB v4 with a Twitch client-credentials token; the client secret travels only in the token request body.
+type Client struct {
+	BaseURL  string
+	TokenURL string
+	// Credentials returns the Twitch client ID and secret; they are read on every call so settings changes apply live.
+	Credentials func(context.Context) (id, secret string, err error)
+	// HTTP defaults to http.DefaultClient.
+	HTTP *http.Client
+	// Interval is the minimum gap between request starts; zero means 250 ms.
+	Interval time.Duration
+
+	once   sync.Once
+	slot   chan struct{}
+	mu     sync.Mutex
+	tokKey string
+	tokens oauth2.TokenSource
+}
+
+func (c *Client) Name() string { return "igdb" }
+
+func (c *Client) httpClient() *http.Client {
+	if c.HTTP != nil {
+		return c.HTTP
+	}
+	return http.DefaultClient
+}
+
+// wait lets one request start per interval.
+func (c *Client) wait(ctx context.Context) error {
+	c.once.Do(func() { c.slot = make(chan struct{}, 1) })
+	select {
+	case c.slot <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	iv := c.Interval
+	if iv == 0 {
+		iv = interval
+	}
+	time.AfterFunc(iv, func() { <-c.slot })
+	return nil
+}
+
+// token reuses the cached token until it expires or the credentials change.
+func (c *Client) token(ctx context.Context) (id, token string, err error) {
+	id, secret, err := c.Credentials(ctx)
+	if err != nil {
+		return "", "", fmt.Errorf("igdb credentials: %w", err)
+	}
+	if id == "" || secret == "" {
+		return "", "", errors.New("igdb: settings igdb_client_id and igdb_client_secret must be set")
+	}
+	c.mu.Lock()
+	if key := id + "\x00" + secret; key != c.tokKey {
+		cfg := clientcredentials.Config{ClientID: id, ClientSecret: secret, TokenURL: c.TokenURL, AuthStyle: oauth2.AuthStyleInParams}
+		c.tokKey, c.tokens = key, cfg.TokenSource(context.WithValue(context.Background(), oauth2.HTTPClient, c.httpClient()))
+	}
+	ts := c.tokens
+	c.mu.Unlock()
+	tok, err := ts.Token()
+	if err != nil {
+		return "", "", fmt.Errorf("igdb token: %w", err)
+	}
+	return id, tok.AccessToken, nil
+}
+
+func (c *Client) post(ctx context.Context, endpoint, query string, out any) error {
+	id, token, err := c.token(ctx)
+	if err != nil {
+		return err
+	}
+	if err := c.wait(ctx); err != nil {
+		return fmt.Errorf("igdb %s: %w", endpoint, err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/"+endpoint, strings.NewReader(query))
+	if err != nil {
+		return fmt.Errorf("igdb %s: %w", endpoint, err)
+	}
+	req.Header.Set("Client-ID", id)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/json")
+	res, err := c.httpClient().Do(req)
+	if err != nil {
+		return fmt.Errorf("igdb %s: %w", endpoint, err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("igdb %s: status %d", endpoint, res.StatusCode)
+	}
+	if err := json.NewDecoder(res.Body).Decode(out); err != nil {
+		return fmt.Errorf("igdb %s: decode: %w", endpoint, err)
+	}
+	return nil
+}
+
+type game struct {
+	ID      int    `json:"id"`
+	Name    string `json:"name"`
+	Summary string `json:"summary"`
+}
+
+// shortcut: no cover or genres for games, since the recorded games hold only cover and genre IDs; expand cover.image_id and genres.name once fixtures with them are recorded.
+func (g game) item(rels []provider.Release) provider.Item {
+	it := provider.Item{
+		ProviderID: strconv.Itoa(g.ID), MediaType: provider.Game,
+		Name: g.Name, OriginalName: g.Name, Summary: g.Summary,
+		Precision: provider.TBA,
+	}
+	for _, r := range rels {
+		if r.Date != "" && (it.Date == "" || r.Date < it.Date) {
+			it.Date, it.Precision = r.Date, r.Precision
+		}
+	}
+	return it
+}
+
+const releaseFields = "y,m,d,human,date_format,status,platform,release_region"
+
+func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Item, error) {
+	var res []struct {
+		game
+		ReleaseDates []releaseDate `json:"release_dates"`
+	}
+	q := fmt.Sprintf("search %s; fields name,summary,release_dates.%s; limit 20;",
+		strconv.Quote(query), strings.ReplaceAll(releaseFields, ",", ",release_dates."))
+	if err := c.post(ctx, "games", q, &res); err != nil {
+		return nil, err
+	}
+	items := make([]provider.Item, len(res))
+	for i, g := range res {
+		items[i] = g.item(releases(g.ReleaseDates))
+	}
+	return items, nil
+}
+
+func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.Item, error) {
+	id, err := strconv.Atoi(providerID)
+	if err != nil {
+		return provider.Item{}, fmt.Errorf("igdb fetch %q: %w", providerID, provider.ErrNotFound)
+	}
+	var games []game
+	if err := c.post(ctx, "games", fmt.Sprintf("fields *; where id = %d;", id), &games); err != nil {
+		return provider.Item{}, err
+	}
+	if len(games) == 0 {
+		return provider.Item{}, fmt.Errorf("igdb game %d: %w", id, provider.ErrNotFound)
+	}
+	var rds []releaseDate
+	if err := c.post(ctx, "release_dates", fmt.Sprintf("fields %s; where game = %d; limit 500;", releaseFields, id), &rds); err != nil {
+		return provider.Item{}, err
+	}
+	rels := releases(rds)
+	it := games[0].item(rels)
+	it.Releases = rels
+	return it, nil
+}
+
+// shortcut: Discover lists are not wired yet, add the IGDB list queries with the Discover ticket.
+func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
+	return nil, fmt.Errorf("igdb list %s: %w", list, errors.ErrUnsupported)
+}

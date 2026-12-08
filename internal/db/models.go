@@ -30,6 +30,8 @@ type DateChange struct {
 	NewDate      sql.NullString
 	NewPrecision sql.NullString
 	ChangedAt    int64
+	Platform     sql.NullString
+	Region       sql.NullString
 }
 
 type Item struct {
@@ -80,6 +82,8 @@ type Release struct {
 	ReleaseType sql.NullString
 	Date        sql.NullString
 	Precision   string
+	Platform    sql.NullString
+	Region      sql.NullString
 }
 
 type Session struct {

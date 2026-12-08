@@ -12,6 +12,8 @@ import (
 	"hyper/internal/auth"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
+	"hyper/internal/provider"
+	"hyper/internal/provider/igdb"
 )
 
 // ItemSummary is one Item in search results and the Library.
@@ -25,9 +27,12 @@ type ItemSummary struct {
 	Tracked                 bool   `json:"tracked"`
 }
 
+// Release is keyed by country and Release type for movies, by platform and IGDB region for games.
 type Release struct {
-	Country     string       `json:"country"`
-	ReleaseType string       `json:"releaseType"`
+	Country     string       `json:"country,omitempty"`
+	ReleaseType string       `json:"releaseType,omitempty"`
+	Platform    string       `json:"platform,omitempty"`
+	Region      string       `json:"region,omitempty"`
 	Date        string       `json:"date"`
 	Precision   string       `json:"precision"`
 	History     []DateChange `json:"history"`
@@ -148,11 +153,6 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	rels, err := a.Q.ListReleases(r.Context(), id)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
 	d := ItemDetail{
 		ItemSummary: ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0},
 		Summary:     row.Summary, Tagline: row.Tagline, Details: json.RawMessage(row.Details), Releases: []Release{},
@@ -162,18 +162,38 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	type key struct{ country, releaseType string }
+	type key struct{ country, releaseType, platform, region string }
 	history := map[key][]DateChange{}
 	for _, c := range changes {
-		k := key{c.Country.String, c.ReleaseType.String}
+		k := key{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String}
 		history[k] = append(history[k], DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt})
 	}
-	for _, rel := range rels {
-		h := history[key{rel.Country.String, rel.ReleaseType.String}]
-		if h == nil {
-			h = []DateChange{}
+	withHistory := func(rel Release) Release {
+		rel.History = history[key{rel.Country, rel.ReleaseType, rel.Platform, rel.Region}]
+		if rel.History == nil {
+			rel.History = []DateChange{}
 		}
-		d.Releases = append(d.Releases, Release{rel.Country.String, rel.ReleaseType.String, rel.Date.String, rel.Precision, h})
+		return rel
+	}
+	if row.MediaType == provider.Game {
+		rels, err := a.Q.ListGameReleases(r.Context(), db.ListGameReleasesParams{Region: igdb.Region(v.region), ItemID: id})
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		for _, rel := range rels {
+			d.Releases = append(d.Releases, withHistory(Release{Platform: rel.Platform, Region: rel.Region, Date: rel.Date.String, Precision: rel.Precision}))
+		}
+		writeJSON(w, d)
+		return
+	}
+	rels, err := a.Q.ListReleases(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	for _, rel := range rels {
+		d.Releases = append(d.Releases, withHistory(Release{Country: rel.Country.String, ReleaseType: rel.ReleaseType.String, Date: rel.Date.String, Precision: rel.Precision}))
 	}
 	writeJSON(w, d)
 }

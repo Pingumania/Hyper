@@ -14,6 +14,8 @@ const ChangesWindow = 30 * 24 * time.Hour
 type Change struct {
 	Country     string `json:"country"`
 	ReleaseType string `json:"releaseType"`
+	Platform    string `json:"platform,omitempty"`
+	Region      string `json:"region,omitempty"`
 	DateChange
 }
 
@@ -71,7 +73,7 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 			index[k] = i
 			out = append(out, ChangeGroup{ItemID: c.ItemID, MediaType: c.MediaType, Name: c.Name, Cover: c.Cover, Day: day})
 		}
-		out[i].Changes = append(out[i].Changes, Change{c.Country.String, c.ReleaseType.String,
+		out[i].Changes = append(out[i].Changes, Change{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String,
 			DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt}})
 	}
 	writeJSON(w, out)

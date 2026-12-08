@@ -186,7 +186,7 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, lan
 	return tx.Commit()
 }
 
-type releaseKey struct{ country, releaseType string }
+type releaseKey struct{ country, releaseType, platform, region string }
 
 // storeReleases diffs the stored Releases against the fetched ones; a changed or dropped Release is a Date change, a new one is not.
 func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []provider.Release, now int64) error {
@@ -196,19 +196,27 @@ func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []prov
 	}
 	stored := map[releaseKey]db.ListReleaseRowsRow{}
 	for _, r := range old {
-		stored[releaseKey{r.Country.String, r.ReleaseType.String}] = r
+		stored[releaseKey{r.Country.String, r.ReleaseType.String, r.Platform.String, r.Region.String}] = r
 	}
 	change := func(r db.ListReleaseRowsRow, date sql.NullString, precision sql.NullString) error {
 		return q.InsertDateChange(ctx, db.InsertDateChangeParams{
-			ItemID: itemID, Country: r.Country, ReleaseType: r.ReleaseType,
+			ItemID: itemID, Country: r.Country, ReleaseType: r.ReleaseType, Platform: r.Platform, Region: r.Region,
 			OldDate: r.Date, OldPrecision: r.Precision, NewDate: date, NewPrecision: precision, ChangedAt: now,
 		})
 	}
 	for _, r := range rels {
-		k := releaseKey{r.Country, r.ReleaseType}
+		k := releaseKey{r.Country, r.ReleaseType, r.Platform, r.Region}
 		s, ok := stored[k]
 		delete(stored, k)
 		date := nullString(r.Date)
+		if !ok && r.Platform != "" {
+			if err := q.InsertGameRelease(ctx, db.InsertGameReleaseParams{
+				ItemID: itemID, Platform: nullString(r.Platform), Region: nullString(r.Region), Date: date, Precision: r.Precision,
+			}); err != nil {
+				return err
+			}
+			continue
+		}
 		if !ok {
 			if err := q.InsertRelease(ctx, db.InsertReleaseParams{
 				ItemID: itemID, Country: nullString(r.Country), ReleaseType: nullString(r.ReleaseType), Date: date, Precision: r.Precision,
