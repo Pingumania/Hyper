@@ -23,9 +23,13 @@ export interface ItemSummary {
 	tracked: boolean;
 }
 
+/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, one per platform for the user's Region. */
 export interface Release {
-	country: string;
-	releaseType: 'theatrical' | 'digital' | 'physical';
+	country?: string;
+	releaseType?: 'theatrical' | 'digital' | 'physical';
+	platform?: string;
+	region?: string;
+	/** Empty for TBA. */
 	date: string;
 	precision: DatePrecision;
 }

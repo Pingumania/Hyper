@@ -167,6 +167,14 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, lan
 		return fmt.Errorf("store item %d releases: %w", id, err)
 	}
 	for _, r := range it.Releases {
+		if r.Platform != "" {
+			if err := q.InsertGameRelease(ctx, db.InsertGameReleaseParams{
+				ItemID: id, Platform: nullString(r.Platform), Region: nullString(r.Region), Date: nullString(r.Date), Precision: r.Precision,
+			}); err != nil {
+				return fmt.Errorf("store item %d release: %w", id, err)
+			}
+			continue
+		}
 		if err := q.InsertRelease(ctx, db.InsertReleaseParams{
 			ItemID: id, Country: nullString(r.Country), ReleaseType: nullString(r.ReleaseType),
 			Date: nullString(r.Date), Precision: r.Precision,

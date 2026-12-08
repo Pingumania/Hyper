@@ -55,6 +55,8 @@ type Release struct {
 	ReleaseType sql.NullString
 	Date        sql.NullString
 	Precision   string
+	Platform    sql.NullString
+	Region      sql.NullString
 }
 
 type Session struct {

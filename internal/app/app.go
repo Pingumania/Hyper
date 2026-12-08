@@ -12,6 +12,7 @@ import (
 	"hyper/internal/db"
 	"hyper/internal/httpapi"
 	"hyper/internal/provider"
+	"hyper/internal/provider/igdb"
 	"hyper/internal/provider/tmdb"
 	"hyper/internal/settings"
 )
@@ -37,6 +38,7 @@ func New(cfg Config) http.Handler {
 	if providers == nil {
 		providers = []provider.Provider{
 			&tmdb.Client{BaseURL: tmdb.BaseURL, Token: func(ctx context.Context) (string, error) { return store.Get(ctx, "tmdb_api_key") }},
+			&igdb.Client{BaseURL: igdb.BaseURL, TokenURL: igdb.TokenURL, Credentials: igdbCredentials(store)},
 		}
 	}
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
@@ -45,6 +47,17 @@ func New(cfg Config) http.Handler {
 	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q}.Handler())
 	mux.HandleFunc("GET /{$}", placeholder)
 	return mux
+}
+
+func igdbCredentials(store settings.Store) func(context.Context) (string, string, error) {
+	return func(ctx context.Context) (string, string, error) {
+		id, err := store.Get(ctx, "igdb_client_id")
+		if err != nil {
+			return "", "", err
+		}
+		secret, err := store.Get(ctx, "igdb_client_secret")
+		return id, secret, err
+	}
 }
 
 func placeholder(w http.ResponseWriter, _ *http.Request) {
