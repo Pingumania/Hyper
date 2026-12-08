@@ -57,14 +57,12 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	}
 	// shortcut: one Item at a time with no rate limiter, add a pool and per-provider limiter when Libraries outgrow a tick.
 	for _, it := range items {
-		synced := s.Now()
+		next := now
 		if !it.NextSyncAt.Valid {
 			// A user's first-time fetch: schedule from that fetch instead of fetching again.
-			synced = time.Unix(it.SyncedAt.Int64, 0)
-		}
-		next, err := s.next(ctx, q, it.ID, synced)
-		if err != nil {
-			return err
+			if next, err = s.next(ctx, q, it.ID, time.Unix(it.SyncedAt.Int64, 0)); err != nil {
+				return err
+			}
 		}
 		if !next.After(now) {
 			if err := s.Catalog.Refresh(ctx, it.ID, lang); err != nil {

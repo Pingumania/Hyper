@@ -85,3 +85,59 @@ func TestSyncRecordsDateChanges(t *testing.T) {
 		t.Fatalf("first appearance recorded as a change: %+v", digital)
 	}
 }
+
+func TestSyncTiers(t *testing.T) {
+	later := provider.Item{ProviderID: "movie/2", MediaType: provider.Movie, Name: "Later", OriginalName: "Later", Precision: provider.Day,
+		Releases: []provider.Release{{Country: "US", ReleaseType: provider.Theatrical, Date: "2026-07-01", Precision: provider.Month}}}
+	for _, tc := range []struct {
+		name     string
+		it       provider.Item
+		notYet   time.Duration
+		interval time.Duration
+	}{
+		{"upcoming within 90 days is daily", dune, 23 * time.Hour, 24 * time.Hour},
+		{"imprecise date is weekly", later, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
+		{"Released movie is monthly", matrix, 29 * 24 * time.Hour, 30 * 24 * time.Hour},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := apptest.New(t)
+			c := a.LoginAdmin(t)
+			track(t, a, c, tc.it)
+			runWorker(t, a)
+			a.Clock.Advance(tc.notYet)
+			runWorker(t, a)
+			if n := a.Provider.Fetches(tc.it.ProviderID); n != 1 {
+				t.Fatalf("synced before due: fetches = %d", n)
+			}
+			a.Clock.Set(apptest.Start.Add(tc.interval))
+			runWorker(t, a)
+			if n := a.Provider.Fetches(tc.it.ProviderID); n != 2 {
+				t.Fatalf("not synced when due: fetches = %d", n)
+			}
+		})
+	}
+}
+
+func TestSyncSkipsUntrackedItems(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	id := track(t, a, c, dune)
+	a.Do(t, "DELETE", fmt.Sprintf("/api/library/%d", id), struct{}{}, c)
+	a.Clock.Advance(48 * time.Hour)
+	runWorker(t, a)
+	if n := a.Provider.Fetches("movie/1"); n != 1 {
+		t.Fatalf("fetches = %d, want 1", n)
+	}
+}
+
+func TestSyncIntervalsComeFromSettings(t *testing.T) {
+	a := apptest.New(t)
+	a.Env["HYPER_SYNC_DAILY_INTERVAL"] = "1h"
+	c := a.LoginAdmin(t)
+	track(t, a, c, dune)
+	a.Clock.Advance(time.Hour)
+	runWorker(t, a)
+	if n := a.Provider.Fetches("movie/1"); n != 2 {
+		t.Fatalf("fetches = %d, want 2", n)
+	}
+}
