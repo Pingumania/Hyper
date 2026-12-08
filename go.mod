@@ -1,6 +1,6 @@
 module hyper
 
-go 1.27.4
+go 1.27
 
 require (
 	github.com/pressly/goose/v3 v3.30.2
