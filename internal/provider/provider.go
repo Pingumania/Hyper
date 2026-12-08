@@ -58,8 +58,10 @@ type Item struct {
 	// Date and Precision are the provider's own headline date, used until Releases are fetched; Date is empty when unknown.
 	Date      string
 	Precision string
-	Releases  []Release
-	Details   Details
+	// Popularity orders search results; it is comparable only within one provider.
+	Popularity float64
+	Releases   []Release
+	Details    Details
 }
 
 // Release is one dated event: a movie Release keyed by Country and ReleaseType, or a game Release keyed by Platform and Region (an IGDB region name). Date is YYYY-MM-DD, empty when TBA.

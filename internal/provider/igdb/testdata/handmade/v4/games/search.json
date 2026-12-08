@@ -2,6 +2,7 @@
   {
     "id": 115,
     "name": "Month Game",
+    "hypes": 12,
     "summary": "Dated to a month.",
     "release_dates": [
       {"id": 1, "platform": 6, "release_region": 8, "date_format": 1, "y": 2027, "m": 3, "human": "Mar 2027", "status": 6}

@@ -34,7 +34,7 @@ export interface Collection {
 }
 
 /**
- * An Item in GET /api/search (array) and in Page<ItemSummary> from GET /api/library and GET /api/collections/{id}/items,
+ * An Item in GET /api/search?q= (array; optional scope=everywhere|library|collection with collection={id}, and type=movie|series|game) and in Page<ItemSummary> from GET /api/library and GET /api/collections/{id}/items,
  * which take ?list=upcoming|released. Dates are YYYY-MM-DD strings: never pass them to `new Date()`. */
 export interface ItemSummary {
 	id: number;

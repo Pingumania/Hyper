@@ -124,6 +124,9 @@ type game struct {
 	ID      int    `json:"id"`
 	Name    string `json:"name"`
 	Summary string `json:"summary"`
+	// Hypes counts follows before release and TotalRatingCount ratings after, so their sum is how many people care.
+	Hypes            float64 `json:"hypes"`
+	TotalRatingCount float64 `json:"total_rating_count"`
 }
 
 // shortcut: no cover or genres for games, since the recorded games hold only cover and genre IDs; expand cover.image_id and genres.name once fixtures with them are recorded.
@@ -131,7 +134,7 @@ func (g game) item(rels []provider.Release) provider.Item {
 	it := provider.Item{
 		ProviderID: strconv.Itoa(g.ID), MediaType: provider.Game,
 		Name: g.Name, OriginalName: g.Name, Summary: g.Summary,
-		Precision: provider.TBA,
+		Precision: provider.TBA, Popularity: g.Hypes + g.TotalRatingCount,
 	}
 	for _, r := range rels {
 		if r.Date != "" && (it.Date == "" || r.Date < it.Date) {
@@ -148,7 +151,7 @@ func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Ite
 		game
 		ReleaseDates []releaseDate `json:"release_dates"`
 	}
-	q := fmt.Sprintf("search %s; fields name,summary,release_dates.%s; limit 20;",
+	q := fmt.Sprintf("search %s; fields name,summary,hypes,total_rating_count,release_dates.%s; limit 20;",
 		strconv.Quote(query), strings.ReplaceAll(releaseFields, ",", ",release_dates."))
 	if err := c.post(ctx, "games", q, &res); err != nil {
 		return nil, err

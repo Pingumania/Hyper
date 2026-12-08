@@ -108,6 +108,9 @@ func (c *Catalog) storeShallow(ctx context.Context, providerName string, it prov
 	if err := q.UpsertItemName(ctx, db.UpsertItemNameParams{ItemID: id, Lang: lang, Name: it.Name, Summary: it.Summary}); err != nil {
 		return 0, fmt.Errorf("store shallow item name: %w", err)
 	}
+	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
+		return 0, fmt.Errorf("store shallow item popularity: %w", err)
+	}
 	return id, tx.Commit()
 }
 
@@ -178,6 +181,9 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, lan
 	}
 	if err := q.UpsertItemText(ctx, db.UpsertItemTextParams{ItemID: id, Lang: lang, Name: it.Name, Summary: it.Summary, Tagline: it.Tagline}); err != nil {
 		return fmt.Errorf("store item %d text: %w", id, err)
+	}
+	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
+		return fmt.Errorf("store item %d popularity: %w", id, err)
 	}
 	if err := q.UpsertItemDetails(ctx, db.UpsertItemDetailsParams{ItemID: id, Lang: lang, Json: string(details)}); err != nil {
 		return fmt.Errorf("store item %d details: %w", id, err)

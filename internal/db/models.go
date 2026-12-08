@@ -56,6 +56,7 @@ type Item struct {
 	ShallowPrecision string
 	SyncedAt         sql.NullInt64
 	NextSyncAt       sql.NullInt64
+	Popularity       float64
 	MissingCount     int64
 	MissingSince     sql.NullInt64
 	RemovedAt        sql.NullInt64
@@ -65,6 +66,11 @@ type ItemDetail struct {
 	ItemID int64
 	Lang   string
 	Json   string
+}
+
+type ItemSearch struct {
+	ItemID string
+	Name   string
 }
 
 type ItemText struct {
