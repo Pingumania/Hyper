@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"strings"
 
 	"hyper/internal/auth"
 	"hyper/internal/catalog"
@@ -23,12 +24,16 @@ type API struct {
 	Settings settings.Store
 	Catalog  *catalog.Catalog
 	Q        *db.Queries
+	OIDC     *auth.OIDC
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
 func (a API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/login", a.login)
+	mux.HandleFunc("GET /api/auth/oidc/login", a.OIDC.Login)
+	mux.HandleFunc("GET /api/auth/oidc/callback", a.OIDC.Callback)
+	mux.HandleFunc("GET /api/auth/link", a.Sessions.UseLoginLink)
 	authed := http.NewServeMux()
 	authed.HandleFunc("POST /api/logout", a.logout)
 	authed.HandleFunc("GET /api/me", a.me)
@@ -40,6 +45,7 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("DELETE /api/library/{id}", a.untrack)
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
+	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))
 	mux.Handle("/api/", a.Sessions.Require(authed))
 	return requireJSON(etag(mux))
 }
@@ -58,6 +64,10 @@ func (a API) login(w http.ResponseWriter, r *http.Request) {
 	c, err := a.Sessions.Login(r.Context(), req.Username, req.Password)
 	if errors.Is(err, auth.ErrInvalidLogin) {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	if errors.Is(err, auth.ErrDisabled) {
+		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}
 	if err != nil {
@@ -124,19 +134,51 @@ func (a API) patchSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "body must be an object of string or null values", http.StatusBadRequest)
 		return
 	}
-	err := a.Settings.Update(r.Context(), changes)
-	switch {
-	case errors.Is(err, settings.ErrLocked):
-		http.Error(w, err.Error(), http.StatusConflict)
-		return
-	case errors.Is(err, settings.ErrUnknown), errors.Is(err, settings.ErrInvalid):
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	case err != nil:
-		internalError(w, err)
+	for key := range changes {
+		if strings.HasPrefix(key, "oidc_") {
+			http.Error(w, key+": OIDC settings are saved through POST /api/settings/oidc after a test login", http.StatusBadRequest)
+			return
+		}
+	}
+	if settingsError(w, a.Settings.Update(r.Context(), changes)) {
 		return
 	}
 	a.getSettings(w, r)
+}
+
+// settingsError writes the response for a failed settings change and reports whether err was non-nil.
+func settingsError(w http.ResponseWriter, err error) bool {
+	switch {
+	case err == nil:
+		return false
+	case errors.Is(err, settings.ErrLocked):
+		http.Error(w, err.Error(), http.StatusConflict)
+	case errors.Is(err, settings.ErrUnknown), errors.Is(err, settings.ErrInvalid), errors.Is(err, auth.ErrDiscovery):
+		http.Error(w, err.Error(), http.StatusBadRequest)
+	default:
+		internalError(w, err)
+	}
+	return true
+}
+
+// OIDCTest is the response of POST /api/settings/oidc: the browser opens URL to run the test login.
+type OIDCTest struct {
+	URL string `json:"url"`
+}
+
+// testOIDC takes OIDC changes in the PATCH /api/settings format; they are saved once the test login succeeds.
+func (a API) testOIDC(w http.ResponseWriter, r *http.Request) {
+	var changes map[string]*string
+	if err := json.NewDecoder(r.Body).Decode(&changes); err != nil {
+		http.Error(w, "body must be an object of string or null values", http.StatusBadRequest)
+		return
+	}
+	url, cookie, err := a.OIDC.TestLogin(r.Context(), changes)
+	if settingsError(w, err) {
+		return
+	}
+	http.SetCookie(w, cookie)
+	writeJSON(w, OIDCTest{URL: url})
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

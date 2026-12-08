@@ -42,6 +42,12 @@ type LibraryItem struct {
 	AddedAt int64
 }
 
+type LoginLink struct {
+	TokenHash []byte
+	UserID    int64
+	ExpiresAt int64
+}
+
 type Release struct {
 	ID          int64
 	ItemID      int64

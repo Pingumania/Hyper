@@ -24,6 +24,8 @@ type Config struct {
 	Getenv func(string) string
 	// Providers replaces the real providers; tests pass fakes.
 	Providers []provider.Provider
+	// PublicURL is the external base URL, used for the OIDC redirect URI.
+	PublicURL string
 }
 
 // New returns the whole app as one handler.
@@ -37,9 +39,10 @@ func New(cfg Config) http.Handler {
 			&tmdb.Client{BaseURL: tmdb.BaseURL, Token: func(ctx context.Context) (string, error) { return store.Get(ctx, "tmdb_api_key") }},
 		}
 	}
+	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
 	cat := &catalog.Catalog{DB: cfg.DB, Providers: providers, Now: cfg.Now}
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, Catalog: cat, Q: q}.Handler())
+	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q}.Handler())
 	mux.HandleFunc("GET /{$}", placeholder)
 	return mux
 }

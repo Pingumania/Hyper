@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -58,6 +59,9 @@ type App struct {
 	Provider *providertest.Fake
 }
 
+// PublicURL is the public base URL every test app runs at.
+const PublicURL = "https://hyper.test"
+
 // New opens a fresh migrated database in a temp dir and builds the app on it.
 func New(t testing.TB) *App {
 	t.Helper()
@@ -74,7 +78,7 @@ func New(t testing.TB) *App {
 	env := map[string]string{}
 	fake := &providertest.Fake{}
 	return &App{
-		Handler:  app.New(app.Config{DB: sqlDB, Now: clock.Now, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}}),
+		Handler:  app.New(app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}}),
 		Provider: fake,
 		DB:       sqlDB,
 		Clock:    clock,
@@ -98,13 +102,11 @@ func (a *App) Login(t testing.TB, username, password string) *http.Cookie {
 	if res.Code != http.StatusNoContent {
 		t.Fatalf("login: status %d: %s", res.Code, res.Body)
 	}
-	for _, c := range res.Result().Cookies() {
-		if c.Name == auth.CookieName {
-			return c
-		}
+	c := SessionCookie(res)
+	if c == nil {
+		t.Fatal("login: no session cookie")
 	}
-	t.Fatal("login: no session cookie")
-	return nil
+	return c
 }
 
 // LoginAdmin creates a local admin and returns its session cookie.
@@ -112,6 +114,53 @@ func (a *App) LoginAdmin(t testing.TB) *http.Cookie {
 	t.Helper()
 	a.CreateLocalUser(t, "admin", "admin-password", "admin")
 	return a.Login(t, "admin", "admin-password")
+}
+
+// UseIssuer pins the app's OIDC settings to iss through env.
+func (a *App) UseIssuer(iss *Issuer) {
+	a.Env["HYPER_OIDC_ISSUER"] = iss.URL
+	a.Env["HYPER_OIDC_CLIENT_ID"] = iss.ClientID
+	a.Env["HYPER_OIDC_CLIENT_SECRET"] = iss.ClientSecret
+}
+
+// OIDCLogin runs the browser side of an OIDC login with the given ID token claims and returns the callback response.
+func (a *App) OIDCLogin(t testing.TB, iss *Issuer, claims map[string]any) *httptest.ResponseRecorder {
+	t.Helper()
+	res := a.Do(t, http.MethodGet, "/api/auth/oidc/login", nil, nil)
+	if res.Code != http.StatusFound {
+		t.Fatalf("oidc login: status %d: %s", res.Code, res.Body)
+	}
+	return a.Callback(t, iss, res.Header().Get("Location"), res.Result().Cookies(), claims, nil)
+}
+
+// Callback approves authURL at iss and sends the resulting callback to the app with the given cookies.
+func (a *App) Callback(t testing.TB, iss *Issuer, authURL string, cookies []*http.Cookie, claims map[string]any, session *http.Cookie) *httptest.ResponseRecorder {
+	t.Helper()
+	cb := iss.Authorize(t, authURL, claims)
+	path, ok := strings.CutPrefix(cb, PublicURL)
+	if !ok {
+		t.Fatalf("redirect_uri %q is not under %s", cb, PublicURL)
+	}
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	if session != nil {
+		req.AddCookie(session)
+	}
+	res := httptest.NewRecorder()
+	a.Handler.ServeHTTP(res, req)
+	return res
+}
+
+// SessionCookie returns the session cookie res sets, or nil.
+func SessionCookie(res *httptest.ResponseRecorder) *http.Cookie {
+	for _, c := range res.Result().Cookies() {
+		if c.Name == auth.CookieName && c.MaxAge >= 0 {
+			return c
+		}
+	}
+	return nil
 }
 
 // Do sends a request to the app. A non-nil body is sent as JSON.
