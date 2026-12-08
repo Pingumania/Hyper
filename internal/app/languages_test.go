@@ -49,11 +49,6 @@ func trackMatrix(t *testing.T, a *apptest.App, c *http.Cookie) int64 {
 	return found[0].ID
 }
 
-func detail(t *testing.T, a *apptest.App, c *http.Cookie, id int64) httpapi.ItemDetail {
-	t.Helper()
-	return decode[httpapi.ItemDetail](t, a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c))
-}
-
 // syncDue moves past the monthly tier of a Released movie, shortened to stay within the session TTL, and runs the worker.
 func syncDue(t *testing.T, a *apptest.App) {
 	t.Helper()

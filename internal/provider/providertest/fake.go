@@ -50,6 +50,13 @@ func (f *Fake) in(it provider.Item, lang string) provider.Item {
 	return it
 }
 
+// Remove drops an Item, so Fetch returns ErrNotFound for it.
+func (f *Fake) Remove(providerID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.items = slices.DeleteFunc(f.items, func(it provider.Item) bool { return it.ProviderID == providerID })
+}
+
 // SetErr makes every call fail with err, or succeed again with nil.
 func (f *Fake) SetErr(err error) {
 	f.mu.Lock()

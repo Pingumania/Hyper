@@ -48,6 +48,9 @@ type Item struct {
 	SyncedAt         sql.NullInt64
 	NextSyncAt       sql.NullInt64
 	Details          string
+	MissingCount     int64
+	MissingSince     sql.NullInt64
+	RemovedAt        sql.NullInt64
 }
 
 type ItemText struct {

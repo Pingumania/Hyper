@@ -10,6 +10,16 @@ export interface Me {
 	language: string;
 }
 
+/**
+ * Admin only. GET /api/users returns Page<User>; PATCH /api/users/{id} {"role"?, "disabled"?} returns User; DELETE removes the user and their data.
+ * Both answer 409 when the change would leave no enabled admin. */
+export interface User {
+	id: number;
+	username: string;
+	role: 'user' | 'admin';
+	disabled: boolean;
+}
+
 export type MediaType = 'movie' | 'series' | 'game';
 export type DatePrecision = 'day' | 'month' | 'quarter' | 'year' | 'tba';
 
@@ -77,6 +87,8 @@ export interface ChangeGroup {
 	cover: string;
 	/** YYYY-MM-DD */
 	day: string;
+	/** The Item became Removed on this day. */
+	removed?: boolean;
 	changes: Change[];
 }
 
@@ -86,6 +98,8 @@ export interface ItemDetail extends ItemSummary {
 	tagline: string;
 	details: { genres?: string[]; runtime?: number };
 	releases: Release[];
+	/** Unix seconds when the Item became Removed; absent while the provider has it. */
+	removedAt?: number;
 }
 
 /** One entry of GET /api/settings (settings.Setting). Secrets never carry a value; `set` says whether one exists. */

@@ -246,7 +246,7 @@ func (q *Queries) ListReleaseRows(ctx context.Context, itemID int64) ([]ListRele
 
 const listSyncItems = `-- name: ListSyncItems :many
 SELECT i.id, i.synced_at, i.next_sync_at FROM items i
-WHERE i.depth = 'full' AND EXISTS (SELECT 1 FROM library_items l WHERE l.item_id = i.id)
+WHERE i.depth = 'full' AND i.removed_at IS NULL AND EXISTS (SELECT 1 FROM library_items l WHERE l.item_id = i.id)
     AND (i.next_sync_at IS NULL OR i.next_sync_at <= ?)
 ORDER BY i.next_sync_at, i.id
 `
@@ -257,7 +257,7 @@ type ListSyncItemsRow struct {
 	NextSyncAt sql.NullInt64
 }
 
-// Tracked full Items; untracked Items get no background sync.
+// Tracked full Items; untracked and Removed Items get no background sync.
 func (q *Queries) ListSyncItems(ctx context.Context, nextSyncAt sql.NullInt64) ([]ListSyncItemsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listSyncItems, nextSyncAt)
 	if err != nil {
