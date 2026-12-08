@@ -17,3 +17,17 @@
 - Tests: each new query or provider adapter gets a test against a real temp-file SQLite with migrations and the fake `Provider`.
 - Errors: wrap with `fmt.Errorf("context: %w", err)`, log with `log/slog`, panic only in `main`.
 - Domain docs: a new domain term goes into `GLOSSARY.md`; a decision that is hard to reverse, surprising, and a real trade-off goes into `docs/adr/`.
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown: specs and tickets live as files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each ticket. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
