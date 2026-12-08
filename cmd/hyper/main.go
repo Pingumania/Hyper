@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -54,6 +56,21 @@ func loadConfig(getenv func(string) string) (config, error) {
 	return c, nil
 }
 
+func openDB(ctx context.Context, cfg config) (*sql.DB, error) {
+	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
+		return nil, fmt.Errorf("data dir: %w", err)
+	}
+	sqlDB, err := db.Open(filepath.Join(cfg.DataDir, "hyper.db"))
+	if err != nil {
+		return nil, err
+	}
+	if err := db.Migrate(ctx, sqlDB, db.Migrations, filepath.Join(cfg.DataDir, "backups"), time.Now()); err != nil {
+		sqlDB.Close()
+		return nil, err
+	}
+	return sqlDB, nil
+}
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("hyper", "err", err)
@@ -69,16 +86,17 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
-		return fmt.Errorf("data dir: %w", err)
+	cmd := strings.Join(os.Args[1:], " ")
+	if cmd != "" && cmd != "admin reset-oidc" {
+		return errors.New("usage: hyper [admin reset-oidc]")
 	}
-	sqlDB, err := db.Open(filepath.Join(cfg.DataDir, "hyper.db"))
+	sqlDB, err := openDB(ctx, cfg)
 	if err != nil {
 		return err
 	}
 	defer sqlDB.Close()
-	if err := db.Migrate(ctx, sqlDB, db.Migrations, filepath.Join(cfg.DataDir, "backups"), time.Now()); err != nil {
-		return err
+	if cmd == "admin reset-oidc" {
+		return resetOIDC(ctx, sqlDB, os.Getenv, cfg.PublicURL, time.Now, os.Stdout)
 	}
 	if cfg.AdminUsername != "" {
 		if err := auth.EnsureLocalUser(ctx, db.New(sqlDB), cfg.AdminUsername, cfg.AdminPassword, "admin"); err != nil {
@@ -88,7 +106,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
-		Handler:           app.New(app.Config{DB: sqlDB, Now: time.Now, Getenv: os.Getenv}),
+		Handler:           app.New(app.Config{DB: sqlDB, Now: time.Now, Getenv: os.Getenv, PublicURL: cfg.PublicURL}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errc := make(chan error, 1)

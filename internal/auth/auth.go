@@ -25,7 +25,10 @@ const (
 	SessionTTL = 30 * 24 * time.Hour
 )
 
-var ErrInvalidLogin = errors.New("invalid username or password")
+var (
+	ErrInvalidLogin = errors.New("invalid username or password")
+	ErrDisabled     = errors.New("this account is disabled; ask an admin to enable it")
+)
 
 // argon2id parameters from RFC 9106's second recommended option.
 const (
@@ -110,13 +113,21 @@ func (s Sessions) Login(ctx context.Context, username, password string) (*http.C
 	if err != nil {
 		return nil, fmt.Errorf("login: %w", err)
 	}
-	if !u.PasswordHash.Valid || !checkPassword(u.PasswordHash.String, password) || u.Disabled != 0 {
+	if !u.PasswordHash.Valid || !checkPassword(u.PasswordHash.String, password) {
 		return nil, ErrInvalidLogin
 	}
+	if u.Disabled != 0 {
+		return nil, ErrDisabled
+	}
+	return s.Start(ctx, u.ID)
+}
+
+// Start creates a session for userID and returns its cookie.
+func (s Sessions) Start(ctx context.Context, userID int64) (*http.Cookie, error) {
 	token := rand.Text()
 	expires := s.Now().Add(SessionTTL)
-	if err := s.Q.CreateSession(ctx, db.CreateSessionParams{TokenHash: hashToken(token), UserID: u.ID, ExpiresAt: expires.Unix()}); err != nil {
-		return nil, fmt.Errorf("login: %w", err)
+	if err := s.Q.CreateSession(ctx, db.CreateSessionParams{TokenHash: hashToken(token), UserID: userID, ExpiresAt: expires.Unix()}); err != nil {
+		return nil, fmt.Errorf("start session: %w", err)
 	}
 	return &http.Cookie{
 		Name:     CookieName,
@@ -127,6 +138,38 @@ func (s Sessions) Login(ctx context.Context, username, password string) (*http.C
 		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	}, nil
+}
+
+// LinkTTL is how long a one-time login link stays valid.
+const LinkTTL = 15 * time.Minute
+
+// CreateLoginLink returns the token of a one-time login link for userID.
+func CreateLoginLink(ctx context.Context, q *db.Queries, userID int64, now time.Time) (string, error) {
+	token := rand.Text()
+	if err := q.CreateLoginLink(ctx, db.CreateLoginLinkParams{TokenHash: hashToken(token), UserID: userID, ExpiresAt: now.Add(LinkTTL).Unix()}); err != nil {
+		return "", fmt.Errorf("create login link: %w", err)
+	}
+	return token, nil
+}
+
+// UseLoginLink spends the link token in the query and logs its user in.
+func (s Sessions) UseLoginLink(w http.ResponseWriter, r *http.Request) {
+	userID, err := s.Q.ConsumeLoginLink(r.Context(), db.ConsumeLoginLinkParams{TokenHash: hashToken(r.URL.Query().Get("token")), ExpiresAt: s.Now().Unix()})
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "this login link is invalid, already used or expired", http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	c, err := s.Start(r.Context(), userID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	http.SetCookie(w, c)
+	http.Redirect(w, r, "/", http.StatusFound)
 }
 
 // Logout deletes the request's session and returns a cookie that clears it in the browser.
