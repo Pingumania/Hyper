@@ -75,9 +75,15 @@ type movie struct {
 	ReleaseDate   string  `json:"release_date"`
 	Runtime       int     `json:"runtime"`
 	Popularity    float64 `json:"popularity"`
-	Genres        []struct {
-		Name string `json:"name"`
-	} `json:"genres"`
+	Genres        []named `json:"genres"`
+	ImdbID        string  `json:"imdb_id"`
+	Collection    *struct {
+		ID int `json:"id"`
+	} `json:"belongs_to_collection"`
+	Similar struct {
+		Results []movie `json:"results"`
+	} `json:"similar"`
+	extras
 }
 
 func (m movie) item() provider.Item {
@@ -144,11 +150,15 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 		return provider.Item{}, fmt.Errorf("tmdb fetch %q: %w", providerID, provider.ErrNotFound)
 	}
 	var m movie
-	if err := c.get(ctx, "/3/movie/"+id, url.Values{"language": {lang}}, &m); err != nil {
+	if err := c.get(ctx, "/3/movie/"+id, detailQuery(lang, appended), &m); err != nil {
 		return provider.Item{}, err
 	}
 	var rd releaseDates
 	if err := c.get(ctx, "/3/movie/"+id+"/release_dates", url.Values{}, &rd); err != nil {
+		return provider.Item{}, err
+	}
+	related, err := c.collection(ctx, m, lang)
+	if err != nil {
 		return provider.Item{}, err
 	}
 	it := m.item()
@@ -156,8 +166,20 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 	for _, g := range m.Genres {
 		it.Genres = append(it.Genres, g.Name)
 	}
+	it.Keywords = m.keywords()
+	it.Details = m.details(providerID, m.ImdbID)
 	it.Details.Runtime = m.Runtime
+	it.Details.AgeRatings = rd.ageRatings()
+	for _, s := range m.Similar.Results {
+		related = append(related, provider.Related{Relation: provider.Similar, Item: s.item()})
+	}
+	it.Related = related
 	return it, nil
+}
+
+// detailQuery asks for text in lang, the appended sub-requests, and backdrops without text in them.
+func detailQuery(lang, appended string) url.Values {
+	return url.Values{"language": {lang}, "append_to_response": {appended}, "include_image_language": {"null"}}
 }
 
 // shortcut: Discover lists are not wired yet, add the TMDB list endpoints with the Discover ticket.
@@ -169,8 +191,9 @@ type releaseDates struct {
 	Results []struct {
 		Country string `json:"iso_3166_1"`
 		Dates   []struct {
-			Date string `json:"release_date"`
-			Type int    `json:"type"`
+			Date          string `json:"release_date"`
+			Type          int    `json:"type"`
+			Certification string `json:"certification"`
 		} `json:"release_dates"`
 	} `json:"results"`
 }

@@ -1,0 +1,200 @@
+{
+  "adult": false,
+  "backdrop_path": "/tlm8UkiQsitc8rSuIAscQDCnP8d.jpg",
+  "belongs_to_collection": {
+    "id": 2344,
+    "name": "The Matrix Collection",
+    "poster_path": "/bV9qTVHTVf0gkW0j7p7M0ILD4pG.jpg",
+    "backdrop_path": "/bRm2DEgUiYciDw3myHuYFInD7la.jpg"
+  },
+  "budget": 63000000,
+  "genres": [
+    {
+      "id": 28,
+      "name": "Action"
+    },
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    }
+  ],
+  "homepage": "http://www.warnerbros.com/matrix",
+  "id": 603,
+  "imdb_id": "tt0133093",
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_title": "The Matrix",
+  "overview": "The Matrix tells the story of a computer hacker who joins a group of underground insurgents fighting the vast and powerful computers who now rule the earth.",
+  "popularity": 45.9823,
+  "poster_path": "/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg",
+  "production_companies": [
+    {
+      "id": 79,
+      "logo_path": "/at4uYdwAAgNRKhZuuFX8ShKSybw.png",
+      "name": "Village Roadshow Pictures",
+      "origin_country": "US"
+    },
+    {
+      "id": 372,
+      "logo_path": null,
+      "name": "Groucho II Film Partnership",
+      "origin_country": ""
+    },
+    {
+      "id": 1885,
+      "logo_path": "/xlvoOZr4s1PygosrwZyolIFe5xs.png",
+      "name": "Silver Pictures",
+      "origin_country": "US"
+    },
+    {
+      "id": 174,
+      "logo_path": "/zhD3hhtKB5qyv7ZeL4uLpNxgMVU.png",
+      "name": "Warner Bros. Pictures",
+      "origin_country": "US"
+    }
+  ],
+  "production_countries": [
+    {
+      "iso_3166_1": "US",
+      "name": "United States"
+    }
+  ],
+  "release_date": "1999-03-31",
+  "revenue": 463517383,
+  "runtime": 136,
+  "softcore": false,
+  "spoken_languages": [
+    {
+      "english_name": "English",
+      "iso_639_1": "en",
+      "name": "English"
+    }
+  ],
+  "status": "Released",
+  "tagline": "Believe the unbelievable.",
+  "title": "The Matrix",
+  "video": false,
+  "vote_average": 8.266,
+  "vote_count": 29458,
+  "_comment": "Hand-made: recorded response plus append_to_response fields shaped like the TMDB v3 docs.",
+  "credits": {
+    "cast": [
+      {
+        "id": 6384,
+        "name": "Keanu Reeves",
+        "character": "Thomas A. Anderson / Neo",
+        "order": 0,
+        "profile_path": "/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg"
+      },
+      {
+        "id": 2975,
+        "name": "Laurence Fishburne",
+        "character": "Morpheus",
+        "order": 1,
+        "profile_path": "/iwx7h0AfUNoYNFmJYQrsWjSsYK7.jpg"
+      }
+    ],
+    "crew": [
+      {
+        "id": 9340,
+        "name": "Lana Wachowski",
+        "job": "Director",
+        "department": "Directing"
+      },
+      {
+        "id": 9339,
+        "name": "Lilly Wachowski",
+        "job": "Director",
+        "department": "Directing"
+      },
+      {
+        "id": 1091,
+        "name": "Joel Silver",
+        "job": "Producer",
+        "department": "Production"
+      }
+    ]
+  },
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Official Trailer",
+        "key": "vKQi3bBA1y8",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2021-11-11T16:00:28.000Z",
+        "id": "618e3b9bc27b6b0029e1f7c7"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Behind the scenes",
+        "key": "123456",
+        "site": "Vimeo",
+        "size": 720,
+        "type": "Behind the Scenes",
+        "official": false,
+        "published_at": "2019-01-01T00:00:00.000Z",
+        "id": "5c2b4b4b0e0a2648f0a1b2c3"
+      }
+    ]
+  },
+  "images": {
+    "backdrops": [
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/fNG7i7RqMErkcqhohV2a6cV1Ehy.jpg",
+        "vote_average": 5.6,
+        "vote_count": 10,
+        "width": 1920
+      }
+    ],
+    "logos": [],
+    "posters": []
+  },
+  "keywords": {
+    "keywords": [
+      {
+        "id": 310,
+        "name": "artificial intelligence (a.i.)"
+      },
+      {
+        "id": 4565,
+        "name": "dystopia"
+      }
+    ]
+  },
+  "similar": {
+    "page": 1,
+    "results": [
+      {
+        "adult": false,
+        "backdrop_path": null,
+        "genre_ids": [
+          28
+        ],
+        "id": 1857,
+        "original_language": "en",
+        "original_title": "Reign of Fire",
+        "overview": "Dragons.",
+        "popularity": 4.2,
+        "poster_path": "/xyz.jpg",
+        "release_date": "2002-07-12",
+        "title": "Reign of Fire",
+        "video": false,
+        "vote_average": 6.2,
+        "vote_count": 2000
+      }
+    ],
+    "total_pages": 1,
+    "total_results": 1
+  }
+}
