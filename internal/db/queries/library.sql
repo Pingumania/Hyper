@@ -1,0 +1,56 @@
+-- name: CreateCollection :one
+INSERT INTO collections (user_id, name) VALUES (?, ?) RETURNING id, name;
+
+-- name: ListCollections :many
+SELECT id, name, COUNT(*) OVER () AS total FROM collections WHERE user_id = sqlc.arg(user_id)
+ORDER BY name COLLATE NOCASE, id
+LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
+
+-- name: GetCollection :one
+SELECT id, name FROM collections WHERE id = ? AND user_id = ?;
+
+-- name: RenameCollection :one
+UPDATE collections SET name = ? WHERE id = ? AND user_id = ? RETURNING id, name;
+
+-- name: DeleteCollection :execrows
+DELETE FROM collections WHERE id = ? AND user_id = ?;
+
+-- name: AddCollectionItem :exec
+INSERT INTO collection_items (collection_id, user_id, item_id) VALUES (?, ?, ?)
+ON CONFLICT DO NOTHING;
+
+-- name: RemoveCollectionItem :exec
+DELETE FROM collection_items WHERE collection_id = ? AND user_id = ? AND item_id = ?;
+
+-- An Item is Released once the last day its Primary release date can mean has passed; a series never is.
+-- list is empty (all), 'upcoming' or 'released'; collection_id 0 means the whole Library.
+
+-- name: ListLibraryPage :many
+SELECT id, media_type, cover, name, primary_date, primary_precision, COUNT(*) OVER () AS total
+FROM (
+    SELECT i.id, i.media_type, i.cover, l.added_at,
+        CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+        CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
+            ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
+        CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
+            ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_precision) AS TEXT) AS primary_precision
+    FROM library_items l
+    JOIN items i ON i.id = l.item_id
+    CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region, CAST(sqlc.arg(collection_id) AS INTEGER) AS collection_id) p
+    LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
+    LEFT JOIN collection_items c ON c.collection_id = p.collection_id AND c.item_id = l.item_id
+    WHERE l.user_id = sqlc.arg(user_id) AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
+) x
+CROSS JOIN (SELECT CAST(sqlc.arg(today) AS TEXT) AS today, CAST(sqlc.arg(list) AS TEXT) AS list) q
+WHERE q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
+        WHEN 'day' THEN x.primary_date
+        WHEN 'month' THEN date(x.primary_date, 'start of month', '+1 month', '-1 day')
+        WHEN 'quarter' THEN date(x.primary_date, 'start of month', '+3 months', '-1 day')
+        WHEN 'year' THEN date(x.primary_date, 'start of year', '+1 year', '-1 day')
+    END <= q.today)
+ORDER BY
+    CASE q.list WHEN 'upcoming' THEN x.primary_date = '' END,
+    CASE q.list WHEN 'upcoming' THEN x.primary_date END,
+    CASE q.list WHEN 'released' THEN x.primary_date END DESC,
+    x.added_at DESC, x.id
+LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);

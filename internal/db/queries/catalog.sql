@@ -66,20 +66,6 @@ CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region) p
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
 WHERE i.id IN (sqlc.slice(ids));
 
--- name: ListLibrary :many
-SELECT i.id, i.media_type, i.cover,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
-    CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
-        ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
-    CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
-        ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_precision) AS TEXT) AS primary_precision
-FROM library_items l
-JOIN items i ON i.id = l.item_id
-CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region) p
-LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
-WHERE l.user_id = sqlc.arg(user_id)
-ORDER BY l.added_at DESC, i.id;
-
 -- name: TrackItem :exec
 INSERT INTO library_items (user_id, item_id, added_at) VALUES (?, ?, ?)
 ON CONFLICT DO NOTHING;

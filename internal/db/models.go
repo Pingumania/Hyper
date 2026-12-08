@@ -8,6 +8,18 @@ import (
 	"database/sql"
 )
 
+type Collection struct {
+	ID     int64
+	UserID int64
+	Name   string
+}
+
+type CollectionItem struct {
+	CollectionID int64
+	UserID       int64
+	ItemID       int64
+}
+
 type Item struct {
 	ID               int64
 	Provider         string

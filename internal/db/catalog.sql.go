@@ -206,66 +206,6 @@ func (q *Queries) ListItemSummaries(ctx context.Context, arg ListItemSummariesPa
 	return items, nil
 }
 
-const listLibrary = `-- name: ListLibrary :many
-SELECT i.id, i.media_type, i.cover,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
-    CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
-        ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
-    CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
-        ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_precision) AS TEXT) AS primary_precision
-FROM library_items l
-JOIN items i ON i.id = l.item_id
-CROSS JOIN (SELECT CAST(?1 AS TEXT) AS region) p
-LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?2
-WHERE l.user_id = ?3
-ORDER BY l.added_at DESC, i.id
-`
-
-type ListLibraryParams struct {
-	Region string
-	Lang   string
-	UserID int64
-}
-
-type ListLibraryRow struct {
-	ID               int64
-	MediaType        string
-	Cover            string
-	Name             string
-	PrimaryDate      string
-	PrimaryPrecision string
-}
-
-func (q *Queries) ListLibrary(ctx context.Context, arg ListLibraryParams) ([]ListLibraryRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLibrary, arg.Region, arg.Lang, arg.UserID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListLibraryRow
-	for rows.Next() {
-		var i ListLibraryRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.MediaType,
-			&i.Cover,
-			&i.Name,
-			&i.PrimaryDate,
-			&i.PrimaryPrecision,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listReleases = `-- name: ListReleases :many
 SELECT country, release_type, date, precision FROM releases WHERE item_id = ?
 ORDER BY country, date

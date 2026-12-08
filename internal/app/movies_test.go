@@ -171,7 +171,7 @@ func TestTrackAndUntrack(t *testing.T) {
 	if n := a.Provider.Fetches("movie/603"); n != 1 {
 		t.Fatalf("track fetched %d times, want 1", n)
 	}
-	lib := decode[[]httpapi.ItemSummary](t, a.Do(t, "GET", "/api/library", nil, c))
+	lib := decode[httpapi.Page[httpapi.ItemSummary]](t, a.Do(t, "GET", "/api/library", nil, c)).Items
 	if len(lib) != 1 || lib[0].ID != id || !lib[0].Tracked || lib[0].PrimaryReleaseDate != "1999-03-31" {
 		t.Fatalf("library %+v", lib)
 	}
@@ -181,14 +181,14 @@ func TestTrackAndUntrack(t *testing.T) {
 
 	a.CreateLocalUser(t, "bob", "bob-password", "user")
 	bob := a.Login(t, "bob", "bob-password")
-	if lib := decode[[]httpapi.ItemSummary](t, a.Do(t, "GET", "/api/library", nil, bob)); len(lib) != 0 {
+	if lib := decode[httpapi.Page[httpapi.ItemSummary]](t, a.Do(t, "GET", "/api/library", nil, bob)).Items; len(lib) != 0 {
 		t.Fatalf("bob sees %+v", lib)
 	}
 
 	if res := a.Do(t, "DELETE", path, struct{}{}, c); res.Code != http.StatusNoContent {
 		t.Fatalf("untrack: status %d", res.Code)
 	}
-	if lib := decode[[]httpapi.ItemSummary](t, a.Do(t, "GET", "/api/library", nil, c)); len(lib) != 0 {
+	if lib := decode[httpapi.Page[httpapi.ItemSummary]](t, a.Do(t, "GET", "/api/library", nil, c)).Items; len(lib) != 0 {
 		t.Fatalf("library after untrack %+v", lib)
 	}
 }
