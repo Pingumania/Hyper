@@ -1,0 +1,58 @@
+[
+  {
+    "id": 0,
+    "format": "YYYYMMDD",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440000"
+  },
+  {
+    "id": 1,
+    "format": "YYYYMM",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440001"
+  },
+  {
+    "id": 2,
+    "format": "YYYY",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440002"
+  },
+  {
+    "id": 3,
+    "format": "YYYYQ1",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440003"
+  },
+  {
+    "id": 4,
+    "format": "YYYYQ2",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440004"
+  },
+  {
+    "id": 5,
+    "format": "YYYYQ3",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440005"
+  },
+  {
+    "id": 6,
+    "format": "YYYYQ4",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440006"
+  },
+  {
+    "id": 7,
+    "format": "TBD",
+    "created_at": 1738022400,
+    "updated_at": 1738022400,
+    "checksum": "550e8400-e29b-41d4-a716-446655440007"
+  }
+]
