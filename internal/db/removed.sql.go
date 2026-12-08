@@ -19,6 +19,16 @@ func (q *Queries) ClearMissing(ctx context.Context, id int64) error {
 	return err
 }
 
+const deleteRemovedItem = `-- name: DeleteRemovedItem :exec
+DELETE FROM items WHERE id = ? AND removed_at IS NOT NULL
+`
+
+// Deleting cascades to Releases, Date changes, Library and Collection rows.
+func (q *Queries) DeleteRemovedItem(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, deleteRemovedItem, id)
+	return err
+}
+
 const getItemRemovedAt = `-- name: GetItemRemovedAt :one
 SELECT removed_at FROM items WHERE id = ?
 `
@@ -28,6 +38,36 @@ func (q *Queries) GetItemRemovedAt(ctx context.Context, id int64) (sql.NullInt64
 	var removed_at sql.NullInt64
 	err := row.Scan(&removed_at)
 	return removed_at, err
+}
+
+const listPurgeableItems = `-- name: ListPurgeableItems :many
+SELECT id FROM items
+WHERE removed_at IS NOT NULL
+    AND (removed_at <= CAST(?1 AS INTEGER) OR NOT EXISTS (SELECT 1 FROM library_items l WHERE l.item_id = items.id))
+`
+
+// Removed Items past the grace period, or that nobody tracks.
+func (q *Queries) ListPurgeableItems(ctx context.Context, cutoff int64) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listPurgeableItems, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listRemovedChanges = `-- name: ListRemovedChanges :many
@@ -101,40 +141,4 @@ type MarkMissingParams struct {
 func (q *Queries) MarkMissing(ctx context.Context, arg MarkMissingParams) error {
 	_, err := q.db.ExecContext(ctx, markMissing, arg.Now, arg.ID)
 	return err
-}
-
-const purgeRemovedItems = `-- name: PurgeRemovedItems :many
-DELETE FROM items
-WHERE removed_at IS NOT NULL
-    AND (removed_at <= CAST(?1 AS INTEGER) OR NOT EXISTS (SELECT 1 FROM library_items l WHERE l.item_id = items.id))
-RETURNING id, cover
-`
-
-type PurgeRemovedItemsRow struct {
-	ID    int64
-	Cover string
-}
-
-// Removed Items past the grace period, or that nobody tracks; deleting cascades to Releases, Date changes, Library and Collection rows.
-func (q *Queries) PurgeRemovedItems(ctx context.Context, cutoff int64) ([]PurgeRemovedItemsRow, error) {
-	rows, err := q.db.QueryContext(ctx, purgeRemovedItems, cutoff)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []PurgeRemovedItemsRow
-	for rows.Next() {
-		var i PurgeRemovedItemsRow
-		if err := rows.Scan(&i.ID, &i.Cover); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }

@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -178,5 +181,31 @@ func TestRemovedItemNobodyTracksIsPurgedAtOnce(t *testing.T) {
 	runWorker(t, a)
 	if res := a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c); res.Code != http.StatusNotFound {
 		t.Fatalf("status %d", res.Code)
+	}
+}
+
+func TestPurgedItemLosesItsCachedImages(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	o := newOrigin(t, 8)
+	id := trackOne(t, a, c, withCover(duneThree, o.URL+"/dune.png"))
+	cover := detail(t, a, c, id).Cover
+	if res := get(t, a, c, cover); res.Code != http.StatusOK {
+		t.Fatalf("image: status %d", res.Code)
+	}
+	file := filepath.Join(a.DataDir, cover[1:])
+	if _, err := os.Stat(file); err != nil {
+		t.Fatal(err)
+	}
+
+	a.Provider.Remove("movie/1")
+	syncDays(t, a, 4)
+	a.Do(t, "DELETE", fmt.Sprintf("/api/library/%d", id), struct{}{}, c)
+	runWorker(t, a)
+	if res := a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c); res.Code != http.StatusNotFound {
+		t.Fatalf("not purged: status %d", res.Code)
+	}
+	if _, err := os.Stat(file); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("image file after purge: %v", err)
 	}
 }

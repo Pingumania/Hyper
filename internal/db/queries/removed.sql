@@ -13,12 +13,15 @@ UPDATE items SET missing_count = 0, missing_since = NULL WHERE id = ?;
 -- name: GetItemRemovedAt :one
 SELECT removed_at FROM items WHERE id = ?;
 
--- Removed Items past the grace period, or that nobody tracks; deleting cascades to Releases, Date changes, Library and Collection rows.
--- name: PurgeRemovedItems :many
-DELETE FROM items
+-- Removed Items past the grace period, or that nobody tracks.
+-- name: ListPurgeableItems :many
+SELECT id FROM items
 WHERE removed_at IS NOT NULL
-    AND (removed_at <= CAST(sqlc.arg(cutoff) AS INTEGER) OR NOT EXISTS (SELECT 1 FROM library_items l WHERE l.item_id = items.id))
-RETURNING id, cover;
+    AND (removed_at <= CAST(sqlc.arg(cutoff) AS INTEGER) OR NOT EXISTS (SELECT 1 FROM library_items l WHERE l.item_id = items.id));
+
+-- Deleting cascades to Releases, Date changes, Library and Collection rows.
+-- name: DeleteRemovedItem :exec
+DELETE FROM items WHERE id = ? AND removed_at IS NOT NULL;
 
 -- Removed Items in the user's Library since a time, newest first.
 -- name: ListRemovedChanges :many
