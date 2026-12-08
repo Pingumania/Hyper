@@ -128,19 +128,8 @@ func (s Store) List(ctx context.Context) ([]Setting, error) {
 
 // Update applies all changes in one transaction or none; a nil value resets the setting to its default.
 func (s Store) Update(ctx context.Context, changes map[string]*string) error {
-	for key, v := range changes {
-		d, ok := find(key)
-		if !ok {
-			return fmt.Errorf("%s: %w", key, ErrUnknown)
-		}
-		if s.Getenv(d.Env) != "" {
-			return fmt.Errorf("%s: %w %s", key, ErrLocked, d.Env)
-		}
-		if v != nil && d.Validate != nil {
-			if err := d.Validate(*v); err != nil {
-				return fmt.Errorf("%s: %w: %v", key, ErrInvalid, err)
-			}
-		}
+	if err := s.Check(changes); err != nil {
+		return err
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -160,6 +149,25 @@ func (s Store) Update(ctx context.Context, changes map[string]*string) error {
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("update settings: %w", err)
+	}
+	return nil
+}
+
+// Check reports whether Update would accept changes, without applying them.
+func (s Store) Check(changes map[string]*string) error {
+	for key, v := range changes {
+		d, ok := find(key)
+		if !ok {
+			return fmt.Errorf("%s: %w", key, ErrUnknown)
+		}
+		if s.Getenv(d.Env) != "" {
+			return fmt.Errorf("%s: %w %s", key, ErrLocked, d.Env)
+		}
+		if v != nil && d.Validate != nil {
+			if err := d.Validate(*v); err != nil {
+				return fmt.Errorf("%s: %w: %v", key, ErrInvalid, err)
+			}
+		}
 	}
 	return nil
 }

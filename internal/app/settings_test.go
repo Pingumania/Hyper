@@ -115,7 +115,7 @@ func TestSettingsChangeApplyImmediately(t *testing.T) {
 	a := apptest.New(t)
 	admin := a.LoginAdmin(t)
 
-	code, body := patchSettings(t, a, admin, map[string]string{"default_region": "DE", "sync_daily_interval": "12h", "oidc_issuer": "https://id.example.com"})
+	code, body := patchSettings(t, a, admin, map[string]string{"default_region": "DE", "sync_daily_interval": "12h", "igdb_client_id": "igdb-id"})
 	if code != http.StatusOK {
 		t.Fatalf("patch: status %d: %s", code, body)
 	}
@@ -127,8 +127,8 @@ func TestSettingsChangeApplyImmediately(t *testing.T) {
 	if s := got["sync_daily_interval"]; value(s) != "12h" {
 		t.Errorf("sync_daily_interval = %q", value(s))
 	}
-	if s := got["oidc_issuer"]; value(s) != "https://id.example.com" {
-		t.Errorf("oidc_issuer = %q", value(s))
+	if s := got["igdb_client_id"]; value(s) != "igdb-id" {
+		t.Errorf("igdb_client_id = %q", value(s))
 	}
 
 	code, body = patchSettings(t, a, admin, map[string]any{"default_region": nil})
@@ -149,7 +149,6 @@ func TestInvalidSettingsChangeNothing(t *testing.T) {
 		{"default_region": "DE", "no_such_setting": "x"},
 		{"default_region": "germany"},
 		{"sync_weekly_interval": "0s"},
-		{"oidc_issuer": "not a url"},
 	} {
 		if code, res := patchSettings(t, a, admin, body); code != http.StatusBadRequest {
 			t.Errorf("patch %v: status %d, want 400: %s", body, code, res)
@@ -201,7 +200,7 @@ func TestSecretsAreWriteOnly(t *testing.T) {
 	const secret = "tmdb-secret-value-123"
 
 	var bodies []string
-	code, body := patchSettings(t, a, admin, map[string]string{"tmdb_api_key": secret, "oidc_client_secret": secret, "igdb_client_secret": secret})
+	code, body := patchSettings(t, a, admin, map[string]string{"tmdb_api_key": secret, "igdb_client_secret": secret})
 	if code != http.StatusOK {
 		t.Fatalf("patch: status %d: %s", code, body)
 	}
@@ -217,7 +216,7 @@ func TestSecretsAreWriteOnly(t *testing.T) {
 		}
 	}
 	got := getSettings(t, a, admin)
-	for _, k := range []string{"tmdb_api_key", "oidc_client_secret", "igdb_client_secret"} {
+	for _, k := range []string{"tmdb_api_key", "igdb_client_secret"} {
 		if s := got[k]; s.Value != nil || !s.Set || s.Source != "database" {
 			t.Errorf("%s = %+v, want set secret without value", k, s)
 		}
