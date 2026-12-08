@@ -36,6 +36,14 @@ type DateChange struct {
 	Episode      sql.NullInt64
 }
 
+type DiscoverEntry struct {
+	List      string
+	MediaType string
+	Position  int64
+	ItemID    int64
+	ExpiresAt int64
+}
+
 type Image struct {
 	Path       string
 	ItemID     int64
@@ -65,6 +73,8 @@ type Item struct {
 	MissingCount     int64
 	MissingSince     sql.NullInt64
 	RemovedAt        sql.NullInt64
+	ViewedAt         sql.NullInt64
+	RefreshRequested int64
 }
 
 type ItemSearch struct {
