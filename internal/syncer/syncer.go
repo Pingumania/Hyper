@@ -17,8 +17,19 @@ import (
 	"hyper/internal/settings"
 )
 
-// Tick is how often Run looks for due work.
-const Tick = time.Minute
+const (
+	// Tick is how often Run looks for due work.
+	Tick = time.Minute
+	// DiscoverEvery is how long a stored Discover list stays fresh.
+	DiscoverEvery = 6 * time.Hour
+	// UnviewedFor is how long an untracked Item stays without a view before it is purged.
+	UnviewedFor = 90 * 24 * time.Hour
+)
+
+var (
+	discoverLists = []string{"upcoming", "popular", "trending"}
+	mediaTypes    = []string{provider.Movie, provider.Series, provider.Game}
+)
 
 type Syncer struct {
 	DB       *sql.DB
@@ -98,7 +109,67 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 			return fmt.Errorf("schedule item %d: %w", it.ID, err)
 		}
 	}
+	requested, err := q.ListRefreshRequestedItems(ctx)
+	if err != nil {
+		return fmt.Errorf("list refresh requests: %w", err)
+	}
+	for _, id := range requested {
+		if err := s.refresh(ctx, q, id, monthly); err != nil {
+			return err
+		}
+		if err := q.ClearRefreshRequested(ctx, id); err != nil {
+			return fmt.Errorf("item %d refresh request: %w", id, err)
+		}
+	}
+	if err := s.discover(ctx, q, now); err != nil {
+		return err
+	}
 	return s.purge(ctx, q, now)
+}
+
+// discover replaces each Discover list whose entries have expired; a list whose provider fails keeps its old entries and is retried next tick.
+func (s *Syncer) discover(ctx context.Context, q *db.Queries, now time.Time) error {
+	for _, list := range discoverLists {
+		for _, mediaType := range mediaTypes {
+			fresh, err := q.CountFreshDiscoverEntries(ctx, db.CountFreshDiscoverEntriesParams{List: list, MediaType: mediaType, ExpiresAt: now.Unix()})
+			if err != nil {
+				return fmt.Errorf("discover %s %s: %w", list, mediaType, err)
+			}
+			if fresh > 0 {
+				continue
+			}
+			ids, ok, err := s.Catalog.List(ctx, list, mediaType)
+			if err != nil {
+				slog.Error("discover list", "list", list, "type", mediaType, "err", err)
+				continue
+			}
+			if !ok {
+				continue
+			}
+			if err := s.storeList(ctx, list, mediaType, ids, now.Add(DiscoverEvery)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Syncer) storeList(ctx context.Context, list, mediaType string, ids []int64, expires time.Time) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("discover %s %s: %w", list, mediaType, err)
+	}
+	defer tx.Rollback()
+	q := db.New(tx)
+	if err := q.DeleteDiscoverList(ctx, db.DeleteDiscoverListParams{List: list, MediaType: mediaType}); err != nil {
+		return fmt.Errorf("discover %s %s: %w", list, mediaType, err)
+	}
+	for i, id := range ids {
+		if err := q.InsertDiscoverEntry(ctx, db.InsertDiscoverEntryParams{List: list, MediaType: mediaType, Position: int64(i), ItemID: id, ExpiresAt: expires.Unix()}); err != nil {
+			return fmt.Errorf("discover %s %s: %w", list, mediaType, err)
+		}
+	}
+	return tx.Commit()
 }
 
 // refresh syncs one Item and counts provider 404s towards Removed; other provider errors are only logged.
@@ -119,7 +190,7 @@ func (s *Syncer) refresh(ctx context.Context, q *db.Queries, id int64, monthly t
 	return nil
 }
 
-// purge deletes Removed Items past the grace period and Removed Items nobody tracks.
+// purge deletes Removed Items past the grace period, Removed Items nobody tracks, and untracked Items not viewed for UnviewedFor.
 func (s *Syncer) purge(ctx context.Context, q *db.Queries, now time.Time) error {
 	v, err := s.Settings.Get(ctx, "removed_grace_days")
 	if err != nil {
@@ -129,19 +200,34 @@ func (s *Syncer) purge(ctx context.Context, q *db.Queries, now time.Time) error 
 	if err != nil {
 		return fmt.Errorf("removed_grace_days: %w", err)
 	}
-	ids, err := q.ListPurgeableItems(ctx, now.AddDate(0, 0, -days).Unix())
+	removed, err := q.ListPurgeableItems(ctx, now.AddDate(0, 0, -days).Unix())
 	if err != nil {
 		return fmt.Errorf("list purgeable items: %w", err)
 	}
+	if err := s.deleteItems(ctx, "removed", removed, q.DeleteRemovedItem); err != nil {
+		return err
+	}
+	cutoff := now.Add(-UnviewedFor).Unix()
+	unviewed, err := q.ListUnviewedItems(ctx, cutoff)
+	if err != nil {
+		return fmt.Errorf("list unviewed items: %w", err)
+	}
+	return s.deleteItems(ctx, "unviewed", unviewed, func(ctx context.Context, id int64) error {
+		return q.DeleteUnviewedItem(ctx, db.DeleteUnviewedItemParams{ID: id, Cutoff: cutoff})
+	})
+}
+
+// deleteItems deletes each Item with del, which rechecks why the Item may go, after deleting its cached images.
+func (s *Syncer) deleteItems(ctx context.Context, why string, ids []int64, del func(context.Context, int64) error) error {
 	for _, id := range ids {
 		// Image rows cascade with the Item but their files do not, so images go first.
 		if err := s.Images.DeleteItem(ctx, id); err != nil {
 			return fmt.Errorf("item %d images: %w", id, err)
 		}
-		if err := q.DeleteRemovedItem(ctx, id); err != nil {
+		if err := del(ctx, id); err != nil {
 			return fmt.Errorf("purge item %d: %w", id, err)
 		}
-		slog.Info("purged removed item", "item", id)
+		slog.Info("purged item", "item", id, "why", why)
 	}
 	return nil
 }

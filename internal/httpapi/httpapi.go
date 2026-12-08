@@ -46,6 +46,7 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("PATCH /api/me", a.patchMe)
 	authed.HandleFunc("GET /api/search", a.search)
 	authed.HandleFunc("GET /api/items/{id}", a.item)
+	authed.HandleFunc("GET /api/discover", a.discover)
 	authed.HandleFunc("GET /api/library", a.library)
 	authed.HandleFunc("PUT /api/library/{id}", a.track)
 	authed.HandleFunc("DELETE /api/library/{id}", a.untrack)

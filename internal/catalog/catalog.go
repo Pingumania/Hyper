@@ -114,7 +114,44 @@ func (c *Catalog) storeShallow(ctx context.Context, providerName string, it prov
 	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
 		return 0, fmt.Errorf("store shallow item popularity: %w", err)
 	}
+	if err := q.SetItemViewed(ctx, db.SetItemViewedParams{Now: c.Now().Unix(), ID: id}); err != nil {
+		return 0, fmt.Errorf("store shallow item view: %w", err)
+	}
 	return id, tx.Commit()
+}
+
+// List stores a Discover list of one media type as shallow Items, with text in every Language in use, and returns their IDs in list order.
+// The first provider that supports the media type serves it; ok is false when none does.
+func (c *Catalog) List(ctx context.Context, list, mediaType string) (ids []int64, ok bool, err error) {
+	langs, err := c.Settings.Languages(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, p := range c.Providers {
+		for i, lang := range langs {
+			items, err := p.List(ctx, list, mediaType, lang)
+			if errors.Is(err, errors.ErrUnsupported) {
+				break
+			}
+			if err != nil {
+				return nil, true, fmt.Errorf("%s list %s %s: %w", p.Name(), list, mediaType, err)
+			}
+			for _, it := range items {
+				id, err := c.storeShallow(ctx, p.Name(), it, lang)
+				if err != nil {
+					return nil, true, err
+				}
+				if i == 0 {
+					ids = append(ids, id)
+				}
+			}
+			ok = true
+		}
+		if ok {
+			return ids, true, nil
+		}
+	}
+	return nil, false, nil
 }
 
 // EnsureFull fetches a shallow Item in full; full Items are left to the sync worker.
