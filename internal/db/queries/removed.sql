@@ -25,9 +25,10 @@ DELETE FROM items WHERE id = ? AND removed_at IS NOT NULL;
 
 -- Removed Items in the user's Library since a time, newest first.
 -- name: ListRemovedChanges :many
-SELECT i.id, i.media_type, i.cover, CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name, CAST(i.removed_at AS INTEGER) AS removed_at
+SELECT i.id, i.media_type, i.cover, CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name, CAST(i.removed_at AS INTEGER) AS removed_at
 FROM items i
 JOIN library_items l ON l.item_id = i.id AND l.user_id = sqlc.arg(user_id)
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = sqlc.arg(instance_lang)
 WHERE i.removed_at >= CAST(sqlc.arg(since) AS INTEGER)
 ORDER BY i.removed_at DESC, i.id DESC;

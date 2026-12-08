@@ -58,7 +58,13 @@ type Item struct {
 	ShallowPrecision string
 	SyncedAt         sql.NullInt64
 	NextSyncAt       sql.NullInt64
+	SeriesStatus     sql.NullString
+	SeasonsSyncedAt  sql.NullInt64
+	Popularity       float64
 	Details          string
+	MissingCount     int64
+	MissingSince     sql.NullInt64
+	RemovedAt        sql.NullInt64
 }
 
 type ItemSearch struct {

@@ -76,7 +76,7 @@ func (c *Client) FetchSeries(ctx context.Context, providerID, lang string, skip 
 	}
 	it := s.item()
 	for _, g := range s.Genres {
-		it.Details.Genres = append(it.Details.Genres, g.Name)
+		it.Genres = append(it.Genres, g.Name)
 	}
 	for _, sn := range s.Seasons {
 		if slices.Contains(skip, sn.Number) {

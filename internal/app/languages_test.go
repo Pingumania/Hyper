@@ -49,11 +49,6 @@ func trackMatrix(t *testing.T, a *apptest.App, c *http.Cookie) int64 {
 	return found[0].ID
 }
 
-func detail(t *testing.T, a *apptest.App, c *http.Cookie, id int64) httpapi.ItemDetail {
-	t.Helper()
-	return decode[httpapi.ItemDetail](t, a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c))
-}
-
 // syncDue moves past the monthly tier of a Released movie, shortened to stay within the session TTL, and runs the worker.
 func syncDue(t *testing.T, a *apptest.App) {
 	t.Helper()
@@ -160,5 +155,19 @@ func TestOnlyLanguagesInUseAreSynced(t *testing.T) {
 	setLanguage(t, a, anna, "de")
 	if d := detail(t, a, anna, id); d.Name != "The Matrix" {
 		t.Fatalf("unused Language kept: %+v", d)
+	}
+}
+
+func TestLocalSearchFallsBackToInstanceLanguageName(t *testing.T) {
+	a := apptest.New(t)
+	anna := german(t, a)
+	id := trackMatrix(t, a, anna)
+	a.Provider.Translate(matrix.ProviderID, "de", provider.Item{Summary: matrixDE.Summary})
+	if res := a.Do(t, "POST", fmt.Sprintf("/api/items/%d/refresh", id), struct{}{}, a.LoginAdmin(t)); res.Code != http.StatusNoContent {
+		t.Fatalf("refresh: status %d", res.Code)
+	}
+
+	if got := searchNames(t, a, anna, "scope=library&q=matrix"); got != "[The Matrix]" {
+		t.Fatalf("got %s, want the instance Language name", got)
 	}
 }

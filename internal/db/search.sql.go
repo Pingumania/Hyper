@@ -12,7 +12,7 @@ import (
 const searchItems = `-- name: SearchItems :many
 
 SELECT i.id, i.media_type, i.cover,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+    CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
         ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
     CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
@@ -31,13 +31,14 @@ CROSS JOIN (SELECT CAST(?3 AS TEXT) AS region, CAST(?4 AS INTEGER) AS user_id,
     CAST(?5 AS INTEGER) AS library, CAST(?6 AS INTEGER) AS collection_id,
     CAST(?7 AS TEXT) AS media_type) p
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?8
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?9
 LEFT JOIN library_items l ON l.user_id = p.user_id AND l.item_id = i.id
 WHERE (p.media_type = '' OR i.media_type = p.media_type)
     AND (p.library = 0 OR l.item_id IS NOT NULL)
     AND (p.collection_id = 0 OR EXISTS (SELECT 1 FROM collection_items c
         WHERE c.collection_id = p.collection_id AND c.user_id = p.user_id AND c.item_id = i.id))
 ORDER BY tracked DESC, m.exact DESC, m.prefix DESC, i.popularity DESC, i.id
-LIMIT ?9
+LIMIT ?10
 `
 
 type SearchItemsParams struct {
@@ -49,6 +50,7 @@ type SearchItemsParams struct {
 	CollectionID int64
 	MediaType    string
 	Lang         string
+	InstanceLang string
 	Lim          int64
 }
 
@@ -74,6 +76,7 @@ func (q *Queries) SearchItems(ctx context.Context, arg SearchItemsParams) ([]Sea
 		arg.CollectionID,
 		arg.MediaType,
 		arg.Lang,
+		arg.InstanceLang,
 		arg.Lim,
 	)
 	if err != nil {

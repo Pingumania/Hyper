@@ -35,7 +35,7 @@ type Catalog struct {
 	Now       func() time.Time
 	// Settings says which Languages are in use; full fetches cover all of them.
 	Settings settings.Store
-	group     singleflight.Group
+	group    singleflight.Group
 }
 
 func (c *Catalog) provider(name string) provider.Provider {
@@ -129,7 +129,7 @@ func (c *Catalog) EnsureFull(ctx context.Context, id int64) error {
 	if ref.Depth == "full" {
 		return nil
 	}
-	return c.fetch(ctx, ref)
+	return c.fetch(ctx, ref, nil)
 }
 
 // Refresh fetches an Item in full again, recording Date changes.
@@ -141,13 +141,37 @@ func (c *Catalog) Refresh(ctx context.Context, id int64) error {
 	if err != nil {
 		return fmt.Errorf("get item %d: %w", id, err)
 	}
-	return c.fetch(ctx, ref)
+	return c.fetch(ctx, ref, nil)
 }
 
-// fetch gets the Item once per Language in use; Language-neutral data comes from the first, the instance Language.
-func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow) error {
+// Sync is Refresh for the sync worker: a series skips its finished seasons unless all seasons were last fetched fullEvery ago or longer.
+func (c *Catalog) Sync(ctx context.Context, id int64, fullEvery time.Duration) error {
+	q := db.New(c.DB)
+	ref, err := q.GetItemRef(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("get item %d: %w", id, err)
+	}
+	s, err := q.GetSeriesSync(ctx, id)
+	if err != nil {
+		return fmt.Errorf("get item %d: %w", id, err)
+	}
+	var skip []int64
+	now := c.Now()
+	if s.SeasonsSyncedAt.Valid && now.Sub(time.Unix(s.SeasonsSyncedAt.Int64, 0)) < fullEvery {
+		if skip, err = q.ListFinishedSeasons(ctx, db.ListFinishedSeasonsParams{ItemID: id, Today: now.UTC().Format(time.DateOnly)}); err != nil {
+			return fmt.Errorf("item %d finished seasons: %w", id, err)
+		}
+	}
+	return c.fetch(ctx, ref, skip)
+}
+
+// fetch gets the Item once per Language in use, without the seasons in skip when its provider can leave seasons out; Language-neutral data comes from the first, the instance Language.
+func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, skip []int64) error {
 	id := ref.ID
-	_, err := c.lookup(ctx, "fetch\x00"+strconv.FormatInt(id, 10), func(ctx context.Context) (any, error) {
+	_, err := c.lookup(ctx, fmt.Sprint("fetch\x00", id, "\x00", skip), func(ctx context.Context) (any, error) {
 		p := c.provider(ref.Provider)
 		if p == nil {
 			return nil, fmt.Errorf("item %d: provider %q not registered: %w", id, ref.Provider, ErrProvider)
@@ -156,12 +180,25 @@ func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow) error {
 		if err != nil {
 			return nil, err
 		}
+		sf, ok := p.(provider.SeriesFetcher)
+		if !ok || len(skip) == 0 {
+			skip = nil
+		}
+		seasons := make([]int, len(skip))
+		for i, n := range skip {
+			seasons[i] = int(n)
+		}
 		texts := map[string]provider.Item{}
 		// shortcut: one provider call per Language even where text is not localized (IGDB), skip those once a Provider can say so.
 		for _, lang := range langs {
-			it, err := p.Fetch(ctx, ref.ProviderID, lang)
+			var it provider.Item
+			if skip != nil {
+				it, err = sf.FetchSeries(ctx, ref.ProviderID, lang, seasons)
+			} else {
+				it, err = p.Fetch(ctx, ref.ProviderID, lang)
+			}
 			if errors.Is(err, provider.ErrNotFound) {
-				return nil, ErrNotFound
+				return nil, ErrGone
 			}
 			if err != nil {
 				slog.Error("provider fetch", "provider", ref.Provider, "item", id, "lang", lang, "err", err)
@@ -169,12 +206,13 @@ func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow) error {
 			}
 			texts[lang] = it
 		}
-		return nil, c.storeFull(ctx, id, texts[langs[0]], texts)
+		return nil, c.storeFull(ctx, id, texts[langs[0]], texts, skip)
 	})
 	return err
 }
 
-func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, texts map[string]provider.Item) error {
+// storeFull stores a fetched Item: it supplies the Language-neutral data, texts the text per Language; skip lists the seasons it was fetched without, whose stored episodes stay as they are.
+func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, texts map[string]provider.Item, skip []int64) error {
 	details, err := json.Marshal(it.Details)
 	if err != nil {
 		return fmt.Errorf("item %d details: %w", id, err)
@@ -206,6 +244,9 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, tex
 		}); err != nil {
 			return fmt.Errorf("store item %d text: %w", id, err)
 		}
+	}
+	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
+		return fmt.Errorf("store item %d popularity: %w", id, err)
 	}
 	if err := storeReleases(ctx, q, id, it.Releases, skip, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d releases: %w", id, err)

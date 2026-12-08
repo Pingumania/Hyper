@@ -165,7 +165,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	p.UserID, p.Region, p.Lang = v.userID, v.region, v.lang
+	p.UserID, p.Region, p.Lang, p.InstanceLang = v.userID, v.region, v.lang, v.instanceLang
 	rows, err := a.Q.SearchItems(r.Context(), p)
 	if err != nil {
 		internalError(w, err)
@@ -186,7 +186,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		catalogError(w, err)
 		return
 	}
-	rows, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
+	summaries, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
 	if err != nil {
 		internalError(w, err)
 		return
@@ -228,7 +228,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := ItemDetail{
-		ItemSummary: ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0},
+		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
 		Summary:     row.Summary, Tagline: row.Tagline, Genres: json.RawMessage(row.Genres), Keywords: json.RawMessage(row.Keywords),
 		Details: json.RawMessage(row.Details), Releases: []Release{},
 	}

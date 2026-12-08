@@ -56,10 +56,13 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{
-		UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Region: v.region,
-		Since: a.Catalog.Now().Add(-ChangesWindow).Unix(),
-	})
+	since := a.Catalog.Now().Add(-ChangesWindow).Unix()
+	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Region: v.region, Since: since})
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	removed, err := a.Q.ListRemovedChanges(r.Context(), db.ListRemovedChangesParams{UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Since: since})
 	if err != nil {
 		internalError(w, err)
 		return

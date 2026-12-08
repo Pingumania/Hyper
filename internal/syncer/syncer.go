@@ -51,12 +51,27 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	if err := q.DeleteExpiredSessions(ctx, now.Unix()); err != nil {
 		return fmt.Errorf("delete expired sessions: %w", err)
 	}
+	capMB, err := s.Settings.Get(ctx, "image_cache_cap_mb")
+	if err != nil {
+		return err
+	}
+	mb, err := strconv.ParseInt(capMB, 10, 64)
+	if err != nil {
+		return fmt.Errorf("image_cache_cap_mb: %w", err)
+	}
+	if err := s.Images.Evict(ctx, mb<<20); err != nil {
+		return fmt.Errorf("evict images: %w", err)
+	}
 	langs, err := s.Settings.Languages(ctx)
 	if err != nil {
 		return err
 	}
 	if err := q.DeleteTextsNotIn(ctx, langs); err != nil {
 		return fmt.Errorf("drop unused languages: %w", err)
+	}
+	monthly, err := s.interval(ctx, "sync_monthly_interval")
+	if err != nil {
+		return err
 	}
 	items, err := q.ListSyncItems(ctx, sql.NullInt64{Int64: now.Unix(), Valid: true})
 	if err != nil {
@@ -72,8 +87,8 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 			}
 		}
 		if !next.After(now) {
-			if err := s.Catalog.Refresh(ctx, it.ID); err != nil {
-				slog.Error("sync item", "item", it.ID, "err", err)
+			if err := s.refresh(ctx, q, it.ID, monthly); err != nil {
+				return err
 			}
 			if next, err = s.next(ctx, q, it.ID, s.Now()); err != nil {
 				return err
@@ -87,8 +102,8 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 }
 
 // refresh syncs one Item and counts provider 404s towards Removed; other provider errors are only logged.
-func (s *Syncer) refresh(ctx context.Context, q *db.Queries, id int64, lang string, monthly time.Duration) error {
-	err := s.Catalog.Sync(ctx, id, lang, monthly)
+func (s *Syncer) refresh(ctx context.Context, q *db.Queries, id int64, monthly time.Duration) error {
+	err := s.Catalog.Sync(ctx, id, monthly)
 	switch {
 	case err == nil:
 		err = q.ClearMissing(ctx, id)

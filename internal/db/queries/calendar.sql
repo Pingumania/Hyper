@@ -23,7 +23,7 @@ WHERE ((CAST(sqlc.arg(item_id) AS INTEGER) = 0 AND i.id IN (SELECT l.item_id FRO
 UNION ALL
 SELECT i.id, i.provider, i.provider_id, i.media_type,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
-    '' AS country, '' AS release_type,
+    '' AS country, '' AS release_type, NULL AS season, NULL AS episode,
     CAST(COALESCE(i.shallow_date, '') AS TEXT) AS date,
     i.shallow_precision AS precision
 FROM items i

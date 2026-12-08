@@ -35,7 +35,7 @@ func TestFetchSeriesGreysAnatomyRecorded(t *testing.T) {
 	if item.SeriesStatus != provider.Returning || item.Date != "2005-03-27" || item.Precision != provider.Day {
 		t.Fatalf("status/date: %q %q %q", item.SeriesStatus, item.Date, item.Precision)
 	}
-	if !slices.Equal(item.Details.Genres, []string{"Drama"}) {
+	if !slices.Equal(item.Genres, []string{"Drama"}) {
 		t.Fatalf("details: %+v", item.Details)
 	}
 	eps := episodes(t, item)
