@@ -47,20 +47,17 @@ type Item struct {
 	ShallowPrecision string
 	SyncedAt         sql.NullInt64
 	NextSyncAt       sql.NullInt64
-}
-
-type ItemDetail struct {
-	ItemID int64
-	Lang   string
-	Json   string
+	Details          string
 }
 
 type ItemText struct {
-	ItemID  int64
-	Lang    string
-	Name    string
-	Summary string
-	Tagline string
+	ItemID   int64
+	Lang     string
+	Name     string
+	Summary  string
+	Tagline  string
+	Genres   string
+	Keywords string
 }
 
 type LibraryItem struct {

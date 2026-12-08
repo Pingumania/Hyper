@@ -85,12 +85,7 @@ func (a API) itemCalendar(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	lang, err := a.Settings.Get(r.Context(), "default_language")
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	if err := a.Catalog.EnsureFull(r.Context(), id, lang); err != nil {
+	if err := a.Catalog.EnsureFull(r.Context(), id); err != nil {
 		catalogError(w, err)
 		return
 	}

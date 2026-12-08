@@ -34,7 +34,7 @@ func (q *Queries) GetUserByFeedTokenHash(ctx context.Context, feedTokenHash []by
 const listCalendarReleases = `-- name: ListCalendarReleases :many
 
 SELECT i.id, i.provider, i.provider_id, i.media_type,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+    CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     CAST(COALESCE(r.country, '') AS TEXT) AS country,
     CAST(COALESCE(r.release_type, '') AS TEXT) AS release_type,
     CAST(COALESCE(r.date, '') AS TEXT) AS date,
@@ -43,30 +43,33 @@ FROM items i
 CROSS JOIN (SELECT CAST(?1 AS TEXT) AS region) p
 JOIN releases r ON r.item_id = i.id
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?2
-WHERE ((CAST(?3 AS INTEGER) = 0 AND i.id IN (SELECT l.item_id FROM library_items l WHERE l.user_id = ?4)) OR i.id = CAST(?3 AS INTEGER))
-    AND (CAST(?5 AS TEXT) = '' OR i.media_type = CAST(?5 AS TEXT))
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?3
+WHERE ((CAST(?4 AS INTEGER) = 0 AND i.id IN (SELECT l.item_id FROM library_items l WHERE l.user_id = ?5)) OR i.id = CAST(?4 AS INTEGER))
+    AND (CAST(?6 AS TEXT) = '' OR i.media_type = CAST(?6 AS TEXT))
     AND (r.country = p.region
         OR (NOT EXISTS (SELECT 1 FROM releases x WHERE x.item_id = i.id AND x.country = p.region)
             AND r.id = (SELECT x.id FROM releases x WHERE x.item_id = i.id ORDER BY x.date IS NULL, x.date, x.id LIMIT 1)))
 UNION ALL
 SELECT i.id, i.provider, i.provider_id, i.media_type,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+    CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     '' AS country, '' AS release_type,
     CAST(COALESCE(i.shallow_date, '') AS TEXT) AS date,
     i.shallow_precision AS precision
 FROM items i
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?2
-WHERE ((CAST(?3 AS INTEGER) = 0 AND i.id IN (SELECT l.item_id FROM library_items l WHERE l.user_id = ?4)) OR i.id = CAST(?3 AS INTEGER))
-    AND (CAST(?5 AS TEXT) = '' OR i.media_type = CAST(?5 AS TEXT))
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?3
+WHERE ((CAST(?4 AS INTEGER) = 0 AND i.id IN (SELECT l.item_id FROM library_items l WHERE l.user_id = ?5)) OR i.id = CAST(?4 AS INTEGER))
+    AND (CAST(?6 AS TEXT) = '' OR i.media_type = CAST(?6 AS TEXT))
     AND NOT EXISTS (SELECT 1 FROM releases x WHERE x.item_id = i.id)
 `
 
 type ListCalendarReleasesParams struct {
-	Region    string
-	Lang      string
-	ItemID    int64
-	UserID    int64
-	MediaType string
+	Region       string
+	Lang         string
+	InstanceLang string
+	ItemID       int64
+	UserID       int64
+	MediaType    string
 }
 
 type ListCalendarReleasesRow struct {
@@ -87,6 +90,7 @@ func (q *Queries) ListCalendarReleases(ctx context.Context, arg ListCalendarRele
 	rows, err := q.db.QueryContext(ctx, listCalendarReleases,
 		arg.Region,
 		arg.Lang,
+		arg.InstanceLang,
 		arg.ItemID,
 		arg.UserID,
 		arg.MediaType,

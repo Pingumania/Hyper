@@ -18,6 +18,7 @@ type Fake struct {
 	items   []provider.Item
 	err     error
 	fetches map[string]int
+	texts   map[[2]string]provider.Item
 }
 
 func (f *Fake) Name() string { return "fake" }
@@ -30,6 +31,23 @@ func (f *Fake) Add(items ...provider.Item) {
 		f.items = slices.DeleteFunc(f.items, func(old provider.Item) bool { return old.ProviderID == it.ProviderID })
 		f.items = append(f.items, it)
 	}
+}
+
+// Translate sets the text an Item has in lang: Name, Summary, Tagline, Genres and Keywords of text replace the Item's, empty ones included.
+func (f *Fake) Translate(providerID, lang string, text provider.Item) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.texts == nil {
+		f.texts = map[[2]string]provider.Item{}
+	}
+	f.texts[[2]string{providerID, lang}] = text
+}
+
+func (f *Fake) in(it provider.Item, lang string) provider.Item {
+	if t, ok := f.texts[[2]string{it.ProviderID, lang}]; ok {
+		it.Name, it.Summary, it.Tagline, it.Genres, it.Keywords = t.Name, t.Summary, t.Tagline, t.Genres, t.Keywords
+	}
+	return it
 }
 
 // SetErr makes every call fail with err, or succeed again with nil.
@@ -46,7 +64,7 @@ func (f *Fake) Fetches(providerID string) int {
 	return f.fetches[providerID]
 }
 
-func (f *Fake) Search(_ context.Context, query, _ string) ([]provider.Item, error) {
+func (f *Fake) Search(_ context.Context, query, lang string) ([]provider.Item, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.err != nil {
@@ -54,15 +72,16 @@ func (f *Fake) Search(_ context.Context, query, _ string) ([]provider.Item, erro
 	}
 	var out []provider.Item
 	for _, it := range f.items {
+		it = f.in(it, lang)
 		if strings.Contains(strings.ToLower(it.Name), strings.ToLower(query)) {
-			it.Releases, it.Details, it.Tagline = nil, provider.Details{}, ""
+			it.Releases, it.Details, it.Tagline, it.Genres, it.Keywords = nil, provider.Details{}, "", nil, nil
 			out = append(out, it)
 		}
 	}
 	return out, nil
 }
 
-func (f *Fake) Fetch(_ context.Context, providerID, _ string) (provider.Item, error) {
+func (f *Fake) Fetch(_ context.Context, providerID, lang string) (provider.Item, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.fetches == nil {
@@ -74,7 +93,7 @@ func (f *Fake) Fetch(_ context.Context, providerID, _ string) (provider.Item, er
 	}
 	for _, it := range f.items {
 		if it.ProviderID == providerID {
-			return it, nil
+			return f.in(it, lang), nil
 		}
 	}
 	return provider.Item{}, fmt.Errorf("fake %s: %w", providerID, provider.ErrNotFound)

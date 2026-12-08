@@ -47,9 +47,12 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	if err := q.DeleteExpiredSessions(ctx, now.Unix()); err != nil {
 		return fmt.Errorf("delete expired sessions: %w", err)
 	}
-	lang, err := s.Settings.Get(ctx, "default_language")
+	langs, err := s.Settings.Languages(ctx)
 	if err != nil {
 		return err
+	}
+	if err := q.DeleteTextsNotIn(ctx, langs); err != nil {
+		return fmt.Errorf("drop unused languages: %w", err)
 	}
 	items, err := q.ListSyncItems(ctx, sql.NullInt64{Int64: now.Unix(), Valid: true})
 	if err != nil {
@@ -65,7 +68,7 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 			}
 		}
 		if !next.After(now) {
-			if err := s.Catalog.Refresh(ctx, it.ID, lang); err != nil {
+			if err := s.Catalog.Refresh(ctx, it.ID); err != nil {
 				slog.Error("sync item", "item", it.ID, "err", err)
 			}
 			if next, err = s.next(ctx, q, it.ID, s.Now()); err != nil {

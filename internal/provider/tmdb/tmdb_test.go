@@ -48,8 +48,8 @@ func TestFetchMovieTitanicRecorded(t *testing.T) {
 	if item.Tagline != "Nothing on earth could come between them." || item.Cover != "https://image.tmdb.org/t/p/original/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg" {
 		t.Fatalf("tagline/cover: %q %q", item.Tagline, item.Cover)
 	}
-	if item.Details.Runtime != 194 || !slices.Equal(item.Details.Genres, []string{"Drama", "Romance"}) {
-		t.Fatalf("details: %+v", item.Details)
+	if item.Details.Runtime != 194 || !slices.Equal(item.Genres, []string{"Drama", "Romance"}) {
+		t.Fatalf("details: %+v %v", item.Details, item.Genres)
 	}
 	want := map[[2]string]string{
 		// US premiere 1997-12-14 and re-releases do not count; the earliest theatrical does.

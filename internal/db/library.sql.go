@@ -130,7 +130,7 @@ const listLibraryPage = `-- name: ListLibraryPage :many
 SELECT id, media_type, cover, name, primary_date, primary_precision, COUNT(*) OVER () AS total
 FROM (
     SELECT i.id, i.media_type, i.cover, l.added_at,
-        CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+        CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
         CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
             ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
         CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
@@ -139,10 +139,11 @@ FROM (
     JOIN items i ON i.id = l.item_id
     CROSS JOIN (SELECT CAST(?1 AS TEXT) AS region, CAST(?2 AS INTEGER) AS collection_id) p
     LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?3
+    LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?4
     LEFT JOIN collection_items c ON c.collection_id = p.collection_id AND c.item_id = l.item_id
-    WHERE l.user_id = ?4 AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
+    WHERE l.user_id = ?5 AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
 ) x
-CROSS JOIN (SELECT CAST(?5 AS TEXT) AS today, CAST(?6 AS TEXT) AS list) q
+CROSS JOIN (SELECT CAST(?6 AS TEXT) AS today, CAST(?7 AS TEXT) AS list) q
 WHERE q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
         WHEN 'day' THEN x.primary_date
         WHEN 'month' THEN date(x.primary_date, 'start of month', '+1 month', '-1 day')
@@ -154,13 +155,14 @@ ORDER BY
     CASE q.list WHEN 'upcoming' THEN x.primary_date END,
     CASE q.list WHEN 'released' THEN x.primary_date END DESC,
     x.added_at DESC, x.id
-LIMIT ?8 OFFSET ?7
+LIMIT ?9 OFFSET ?8
 `
 
 type ListLibraryPageParams struct {
 	Region       string
 	CollectionID int64
 	Lang         string
+	InstanceLang string
 	UserID       int64
 	Today        string
 	List         string
@@ -185,6 +187,7 @@ func (q *Queries) ListLibraryPage(ctx context.Context, arg ListLibraryPageParams
 		arg.Region,
 		arg.CollectionID,
 		arg.Lang,
+		arg.InstanceLang,
 		arg.UserID,
 		arg.Today,
 		arg.List,

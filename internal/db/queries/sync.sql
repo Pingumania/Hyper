@@ -32,13 +32,14 @@ DELETE FROM sessions WHERE expires_at <= ?;
 -- Date changes in the user's Library since a time, newest first. Movie changes count only in the Region, unless the movie has no Release there.
 -- name: ListChanges :many
 SELECT c.id, c.item_id, i.media_type, i.cover,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+    CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     c.country, c.release_type, c.platform, c.region, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
 FROM date_changes c
 JOIN library_items l ON l.item_id = c.item_id AND l.user_id = sqlc.arg(user_id)
 JOIN items i ON i.id = c.item_id
 CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region) p
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = sqlc.arg(instance_lang)
 WHERE c.changed_at >= sqlc.arg(since)
     AND (i.media_type <> 'movie' OR c.country = p.region
         OR NOT EXISTS (SELECT 1 FROM releases r WHERE r.item_id = i.id AND r.country = p.region))

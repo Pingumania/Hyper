@@ -59,11 +59,11 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 			return nil, err
 		}
 	}
-	lang, err := c.Settings.Get(ctx, "default_language")
+	lang, instance, err := c.Settings.Language(ctx, u)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := c.Q.ListCalendarReleases(ctx, db.ListCalendarReleasesParams{Region: region, Lang: lang, ItemID: f.ItemID, UserID: u.ID, MediaType: f.MediaType})
+	rows, err := c.Q.ListCalendarReleases(ctx, db.ListCalendarReleasesParams{Region: region, Lang: lang, InstanceLang: instance, ItemID: f.ItemID, UserID: u.ID, MediaType: f.MediaType})
 	if err != nil {
 		return nil, fmt.Errorf("list calendar releases: %w", err)
 	}

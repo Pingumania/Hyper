@@ -6,6 +6,8 @@ export interface Me {
 	role: 'user' | 'admin';
 	/** Two-letter country code; PATCH /api/me {"region": "DE"} changes it. */
 	region: string;
+	/** Language code like en or pt-BR, the instance default unless overridden; PATCH /api/me {"language": "de"} changes it. */
+	language: string;
 }
 
 export type MediaType = 'movie' | 'series' | 'game';

@@ -64,24 +64,26 @@ func (q *Queries) InsertDateChange(ctx context.Context, arg InsertDateChangePara
 
 const listChanges = `-- name: ListChanges :many
 SELECT c.id, c.item_id, i.media_type, i.cover,
-    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+    CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     c.country, c.release_type, c.platform, c.region, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
 FROM date_changes c
 JOIN library_items l ON l.item_id = c.item_id AND l.user_id = ?1
 JOIN items i ON i.id = c.item_id
 CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region) p
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?3
-WHERE c.changed_at >= ?4
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?4
+WHERE c.changed_at >= ?5
     AND (i.media_type <> 'movie' OR c.country = p.region
         OR NOT EXISTS (SELECT 1 FROM releases r WHERE r.item_id = i.id AND r.country = p.region))
 ORDER BY c.changed_at DESC, c.id DESC
 `
 
 type ListChangesParams struct {
-	UserID int64
-	Region string
-	Lang   string
-	Since  int64
+	UserID       int64
+	Region       string
+	Lang         string
+	InstanceLang string
+	Since        int64
 }
 
 type ListChangesRow struct {
@@ -107,6 +109,7 @@ func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]Lis
 		arg.UserID,
 		arg.Region,
 		arg.Lang,
+		arg.InstanceLang,
 		arg.Since,
 	)
 	if err != nil {
