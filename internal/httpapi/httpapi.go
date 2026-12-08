@@ -12,10 +12,12 @@ import (
 	"net/http"
 
 	"hyper/internal/auth"
+	"hyper/internal/settings"
 )
 
 type API struct {
 	Sessions auth.Sessions
+	Settings settings.Store
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
@@ -25,6 +27,8 @@ func (a API) Handler() http.Handler {
 	authed := http.NewServeMux()
 	authed.HandleFunc("POST /api/logout", a.logout)
 	authed.HandleFunc("GET /api/me", a.me)
+	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
+	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	mux.Handle("/api/", a.Sessions.Require(authed))
 	return requireJSON(etag(mux))
 }
@@ -72,6 +76,47 @@ type Me struct {
 func (a API) me(w http.ResponseWriter, r *http.Request) {
 	u := auth.User(r.Context())
 	writeJSON(w, Me{Username: u.Username, Role: u.Role})
+}
+
+func requireAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if auth.User(r.Context()).Role != "admin" {
+			http.Error(w, "admin only", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (a API) getSettings(w http.ResponseWriter, r *http.Request) {
+	list, err := a.Settings.List(r.Context())
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, list)
+}
+
+// patchSettings takes {"key": "value"}; null resets a setting to its default. Omitted keys, secrets included, stay unchanged.
+func (a API) patchSettings(w http.ResponseWriter, r *http.Request) {
+	var changes map[string]*string
+	if err := json.NewDecoder(r.Body).Decode(&changes); err != nil {
+		http.Error(w, "body must be an object of string or null values", http.StatusBadRequest)
+		return
+	}
+	err := a.Settings.Update(r.Context(), changes)
+	switch {
+	case errors.Is(err, settings.ErrLocked):
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	case errors.Is(err, settings.ErrUnknown), errors.Is(err, settings.ErrInvalid):
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	case err != nil:
+		internalError(w, err)
+		return
+	}
+	a.getSettings(w, r)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

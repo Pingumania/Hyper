@@ -88,7 +88,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
-		Handler:           app.New(app.Config{DB: sqlDB, Now: time.Now}),
+		Handler:           app.New(app.Config{DB: sqlDB, Now: time.Now, Getenv: os.Getenv}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errc := make(chan error, 1)
