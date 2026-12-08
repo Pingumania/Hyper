@@ -27,6 +27,8 @@ type API struct {
 	Q        *db.Queries
 	OIDC     *auth.OIDC
 	Calendar calendar.Calendar
+	// PublicURL is the external base URL that Feed URLs start with.
+	PublicURL string
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
@@ -48,6 +50,8 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("GET /api/calendar/month", a.calendarMonth)
 	authed.HandleFunc("GET /api/calendar/year", a.calendarYear)
 	authed.HandleFunc("GET /api/calendar/agenda", a.calendarAgenda)
+	authed.HandleFunc("POST /api/feed", a.newFeed)
+	authed.HandleFunc("GET /api/items/{id}/calendar.ics", a.itemCalendar)
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))

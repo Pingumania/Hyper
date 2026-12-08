@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
 
 	"hyper/internal/auth"
 	"hyper/internal/calendar"
+	"hyper/internal/db"
+	"hyper/internal/feed"
 )
 
 // CalendarEntry is one Release in the calendar views.
@@ -59,4 +62,43 @@ func (a API) calendarAgenda(w http.ResponseWriter, r *http.Request) {
 		upcoming, later := a.Calendar.Agenda(es)
 		writeJSON(w, Agenda{upcoming, later})
 	}
+}
+
+// Feed is POST /api/feed. The URL is shown only here: Hyper keeps just its hash.
+type Feed struct {
+	URL string `json:"url"`
+}
+
+// newFeed creates the user's Feed URL, replacing and revoking any earlier one.
+func (a API) newFeed(w http.ResponseWriter, r *http.Request) {
+	token, hash := feed.NewToken()
+	if err := a.Q.SetFeedTokenHash(r.Context(), db.SetFeedTokenHashParams{FeedTokenHash: hash, ID: auth.User(r.Context()).ID}); err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, Feed{URL: a.PublicURL + "/feed/" + token})
+}
+
+// itemCalendar is the "add to calendar" download of one Item's day-precision Releases.
+func (a API) itemCalendar(w http.ResponseWriter, r *http.Request) {
+	id, ok := itemID(w, r)
+	if !ok {
+		return
+	}
+	lang, err := a.Settings.Get(r.Context(), "default_language")
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	if err := a.Catalog.EnsureFull(r.Context(), id, lang); err != nil {
+		catalogError(w, err)
+		return
+	}
+	es, err := a.Calendar.Entries(r.Context(), auth.User(r.Context()), calendar.Filter{ItemID: id})
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="item-%d.ics"`, id))
+	feed.Write(w, "Hyper", a.Calendar.Now(), es)
 }

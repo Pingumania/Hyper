@@ -75,3 +75,11 @@ export interface Agenda {
 	entries: CalendarEntry[];
 	later: CalendarEntry[];
 }
+
+/**
+ * POST /api/feed creates the user's Feed URL and revokes any earlier one. The URL is only returned here;
+ * append `?type=movie|series|game` to filter it. GET /api/items/{id}/calendar.ics downloads one Item's events.
+ */
+export interface Feed {
+	url: string;
+}
