@@ -58,6 +58,85 @@ func (q *Queries) InsertDateChange(ctx context.Context, arg InsertDateChangePara
 	return err
 }
 
+const listChanges = `-- name: ListChanges :many
+SELECT c.id, c.item_id, i.media_type, i.cover,
+    CAST(COALESCE(t.name, i.original_name) AS TEXT) AS name,
+    c.country, c.release_type, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
+FROM date_changes c
+JOIN library_items l ON l.item_id = c.item_id AND l.user_id = ?1
+JOIN items i ON i.id = c.item_id
+CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region) p
+LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?3
+WHERE c.changed_at >= ?4
+    AND (i.media_type <> 'movie' OR c.country = p.region
+        OR NOT EXISTS (SELECT 1 FROM releases r WHERE r.item_id = i.id AND r.country = p.region))
+ORDER BY c.changed_at DESC, c.id DESC
+`
+
+type ListChangesParams struct {
+	UserID int64
+	Region string
+	Lang   string
+	Since  int64
+}
+
+type ListChangesRow struct {
+	ID           int64
+	ItemID       int64
+	MediaType    string
+	Cover        string
+	Name         string
+	Country      sql.NullString
+	ReleaseType  sql.NullString
+	OldDate      sql.NullString
+	OldPrecision string
+	NewDate      sql.NullString
+	NewPrecision sql.NullString
+	ChangedAt    int64
+}
+
+// Date changes in the user's Library since a time, newest first. Movie changes count only in the Region, unless the movie has no Release there.
+func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]ListChangesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listChanges,
+		arg.UserID,
+		arg.Region,
+		arg.Lang,
+		arg.Since,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListChangesRow
+	for rows.Next() {
+		var i ListChangesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ItemID,
+			&i.MediaType,
+			&i.Cover,
+			&i.Name,
+			&i.Country,
+			&i.ReleaseType,
+			&i.OldDate,
+			&i.OldPrecision,
+			&i.NewDate,
+			&i.NewPrecision,
+			&i.ChangedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listItemDateChanges = `-- name: ListItemDateChanges :many
 SELECT country, release_type, old_date, old_precision, new_date, new_precision, changed_at
 FROM date_changes WHERE item_id = ?

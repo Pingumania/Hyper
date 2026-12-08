@@ -43,6 +43,7 @@ func (a API) Handler() http.Handler {
 	authed.HandleFunc("GET /api/library", a.library)
 	authed.HandleFunc("PUT /api/library/{id}", a.track)
 	authed.HandleFunc("DELETE /api/library/{id}", a.untrack)
+	authed.HandleFunc("GET /api/changes", a.changes)
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))

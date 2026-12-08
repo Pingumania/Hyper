@@ -86,6 +86,55 @@ func TestSyncRecordsDateChanges(t *testing.T) {
 	}
 }
 
+func changes(t *testing.T, a *apptest.App, c *http.Cookie) []httpapi.ChangeGroup {
+	t.Helper()
+	return decode[[]httpapi.ChangeGroup](t, a.Do(t, "GET", "/api/changes", nil, c))
+}
+
+func TestChanges(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	id := track(t, a, c, dune)
+	a.Provider.Add(delayDune())
+	a.Clock.Advance(24 * time.Hour)
+	runWorker(t, a)
+	again := delayDune()
+	again.Releases[0].Date = "2026-08-07"
+	a.Provider.Add(again)
+	a.Clock.Advance(24 * time.Hour)
+	runWorker(t, a)
+
+	// Region US: only US changes, newest day first.
+	got := changes(t, a, c)
+	if len(got) != 2 || got[0].Day != "2026-06-03" || got[1].Day != "2026-06-02" || got[0].ItemID != id || got[0].Name != "Dune Three" {
+		t.Fatalf("groups %+v", got)
+	}
+	want := httpapi.Change{Country: "US", ReleaseType: "theatrical", DateChange: httpapi.DateChange{
+		OldDate: "2026-07-10", OldPrecision: "day", NewDate: "2026-07-24", NewPrecision: "day", ChangedAt: apptest.Start.Add(24 * time.Hour).Unix()}}
+	if len(got[1].Changes) != 1 || got[1].Changes[0] != want {
+		t.Fatalf("day 1 %+v", got[1].Changes)
+	}
+
+	// Region DE has no Release left, so it falls back to every change, the dropped DE Release included.
+	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
+	got = changes(t, a, c)
+	dropped := httpapi.Change{Country: "DE", ReleaseType: "theatrical", DateChange: httpapi.DateChange{
+		OldDate: "2026-08-01", OldPrecision: "day", ChangedAt: apptest.Start.Add(24 * time.Hour).Unix()}}
+	if len(got) != 2 || len(got[1].Changes) != 2 || (got[1].Changes[0] != dropped && got[1].Changes[1] != dropped) {
+		t.Fatalf("DE groups %+v", got)
+	}
+
+	a.CreateLocalUser(t, "bob", "bob-password", "user")
+	if got := changes(t, a, a.Login(t, "bob", "bob-password")); len(got) != 0 {
+		t.Fatalf("bob sees %+v", got)
+	}
+
+	a.Clock.Advance(29*24*time.Hour + time.Hour)
+	if got := changes(t, a, a.Login(t, "admin", "admin-password")); len(got) != 1 || got[0].Day != "2026-06-03" {
+		t.Fatalf("after 30 days %+v", got)
+	}
+}
+
 func TestSyncTiers(t *testing.T) {
 	later := provider.Item{ProviderID: "movie/2", MediaType: provider.Movie, Name: "Later", OriginalName: "Later", Precision: provider.Day,
 		Releases: []provider.Release{{Country: "US", ReleaseType: provider.Theatrical, Date: "2026-07-01", Precision: provider.Month}}}
