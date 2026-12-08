@@ -1,0 +1,24 @@
+[
+  {
+    "id": 209899,
+    "created_at": 1599742377,
+    "game": 81249,
+    "human": "TBD",
+    "platform": 169,
+    "updated_at": 1599742607,
+    "checksum": "b4fb407a-fd23-9a74-f08e-57e894485b2a",
+    "date_format": 7,
+    "release_region": 8
+  },
+  {
+    "id": 209900,
+    "created_at": 1599742873,
+    "game": 81249,
+    "human": "TBD",
+    "platform": 6,
+    "updated_at": 1599748081,
+    "checksum": "cc178456-c706-bbb9-278d-938fff6e0344",
+    "date_format": 7,
+    "release_region": 8
+  }
+]

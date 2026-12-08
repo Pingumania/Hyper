@@ -1,0 +1,74 @@
+[
+  {
+    "id": 4,
+    "name": "Offline",
+    "description": "A status of a release that shows when the game was offline for a specific platform and region.",
+    "created_at": 1677688062,
+    "updated_at": 1677688062,
+    "checksum": "87e2ef38-145b-7a64-de70-9d74e22cef6b"
+  },
+  {
+    "id": 6,
+    "name": "Full Release",
+    "description": "A status of release where the game has gone gold. Typically this is referred to as 1.0.",
+    "created_at": 1677688062,
+    "updated_at": 1677688062,
+    "checksum": "592d3a03-d379-5494-af90-01cf40b3cc6f"
+  },
+  {
+    "id": 2,
+    "name": "Beta",
+    "description": "A status of a release where all major milestones have been met.  Typically this release is used for finding bugs and lacks optimization.",
+    "created_at": 1677688062,
+    "updated_at": 1677688062,
+    "checksum": "4e6af7f4-3e3f-b09d-fb85-b012eb4dc1aa"
+  },
+  {
+    "id": 1,
+    "name": "Alpha",
+    "description": "A status of a release where milestones have been met and the game is in a playable state.",
+    "created_at": 1677688062,
+    "updated_at": 1677688062,
+    "checksum": "498d5473-e87e-b8a4-0c45-a3d5f0967c04"
+  },
+  {
+    "id": 5,
+    "name": "Cancelled",
+    "description": "A status of a release that shows when the game was cancelled for a specific platform and region.",
+    "created_at": 1677688062,
+    "updated_at": 1677688062,
+    "checksum": "1493ed8d-efda-414b-26c1-1aa7917052cb"
+  },
+  {
+    "id": 3,
+    "name": "Early Access",
+    "description": "A status of a release where the game is usually available publicly for testing.  Early access is used to get player feedback before a full release.",
+    "created_at": 1677688062,
+    "updated_at": 1677688062,
+    "checksum": "154f152d-19cc-a9e8-8989-81dfe7474572"
+  },
+  {
+    "id": 34,
+    "name": "Advanced Access",
+    "description": "This status reflects the availability of the game to players that have pre-ordered or purchased a specific edition.",
+    "created_at": 1728496511,
+    "updated_at": 1728496671,
+    "checksum": "7f0f6c1a-c044-9179-4b69-3d25c999bb5c"
+  },
+  {
+    "id": 35,
+    "name": "Digital Compatibility Release",
+    "description": "This status would apply to digitally purchasable games from the previous console of the same family with no notable changes or enhancements to them.",
+    "created_at": 1738613190,
+    "updated_at": 1738613190,
+    "checksum": "64dbdf20-e7c1-7613-1ddd-2d9c484ef7a1"
+  },
+  {
+    "id": 36,
+    "name": "Next-Gen Optimization Patch Release",
+    "description": "This status would apply to games that received a patch to perform better on next-generation hardware without getting a native release.",
+    "created_at": 1747844324,
+    "updated_at": 1749132337,
+    "checksum": "92bb3a19-445e-f0eb-24f4-a33956ab6d0e"
+  }
+]

@@ -1,0 +1,123 @@
+[
+  {
+    "id": 81249,
+    "alternative_names": [
+      303043,
+      299616,
+      299617,
+      299618,
+      281467
+    ],
+    "artworks": [
+      313713,
+      313714,
+      313715,
+      313716,
+      313717,
+      313718,
+      313719,
+      313720,
+      313721,
+      313722,
+      313723,
+      313724,
+      313725
+    ],
+    "cover": 620232,
+    "created_at": 1515760060,
+    "external_games": [
+      1683580,
+      201198,
+      1910920,
+      1457765
+    ],
+    "franchises": [
+      456
+    ],
+    "game_engines": [
+      1976
+    ],
+    "game_modes": [
+      1
+    ],
+    "genres": [
+      12,
+      31
+    ],
+    "hypes": 508,
+    "involved_companies": [
+      65579,
+      95250,
+      396564
+    ],
+    "name": "The Elder Scrolls VI: Sentinel",
+    "platforms": [
+      169,
+      6
+    ],
+    "player_perspectives": [
+      1,
+      2
+    ],
+    "release_dates": [
+      209899,
+      209900
+    ],
+    "screenshots": [
+      1872449
+    ],
+    "similar_games": [
+      18327,
+      92550,
+      133302,
+      127343,
+      115060,
+      196761,
+      282831,
+      135994,
+      279636,
+      122105
+    ],
+    "slug": "the-elder-scrolls-vi-sentinel",
+    "summary": "The Elder Scrolls VI: Sentinel is an upcoming single-player action RPG from Bethesda Game Studios, serving as the sixth main entry in The Elder Scrolls series and the follow-up to 2011\u0027s Skyrim. The game is built on Creation Engine 3 and entered active production in 2023 following the completion of Starfield. Director Todd Howard has described the project as aiming to be the \"ultimate fantasy-world simulator.\"",
+    "tags": [
+      1,
+      17,
+      38,
+      268435468,
+      268435487,
+      805306369,
+      805306370,
+      1073741825,
+      1342177282
+    ],
+    "themes": [
+      1,
+      17,
+      38
+    ],
+    "updated_at": 1795652272,
+    "url": "https://www.igdb.com/games/the-elder-scrolls-vi-sentinel",
+    "videos": [
+      40407,
+      202096
+    ],
+    "websites": [
+      80116,
+      80118,
+      829314,
+      80117,
+      385505,
+      1128758,
+      1128759
+    ],
+    "checksum": "093700d4-8e30-064b-97b4-870578cd717c",
+    "game_localizations": [
+      32191
+    ],
+    "collections": [
+      6
+    ],
+    "game_type": 0
+  }
+]

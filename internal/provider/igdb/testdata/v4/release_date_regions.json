@@ -1,0 +1,72 @@
+[
+  {
+    "id": 1,
+    "region": "europe",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175000"
+  },
+  {
+    "id": 2,
+    "region": "north_america",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175001"
+  },
+  {
+    "id": 3,
+    "region": "australia",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175002"
+  },
+  {
+    "id": 4,
+    "region": "new_zealand",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175003"
+  },
+  {
+    "id": 5,
+    "region": "japan",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175004"
+  },
+  {
+    "id": 6,
+    "region": "china",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175005"
+  },
+  {
+    "id": 7,
+    "region": "asia",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175006"
+  },
+  {
+    "id": 8,
+    "region": "worldwide",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175007"
+  },
+  {
+    "id": 9,
+    "region": "korea",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175008"
+  },
+  {
+    "id": 10,
+    "region": "brazil",
+    "created_at": 1738108800,
+    "updated_at": 1738108800,
+    "checksum": "123e4567-e89b-12d3-a456-426614175009"
+  }
+]
