@@ -1,0 +1,46 @@
+[
+  {
+    "id": 115,
+    "name": "Month Game",
+    "summary": "Dated to a month.",
+    "release_dates": [
+      {"id": 1, "platform": 6, "release_region": 8, "date_format": 1, "y": 2027, "m": 3, "human": "Mar 2027", "status": 6}
+    ]
+  },
+  {
+    "id": 116,
+    "name": "Quarter Game",
+    "release_dates": [
+      {"id": 2, "platform": 6, "release_region": 8, "date_format": 5, "y": 2026, "m": 9, "human": "Q3 2026"},
+      {"id": 3, "platform": 6, "release_region": 1, "date_format": 0, "y": 2025, "m": 2, "human": "Feb 1, 2025", "status": 3},
+      {"id": 4, "platform": 48, "release_region": 8, "date_format": 0, "y": 2024, "m": 5, "human": "May 5, 2024", "status": 5}
+    ]
+  },
+  {
+    "id": 117,
+    "name": "Year Game",
+    "release_dates": [
+      {"id": 5, "platform": 167, "release_region": 2, "date_format": 2, "y": 2028, "human": "2028", "status": 6}
+    ]
+  },
+  {
+    "id": 118,
+    "name": "Q4 Day Game",
+    "release_dates": [
+      {"id": 6, "platform": 167, "release_region": 8, "date_format": 0, "y": 2026, "m": 11, "d": 20, "human": "Nov 20, 2026", "status": 6},
+      {"id": 7, "platform": 169, "release_region": 8, "date_format": 6, "y": 2026, "m": 12, "human": "Q4 2026", "status": 6}
+    ]
+  },
+  {
+    "id": 119,
+    "name": "Early Access Game",
+    "release_dates": [
+      {"id": 8, "platform": 6, "release_region": 8, "date_format": 0, "y": 2025, "m": 6, "human": "Jun 12, 2025", "status": 3},
+      {"id": 9, "platform": 6, "release_region": 8, "date_format": 0, "y": 2025, "m": 1, "human": "Jan 7, 2025", "status": 2}
+    ]
+  },
+  {
+    "id": 120,
+    "name": "No Dates Game"
+  }
+]

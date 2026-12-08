@@ -1,0 +1,236 @@
+package igdb_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"hyper/internal/provider"
+	"hyper/internal/provider/igdb"
+)
+
+const (
+	clientID     = "test-client-id"
+	clientSecret = "test-client-secret"
+	accessToken  = "test-access-token"
+)
+
+var (
+	whereID   = regexp.MustCompile(`where id = (\d+);`)
+	whereGame = regexp.MustCompile(`where game = (\d+);`)
+)
+
+// replay serves the recorded layout: games by ID, release dates by game, and searches from root/handmade.
+func replay(t *testing.T, root string, tokens *atomic.Int32) *igdb.Client {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/oauth2/token" {
+			if r.PostFormValue("client_id") != clientID || r.PostFormValue("client_secret") != clientSecret || r.PostFormValue("grant_type") != "client_credentials" {
+				http.Error(w, "bad credentials", http.StatusBadRequest)
+				return
+			}
+			if tokens != nil {
+				tokens.Add(1)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprintf(w, `{"access_token":%q,"expires_in":5000000,"token_type":"bearer"}`, accessToken)
+			return
+		}
+		if r.Method != http.MethodPost || r.Header.Get("Client-ID") != clientID || r.Header.Get("Authorization") != "Bearer "+accessToken {
+			http.Error(w, "bad auth", http.StatusUnauthorized)
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		body := string(b)
+		var file string
+		switch {
+		case r.URL.Path == "/v4/games" && strings.HasPrefix(body, "search "):
+			file = "handmade/v4/games/search.json"
+		case r.URL.Path == "/v4/games" && whereID.MatchString(body):
+			file = "v4/games/" + whereID.FindStringSubmatch(body)[1] + ".json"
+		case r.URL.Path == "/v4/release_dates" && whereGame.MatchString(body):
+			file = "v4/release_dates/game-" + whereGame.FindStringSubmatch(body)[1] + ".json"
+		}
+		data, err := os.ReadFile(filepath.Join(root, file))
+		if file == "" || err != nil {
+			// IGDB answers an unknown ID with an empty array.
+			data = []byte("[]")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(data)
+	}))
+	t.Cleanup(srv.Close)
+	return &igdb.Client{
+		BaseURL:  srv.URL + "/v4",
+		TokenURL: srv.URL + "/oauth2/token",
+		Credentials: func(context.Context) (string, string, error) {
+			return clientID, clientSecret, nil
+		},
+		Interval: time.Millisecond,
+	}
+}
+
+func releases(item provider.Item) map[[2]string]provider.Release {
+	m := map[[2]string]provider.Release{}
+	for _, r := range item.Releases {
+		m[[2]string{r.Platform, r.Region}] = r
+	}
+	return m
+}
+
+func TestFetchWitcher3Recorded(t *testing.T) {
+	item, err := replay(t, "testdata", nil).Fetch(context.Background(), "1942", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.ProviderID != "1942" || item.MediaType != provider.Game || item.Name != "The Witcher 3: Wild Hunt" || item.OriginalName != item.Name ||
+		!strings.HasPrefix(item.Summary, "The Witcher 3: Wild Hunt is an open-world") {
+		t.Fatalf("item: %+v", item)
+	}
+	if item.Date != "2015-05-19" || item.Precision != provider.Day {
+		t.Fatalf("headline date %q %q", item.Date, item.Precision)
+	}
+	want := map[[2]string]string{
+		{"PC (Microsoft Windows)", "worldwide"}: "2015-05-19",
+		{"PlayStation 4", "worldwide"}:          "2015-05-19",
+		{"Xbox One", "worldwide"}:               "2015-05-19",
+		{"Nintendo Switch", "worldwide"}:        "2021-01-28",
+		{"PlayStation 5", "worldwide"}:          "2022-12-14",
+		{"Xbox Series X|S", "worldwide"}:        "2022-12-14",
+	}
+	got := releases(item)
+	if len(got) != len(want) {
+		t.Fatalf("releases: %+v", item.Releases)
+	}
+	for k, d := range want {
+		if r := got[k]; r.Date != d || r.Precision != provider.Day || r.Country != "" || r.ReleaseType != "" {
+			t.Errorf("%v: got %+v, want %s", k, r, d)
+		}
+	}
+}
+
+func TestFetchEldenRingRecorded(t *testing.T) {
+	item, err := replay(t, "testdata", nil).Fetch(context.Background(), "119133", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := releases(item)
+	if r := got[[2]string{"Nintendo Switch 2", "worldwide"}]; r.Date != "2026-08-28" || r.Precision != provider.Day {
+		t.Fatalf("switch 2: %+v", r)
+	}
+	if r := got[[2]string{"PlayStation 5", "worldwide"}]; r.Date != "2022-02-25" {
+		t.Fatalf("ps5: %+v", r)
+	}
+	if item.Date != "2022-02-25" {
+		t.Fatalf("headline %q", item.Date)
+	}
+}
+
+func TestFetchUndatedGameRecorded(t *testing.T) {
+	item, err := replay(t, "testdata", nil).Fetch(context.Background(), "81249", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.Date != "" || item.Precision != provider.TBA || len(item.Releases) != 2 {
+		t.Fatalf("item: %q %q %+v", item.Date, item.Precision, item.Releases)
+	}
+	for _, r := range item.Releases {
+		if r.Date != "" || r.Precision != provider.TBA || r.Region != "worldwide" {
+			t.Errorf("release %+v", r)
+		}
+	}
+}
+
+func TestFetchUnknownGameIsNotFound(t *testing.T) {
+	c := replay(t, "testdata", nil)
+	for _, id := range []string{"1", "movie/603"} {
+		if _, err := c.Fetch(context.Background(), id, "en"); !errors.Is(err, provider.ErrNotFound) {
+			t.Fatalf("%s: err = %v", id, err)
+		}
+	}
+}
+
+// The handmade search fixture covers the month, quarter and year date_format values and the non-Release statuses.
+func TestSearchHandmadeFixture(t *testing.T) {
+	items, err := replay(t, "testdata", nil).Search(context.Background(), "hollow", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type headline struct{ id, name, date, precision string }
+	want := []headline{
+		{"115", "Month Game", "2027-03-01", provider.Month},
+		{"116", "Quarter Game", "2026-07-01", provider.Quarter},
+		{"117", "Year Game", "2028-01-01", provider.Year},
+		{"118", "Q4 Day Game", "2026-10-01", provider.Quarter},
+		{"119", "Early Access Game", "", provider.TBA},
+		{"120", "No Dates Game", "", provider.TBA},
+	}
+	if len(items) != len(want) {
+		t.Fatalf("got %d items", len(items))
+	}
+	for i, w := range want {
+		it := items[i]
+		got := headline{it.ProviderID, it.Name, it.Date, it.Precision}
+		if got != w || it.MediaType != provider.Game || it.Releases != nil {
+			t.Errorf("item %d: got %+v, want %+v", i, it, w)
+		}
+	}
+}
+
+func TestTokenIsReused(t *testing.T) {
+	var tokens atomic.Int32
+	c := replay(t, "testdata", &tokens)
+	for range 2 {
+		if _, err := c.Fetch(context.Background(), "1942", "en"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := tokens.Load(); n != 1 {
+		t.Fatalf("token requests = %d, want 1", n)
+	}
+}
+
+func TestRequestsAreRateLimited(t *testing.T) {
+	c := replay(t, "testdata", nil)
+	c.Interval = 0
+	start := time.Now()
+	// Each Fetch makes two IGDB requests: 6 requests need at least 5 intervals of 250 ms.
+	for range 3 {
+		if _, err := c.Fetch(context.Background(), "1942", "en"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if d := time.Since(start); d < 1250*time.Millisecond {
+		t.Fatalf("6 requests took %v", d)
+	}
+}
+
+func TestSecretNeverInErrors(t *testing.T) {
+	c := &igdb.Client{
+		BaseURL: "http://127.0.0.1:1/v4", TokenURL: "http://127.0.0.1:1/oauth2/token",
+		Credentials: func(context.Context) (string, string, error) { return clientID, "secret-value", nil },
+		Interval:    time.Millisecond,
+	}
+	_, err := c.Fetch(context.Background(), "1942", "en")
+	if err == nil || strings.Contains(err.Error(), "secret-value") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestRegion(t *testing.T) {
+	for country, want := range map[string]string{"DE": "europe", "GB": "europe", "US": "north_america", "JP": "japan", "AU": "australia", "BR": "brazil", "KR": "korea", "ZA": ""} {
+		if got := igdb.Region(country); got != want {
+			t.Errorf("%s: got %q, want %q", country, got, want)
+		}
+	}
+}

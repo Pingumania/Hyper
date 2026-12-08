@@ -62,10 +62,12 @@ type Item struct {
 	Details   Details
 }
 
-// Release is one movie Release; Date is YYYY-MM-DD.
+// Release is one dated event: a movie Release keyed by Country and ReleaseType, or a game Release keyed by Platform and Region (an IGDB region name). Date is YYYY-MM-DD, empty when TBA.
 type Release struct {
 	Country     string
 	ReleaseType string
+	Platform    string
+	Region      string
 	Date        string
 	Precision   string
 }
