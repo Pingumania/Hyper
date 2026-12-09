@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 Series and episodes, 10 Games via IGDB
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Display-only data stored as one details document per Item and Language (ADR 0003), in Hyper's own shape
 - [ ] Covers summary, tagline, genres, themes, keywords, runtime / episode length / time to beat, age ratings, game modes, perspectives, multiplayer, languages, engine, cast, crew, creators, developers, publishers, studios, networks, videos, screenshots, artwork, ratings, external links, source and last refresh time

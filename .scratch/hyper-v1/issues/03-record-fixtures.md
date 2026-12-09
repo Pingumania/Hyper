@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 Provider fixture recorder script
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [ ] Recorder run with real keys; fixtures committed
 - [ ] No credentials in committed files

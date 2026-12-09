@@ -4,7 +4,7 @@
 
 **Blocked by:** 11 Library and Collections API
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] FTS5 index over every stored name of an Item, including the original name
 - [ ] Scopes: everywhere, Library, single Collection; local scopes search only the local database

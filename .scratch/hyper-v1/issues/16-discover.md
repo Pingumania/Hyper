@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 Series and episodes, 10 Games via IGDB
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Upcoming, popular and trending lists per media type, refreshed by the worker every 6 hours
 - [ ] List entries are shallow Items

@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 Calendar data and Feed, 11 Library and Collections API, 18 OIDC login
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] List users with role and status
 - [ ] Change role between admin and user; disable and re-enable

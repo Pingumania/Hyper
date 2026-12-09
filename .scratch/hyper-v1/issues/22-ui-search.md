@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 UI shell
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Suggestions update as the user types; provider results follow after a 300 ms debounce in "everywhere" scope
 - [ ] Scope selector (everywhere, Library, Collection) defaulting to the current page

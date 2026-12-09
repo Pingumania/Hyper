@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 Movies: search, detail and Track
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] In-process worker that polls Items whose next sync time has passed; exposes "run due work once" for tests
 - [ ] Sync tiers from settings: daily (Release within 90 days or returning series), weekly (later or imprecise), monthly (Released movies and games, ended series)

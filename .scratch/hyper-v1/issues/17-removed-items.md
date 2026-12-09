@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 Sync worker and Changes
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] An Item becomes Removed after a 404 on 3 syncs spread over at least 3 days; timeouts and 5xx never count
 - [ ] A Removed Item's Releases leave calendar data and the Feed immediately

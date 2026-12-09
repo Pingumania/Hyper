@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 Backend skeleton
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Settings cover OIDC issuer, client ID, client secret, allowed group, default Region, default Language, sync tier intervals, Removed grace period (default 30 days), image cache cap (default 2 GB), TMDB and IGDB keys
 - [ ] A setting present in env is returned as locked with its source and cannot be changed through the API

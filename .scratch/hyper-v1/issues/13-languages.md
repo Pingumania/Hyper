@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 Sync worker and Changes
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Instance default Language with per-user override through the API
 - [ ] Name, summary, tagline, genres and keywords stored per Language; dates, Releases, images, people and ratings stored once

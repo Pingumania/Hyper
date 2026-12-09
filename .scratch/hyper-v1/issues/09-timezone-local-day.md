@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 Calendar data and Feed, 08 Series and episodes
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Users have a stored Time zone settable through the API
 - [ ] "Today" for Released, countdown and Upcoming uses the user's Time zone; server jobs without a user use the instance `TZ` (default UTC)

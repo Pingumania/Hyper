@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 to 19 (all backend tickets)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] SvelteKit static SPA (Svelte 5, TypeScript, Tailwind) embedded in the binary
 - [ ] Login page for local admin and OIDC
