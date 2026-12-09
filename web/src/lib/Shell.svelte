@@ -16,6 +16,8 @@
 		{ href: '/changes', label: 'Changes' },
 		{ href: '/calendar', label: 'Calendar' },
 		{ href: '/discover', label: 'Discover' },
+		{ href: '/library', label: 'Library' },
+		{ href: '/collections', label: 'Collections' },
 		{ href: '/preferences', label: 'Preferences' },
 		{ href: '/about', label: 'About' },
 		{ href: '/admin', label: 'Admin', admin: true }
