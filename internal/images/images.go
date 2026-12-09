@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/buckket/go-blurhash"
+	_ "golang.org/x/image/webp"
 
 	"hyper/internal/db"
 	"hyper/internal/provider"

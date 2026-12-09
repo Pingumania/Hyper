@@ -305,3 +305,30 @@ func TestImageRouteRefusesURLsNotInTheItem(t *testing.T) {
 		t.Fatalf("origin hit %d times", n)
 	}
 }
+
+func TestImageRouteServesWebp(t *testing.T) {
+	a := apptest.New(t)
+	webp, err := os.ReadFile("testdata/cocv1v.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(webp) }))
+	t.Cleanup(o.Close)
+	a.Provider.Add(withCover(matrix, o.URL+"/cover.webp"))
+	c := a.LoginAdmin(t)
+
+	m := search(t, a, c, "matrix")[0]
+	res := get(t, a, c, m.Cover)
+	if res.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", res.Code, res.Body)
+	}
+	if ct := res.Header().Get("Content-Type"); ct != "image/webp" {
+		t.Fatalf("content type %q", ct)
+	}
+	if !bytes.Equal(res.Body.Bytes(), webp) {
+		t.Fatal("body differs from origin")
+	}
+	if got := search(t, a, c, "matrix")[0]; len(got.CoverBlurhash) < 6 {
+		t.Fatalf("blurhash %q", got.CoverBlurhash)
+	}
+}
