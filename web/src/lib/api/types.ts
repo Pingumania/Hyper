@@ -134,7 +134,13 @@ export interface RelatedItem extends ItemSummary {
 	relation: Relation;
 }
 
-/** Display-only facts of an Item (provider.Details); empty fields are absent. Image and video URLs point at the provider. */
+/** An image served by Hyper's image route; `blurhash` is empty until the image is first loaded. */
+export interface Image {
+	url: string;
+	blurhash: string;
+}
+
+/** Display-only facts of an Item (httpapi.Details); empty fields are absent. Images are served by Hyper; video `url` is the video's own link. */
 export interface Details {
 	/** Minutes: movie length or series episode length. */
 	runtime?: number;
@@ -167,9 +173,9 @@ export interface Details {
 	publishers?: string[];
 	studios?: string[];
 	networks?: string[];
-	videos?: { name: string; type?: string; url: string }[];
-	screenshots?: string[];
-	artwork?: string[];
+	videos?: { name: string; type?: string; url: string; thumbnail?: Image }[];
+	screenshots?: Image[];
+	artwork?: Image[];
 	/** `score` is 0 to 100. */
 	ratings?: { source: string; score: number; count?: number }[];
 	links?: { name: string; url: string }[];

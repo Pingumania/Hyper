@@ -29,15 +29,20 @@ func (q *Queries) GetImageBlurhash(ctx context.Context, path string) (string, er
 	return blurhash, err
 }
 
-const getItemCover = `-- name: GetItemCover :one
-SELECT cover FROM items WHERE id = ?
+const getItemImageSources = `-- name: GetItemImageSources :one
+SELECT cover, details FROM items WHERE id = ?
 `
 
-func (q *Queries) GetItemCover(ctx context.Context, id int64) (string, error) {
-	row := q.db.QueryRowContext(ctx, getItemCover, id)
-	var cover string
-	err := row.Scan(&cover)
-	return cover, err
+type GetItemImageSourcesRow struct {
+	Cover   string
+	Details string
+}
+
+func (q *Queries) GetItemImageSources(ctx context.Context, id int64) (GetItemImageSourcesRow, error) {
+	row := q.db.QueryRowContext(ctx, getItemImageSources, id)
+	var i GetItemImageSourcesRow
+	err := row.Scan(&i.Cover, &i.Details)
+	return i, err
 }
 
 const listItemImagePaths = `-- name: ListItemImagePaths :many

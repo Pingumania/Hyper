@@ -77,7 +77,7 @@ func TestFetchMovieDetailsHandmade(t *testing.T) {
 		t.Errorf("crew %+v", d.Crew)
 	}
 	wantVideos := []provider.Video{
-		{Name: "Official Trailer", Type: "Trailer", URL: "https://www.youtube.com/watch?v=vKQi3bBA1y8"},
+		{Name: "Official Trailer", Type: "Trailer", URL: "https://www.youtube.com/watch?v=vKQi3bBA1y8", Thumbnail: "https://i.ytimg.com/vi/vKQi3bBA1y8/hqdefault.jpg"},
 		{Name: "Behind the scenes", Type: "Behind the Scenes", URL: "https://vimeo.com/123456"},
 	}
 	if !reflect.DeepEqual(d.Videos, wantVideos) {

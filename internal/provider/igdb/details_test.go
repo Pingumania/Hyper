@@ -53,7 +53,7 @@ func TestFetchGameDetailsHandmade(t *testing.T) {
 		Engines:      []string{"REDengine 3"},
 		Developers:   []string{"CD Projekt RED"},
 		Publishers:   []string{"CD Projekt", "Bandai Namco Entertainment"},
-		Videos:       []provider.Video{{Name: "Trailer", URL: "https://www.youtube.com/watch?v=c0i88t0Kacs"}},
+		Videos:       []provider.Video{{Name: "Trailer", URL: "https://www.youtube.com/watch?v=c0i88t0Kacs", Thumbnail: "https://i.ytimg.com/vi/c0i88t0Kacs/hqdefault.jpg"}},
 		Screenshots:  []string{"https://images.igdb.com/igdb/image/upload/t_screenshot_big/em1y2ugcwy2myuhvb9db.jpg"},
 		Artwork:      []string{"https://images.igdb.com/igdb/image/upload/t_1080p/ar5l8.jpg"},
 		Ratings:      d.Ratings,
