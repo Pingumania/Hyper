@@ -250,7 +250,7 @@ func (o *OIDC) Callback(w http.ResponseWriter, r *http.Request) {
 			serverError(w, err)
 			return
 		}
-		http.Redirect(w, r, "/?oidc=saved", http.StatusFound)
+		http.Redirect(w, r, "/admin?oidc=saved", http.StatusFound)
 		return
 	}
 	u, err := o.user(r.Context(), id)

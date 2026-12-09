@@ -41,8 +41,8 @@ func TestOIDCSettingsSaveAfterTestLogin(t *testing.T) {
 	}
 
 	cb := a.Callback(t, iss, url, res.Result().Cookies(), map[string]any{"sub": "admin-sub"}, admin)
-	if cb.Code != http.StatusFound {
-		t.Fatalf("callback: status %d: %s", cb.Code, cb.Body)
+	if cb.Code != http.StatusFound || cb.Header().Get("Location") != "/admin?oidc=saved" {
+		t.Fatalf("callback: status %d, Location %q, want 302 to the admin page: %s", cb.Code, cb.Header().Get("Location"), cb.Body)
 	}
 	got := getSettings(t, a, admin)
 	if value(got["oidc_issuer"]) != iss.URL || value(got["oidc_client_id"]) != iss.ClientID || !got["oidc_client_secret"].Set {
