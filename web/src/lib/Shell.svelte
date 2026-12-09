@@ -15,6 +15,7 @@
 		{ href: '/', label: 'Home' },
 		{ href: '/changes', label: 'Changes' },
 		{ href: '/calendar', label: 'Calendar' },
+		{ href: '/discover', label: 'Discover' },
 		{ href: '/preferences', label: 'Preferences' },
 		{ href: '/about', label: 'About' }
 	];
