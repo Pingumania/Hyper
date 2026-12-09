@@ -259,7 +259,16 @@ func (s *Syncer) next(ctx context.Context, q *db.Queries, id int64, from time.Ti
 	if err != nil {
 		return time.Time{}, fmt.Errorf("item %d: %w", id, err)
 	}
-	d, err := s.interval(ctx, tier(rels, series.SeriesStatus, from))
+	key := tier(rels, series.SeriesStatus, from)
+	missing, err := q.GetMissingCount(ctx, id)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("item %d: %w", id, err)
+	}
+	// A 404 is rechecked daily so Removed detection never waits for a slow tier.
+	if missing > 0 {
+		key = "sync_daily_interval"
+	}
+	d, err := s.interval(ctx, key)
 	if err != nil {
 		return time.Time{}, err
 	}

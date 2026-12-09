@@ -261,7 +261,7 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 	}
 	out := Page[ItemSummary]{Items: make([]ItemSummary, 0, len(rows))}
 	for _, row := range rows {
-		out.Items = append(out.Items, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, true, ""}))
+		out.Items = append(out.Items, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, true, "", row.Removed}))
 	}
 	p.Off, p.Lim = 0, 1
 	out.Total, err = pageTotal(rows, off, func(r db.ListLibraryPageRow) int64 { return r.Total },

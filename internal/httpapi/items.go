@@ -30,6 +30,8 @@ type ItemSummary struct {
 	Tracked                 bool   `json:"tracked"`
 	// CoverBlurhash is empty until the cover is first loaded.
 	CoverBlurhash string `json:"coverBlurhash"`
+	// Removed is set on Library pages for an Item its provider no longer has.
+	Removed bool `json:"removed,omitempty"`
 }
 
 // withImage swaps the provider cover URL for its image route URL and adds its BlurHash.
@@ -223,7 +225,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	out := make([]ItemSummary, 0, len(rows))
 	seen := map[int64]bool{}
 	for _, row := range rows {
-		out = append(out, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked, ""}))
+		out = append(out, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked, "", false}))
 		seen[row.ID] = true
 	}
 	if p.Library == 1 || query.Get("local") == "1" {
@@ -247,7 +249,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	}
 	byID := map[int64]ItemSummary{}
 	for _, row := range summaries {
-		byID[row.ID] = a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""})
+		byID[row.ID] = a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false})
 	}
 	for _, id := range ids {
 		if s := byID[id]; !seen[id] && (mediaType == "" || s.MediaType == mediaType) {
@@ -290,7 +292,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := ItemDetail{
-		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
+		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false}),
 		Summary:     row.Summary, Tagline: row.Tagline,
 		Genres: jsonOrNil(row.Genres), Keywords: jsonOrNil(row.Keywords), Releases: []Release{},
 	}
@@ -393,7 +395,7 @@ func (a API) related(ctx context.Context, v view, id int64) ([]RelatedItem, erro
 	}
 	byID := map[int64]ItemSummary{}
 	for _, row := range rows {
-		byID[row.ID] = a.withImage(ctx, ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""})
+		byID[row.ID] = a.withImage(ctx, ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false})
 	}
 	out := make([]RelatedItem, len(rels))
 	for i, rel := range rels {

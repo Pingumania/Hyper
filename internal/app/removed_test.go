@@ -120,6 +120,31 @@ func TestProviderErrorsNeverCountTowardsRemoved(t *testing.T) {
 	}
 }
 
+func TestMonthlyItemIsCheckedDailyAfterA404(t *testing.T) {
+	a := apptest.New(t)
+	id := trackOne(t, a, a.LoginAdmin(t), matrix)
+	a.Provider.Remove(matrix.ProviderID)
+
+	a.Clock.Advance(30 * 24 * time.Hour)
+	runWorker(t, a)
+	syncDays(t, a, 3)
+	if d := detail(t, a, a.Login(t, "admin", "admin-password"), id); d.RemovedAt == 0 {
+		t.Fatalf("not Removed 3 days after the first 404: fetches %d", a.Provider.Fetches(matrix.ProviderID))
+	}
+}
+
+func TestLibraryMarksRemovedItems(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	removeDune(t, a, c)
+	trackOne(t, a, c, matrix)
+
+	lib := items(t, a, c, "/api/library").Items
+	if len(lib) != 2 || lib[0].Removed || !lib[1].Removed {
+		t.Fatalf("library %+v", lib)
+	}
+}
+
 func TestSuccessfulSyncRestarts404Count(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)

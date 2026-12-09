@@ -40,6 +40,17 @@ func (q *Queries) GetItemRemovedAt(ctx context.Context, id int64) (sql.NullInt64
 	return removed_at, err
 }
 
+const getMissingCount = `-- name: GetMissingCount :one
+SELECT missing_count FROM items WHERE id = ?
+`
+
+func (q *Queries) GetMissingCount(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getMissingCount, id)
+	var missing_count int64
+	err := row.Scan(&missing_count)
+	return missing_count, err
+}
+
 const listPurgeableItems = `-- name: ListPurgeableItems :many
 SELECT id FROM items
 WHERE removed_at IS NOT NULL

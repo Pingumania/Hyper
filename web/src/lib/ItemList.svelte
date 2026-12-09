@@ -100,6 +100,7 @@
 					<div class="min-w-0 flex-1">
 						<a href="/items/{item.id}" class="block truncate font-medium text-white hover:underline">{item.name}</a>
 						<span class="text-sm text-zinc-400">{dateLabel(item.primaryReleaseDate, item.primaryReleasePrecision)} · {item.mediaType}</span>
+						{#if item.removed}<span class="ml-1 rounded bg-red-900/60 px-1.5 text-xs text-red-200">Removed</span>{/if}
 					</div>
 					{#if collections.data?.items.length}
 						<select

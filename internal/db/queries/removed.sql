@@ -10,6 +10,9 @@ WHERE id = sqlc.arg(id);
 -- name: ClearMissing :exec
 UPDATE items SET missing_count = 0, missing_since = NULL WHERE id = ?;
 
+-- name: GetMissingCount :one
+SELECT missing_count FROM items WHERE id = ?;
+
 -- name: GetItemRemovedAt :one
 SELECT removed_at FROM items WHERE id = ?;
 
