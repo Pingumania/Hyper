@@ -10,6 +10,8 @@ export interface Me {
 	language: string;
 	/** IANA time zone like Europe/Berlin, empty until set (then the instance time zone applies); PATCH /api/me {"timeZone": "Europe/Berlin"} changes it. */
 	timeZone: string;
+	/** True once the user created a Feed URL with POST /api/feed. */
+	hasFeed: boolean;
 }
 
 /**
