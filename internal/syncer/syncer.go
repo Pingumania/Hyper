@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/images"
@@ -261,27 +262,31 @@ func (s *Syncer) interval(ctx context.Context, key string) (time.Duration, error
 	return d, nil
 }
 
-// tier returns the interval setting for an Item: daily with a day-precision Release within 90 days or as a returning series,
-// monthly once Released or as an ended series, else weekly. Today is the day in now's zone, the instance time zone, since no user is involved.
+// tier picks the interval setting from the Releases, with today in now's zone (the instance time zone) since no user is involved.
 func tier(rels []db.ListReleasesRow, seriesStatus string, now time.Time) string {
 	today := now.Format(time.DateOnly)
 	soon := now.AddDate(0, 0, 90).Format(time.DateOnly)
-	released := false
+	released, pending := false, false
 	for _, r := range rels {
-		if !r.Date.Valid || r.Precision != provider.Day {
-			continue
-		}
-		if r.Date.String >= today && r.Date.String <= soon {
+		switch {
+		case !r.Date.Valid || r.Date.String == "":
+			pending = true
+		case r.Precision != provider.Day:
+			pending = pending || calendar.PeriodEnd(r.Date.String, r.Precision) >= today
+		case r.Date.String < today:
+			released = true
+		case r.Date.String <= soon:
 			return "sync_daily_interval"
+		default:
+			pending = true
 		}
-		released = released || r.Date.String < today
 	}
 	switch {
 	case seriesStatus == provider.Returning:
 		return "sync_daily_interval"
 	case seriesStatus == provider.Ended:
 		return "sync_monthly_interval"
-	case released:
+	case released && !pending:
 		return "sync_monthly_interval"
 	}
 	return "sync_weekly_interval"
