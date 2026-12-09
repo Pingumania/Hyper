@@ -93,6 +93,21 @@ func TestLocalEverywhereSearchSkipsProviders(t *testing.T) {
 	}
 }
 
+func TestEverywhereSearchKeepsLocalResultsWhenProvidersFail(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	a.Provider.Add(dated("movie/1", "Halo Legends", provider.Movie, "", provider.TBA))
+	search(t, a, c, "halo")
+	a.Provider.SetErr(fmt.Errorf("provider down"))
+
+	if got, want := searchNames(t, a, c, "q=halo"), "[Halo Legends]"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if res := a.Do(t, "GET", "/api/search?q=nothing", nil, c); res.Code != http.StatusBadGateway {
+		t.Errorf("no local results: status %d", res.Code)
+	}
+}
+
 func TestCollectionSearchSearchesOnlyThatCollection(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
