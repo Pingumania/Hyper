@@ -130,7 +130,7 @@ Terms follow `GLOSSARY.md`. Decisions follow ADR 0001 (settings), ADR 0002 (Remo
 79. As a user, I want every page to read only from the local database, so that slow providers never slow the UI.
 80. As a user, I want images and assets cached aggressively in my browser, so that revisits are instant.
 81. As a user, I want images served by Hyper, so that my browser never contacts providers directly.
-82. As an admin, I want tracked Items' images kept and other images evicted when the cache passes its size cap, so that disk use stays bounded.
+82. As an admin, I want the current covers of tracked Items kept and other images evicted when the cache passes its size cap, so that disk use stays bounded.
 83. As an admin, I want one binary or Docker image with a single data volume, so that deployment is trivial.
 84. As an admin, I want migrations to run automatically at startup with a backup taken first, keeping the last 3, so that upgrades are safe and reversible.
 85. As an admin, I want the instance to survive restarts with all cached data intact, so that nothing is refetched after an update.
@@ -160,7 +160,7 @@ Terms follow `GLOSSARY.md`. Decisions follow ADR 0001 (settings), ADR 0002 (Remo
 
 - Item identity: provider plus provider ID. Media types: movie, series, game; anime is a TMDB movie or series.
 - Shallow Items (from search, Discover, related links) hold name, cover, year, media type and Primary release date. A full fetch happens on first open or on Track.
-- Queried data lives in columns; display-only detail data lives in one JSON details document per Item and Language (ADR 0003). Genres live in the details document.
+- Queried data lives in columns; Language-neutral display-only details live in one JSON document per Item (`items.details`), and translated text, genres and keywords included, lives per Item and Language in `item_texts` (ADR 0003).
 - Text (name, summary, tagline, genres, keywords) is stored per Language, only for Languages in use; unused Languages are dropped at the next sync. Missing text falls back to the instance Language, then the original language, and is retried at the next sync.
 - Release keys: movie (Item, country, Release type); game (Item, platform, IGDB region); episode (Item, season, episode). Feed event UIDs derive from these keys.
 - Movie Release types: theatrical (TMDB limited plus theatrical), digital, physical. Only the earliest date per (country, type) counts.
@@ -175,8 +175,8 @@ items            id, provider, provider_id, media_type, depth (shallow|full),
                  state (active|removed), removed_at, original_name, original_lang,
                  series_status, next_sync_at, synced_at, last_viewed_at,
                  miss_count, first_miss_at          UNIQUE(provider, provider_id)
-item_texts       item_id, lang, name, summary, tagline       PK(item_id, lang)
-item_details     item_id, lang, json                          PK(item_id, lang)
+item_texts       item_id, lang, name, summary, tagline, genres, keywords
+                                                             PK(item_id, lang)
 item_search      FTS5(item_id, name)  -- one row per stored name, incl. original
 platforms        id, provider_platform_id, name
 releases         id, item_id, country, release_type, platform_id, region, season,
@@ -191,7 +191,7 @@ collections      id, user_id, name
 collection_items collection_id, item_id
 discover_entries list (upcoming|popular|trending), media_type, position, item_id,
                  expires_at
-images           path, item_id, bytes, pinned, last_used_at
+images           path, item_id, bytes, last_used_at
 settings         key, value
 ```
 
@@ -220,7 +220,7 @@ settings         key, value
 
 ### Images
 
-- All images are served through Hyper's image route, cached on disk on first request, pinned for tracked Items, and evicted least-recently-used above the size cap (default 2 GB). Images and hashed assets get immutable cache headers; BlurHash placeholders for loading.
+- All images are served through Hyper's image route, cached on disk on first request; the current cover of a tracked Item is pinned, every other image is evicted least-recently-used above the size cap (default 2 GB). Images and hashed assets get immutable cache headers; BlurHash placeholders for loading.
 
 ### Operations
 
