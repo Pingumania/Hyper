@@ -133,6 +133,8 @@ type ItemDetail struct {
 	SeriesStatus string `json:"seriesStatus,omitempty"`
 	// NextEpisode is a series' first episode airing today or later.
 	NextEpisode *Release `json:"nextEpisode,omitempty"`
+	// Collections are the ids of the user's Collections that hold the Item.
+	Collections []int64 `json:"collections"`
 }
 
 // view is what every Item query needs from the request: who asks, their Region, their Language and the instance Language that missing text falls back to.
@@ -319,6 +321,13 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.RemovedAt = removedAt.Int64
+	if d.Collections, err = a.Q.ListItemCollections(r.Context(), db.ListItemCollectionsParams{UserID: v.userID, ItemID: id}); err != nil {
+		internalError(w, err)
+		return
+	}
+	if d.Collections == nil {
+		d.Collections = []int64{}
+	}
 	changes, err := a.Q.ListItemDateChanges(r.Context(), id)
 	if err != nil {
 		internalError(w, err)

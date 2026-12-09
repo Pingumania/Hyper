@@ -39,11 +39,19 @@
 		client.invalidateQueries({ queryKey: ['item', id] });
 		client.invalidateQueries({ queryKey: ['library'] });
 	};
+	const actions = libraryActions(client, api);
 	const track = createMutation(() => ({
-		mutationFn: (on: boolean) => api.send(on ? 'PUT' : 'DELETE', `/api/library/${id}`),
+		mutationFn: (on: boolean) => (on ? actions.track(id) : actions.untrack(id)),
 		onSuccess: refresh
 	}));
-	const actions = libraryActions(client, api);
+	const toggleTracked = (name: string, tracked: boolean) => {
+		if (!tracked || confirm(`Untrack ${name}? It is also removed from all your Collections.`)) track.mutate(!tracked);
+	};
+	const removeFrom = createMutation(() => ({
+		mutationFn: (cid: number) => actions.removeFromCollection(cid, id),
+		onSuccess: refresh
+	}));
+	const inCollections = $derived(collections.data?.items.filter((c) => item?.collections.includes(c.id)) ?? []);
 	const addTo = createMutation(() => ({
 		mutationFn: (cid: number) => actions.addToCollection(cid, id),
 		onSuccess: () => {
@@ -135,7 +143,7 @@
 				</p>
 				<div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
 					<button
-						onclick={() => track.mutate(!item.tracked)}
+						onclick={() => toggleTracked(item.name, item.tracked)}
 						disabled={track.isPending}
 						class="rounded px-3 py-1.5 {item.tracked ? 'bg-zinc-800 hover:bg-zinc-700' : 'bg-emerald-600 text-white hover:bg-emerald-500'}"
 					>
@@ -152,15 +160,29 @@
 							}}
 						>
 							<option value="">Add to Collection…</option>
-							{#each collections.data.items as c (c.id)}
+							{#each collections.data.items.filter((c) => !item.collections.includes(c.id)) as c (c.id)}
 								<option value={c.id}>{c.name}</option>
 							{/each}
 						</select>
 					{/if}
 					<a href="/api/items/{item.id}/calendar.ics" download class="rounded bg-zinc-800 px-3 py-1.5 hover:bg-zinc-700">Add to calendar</a>
 					{#if addTo.isSuccess}<span role="status" class="text-emerald-400">Added.</span>{/if}
-					{#if track.error || addTo.error}<span role="alert" class="text-red-400">{(track.error ?? addTo.error)?.message}</span>{/if}
+					{#if track.error || addTo.error || removeFrom.error}<span role="alert" class="text-red-400"
+							>{(track.error ?? addTo.error ?? removeFrom.error)?.message}</span
+						>{/if}
 				</div>
+				{#if inCollections.length}
+					<ul class="flex flex-wrap gap-2 text-sm" aria-label="Collections">
+						{#each inCollections as c (c.id)}
+							<li class="flex items-center gap-1 rounded bg-zinc-800 py-0.5 pr-1 pl-2">
+								<a href="/collections/{c.id}" class="hover:underline">{c.name}</a>
+								<button onclick={() => removeFrom.mutate(c.id)} aria-label="Remove from {c.name}" class="rounded px-1 text-zinc-400 hover:text-red-400"
+									>×</button
+								>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</div>
 		</div>
 	</header>

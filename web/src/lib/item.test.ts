@@ -12,7 +12,8 @@ const item: ItemDetail = {
 	primaryReleasePrecision: 'day',
 	tracked: false,
 	releases: [],
-	source: 'tmdb'
+	source: 'tmdb',
+	collections: []
 };
 
 const episode = (season: number, ep: number, date = '2026-06-10'): Release => ({

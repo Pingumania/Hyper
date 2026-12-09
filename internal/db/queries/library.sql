@@ -55,3 +55,7 @@ ORDER BY
     CASE q.list WHEN 'released' THEN x.primary_date END DESC,
     x.added_at DESC, x.id
 LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
+
+-- The ids of the user's Collections that hold an Item.
+-- name: ListItemCollections :many
+SELECT collection_id FROM collection_items WHERE user_id = ? AND item_id = ? ORDER BY collection_id;

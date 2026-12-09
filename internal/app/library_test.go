@@ -80,6 +80,12 @@ func newCollection(t *testing.T, a *apptest.App, c *http.Cookie, name string) st
 	return fmt.Sprintf("/api/collections/%d", decode[httpapi.Collection](t, res).ID)
 }
 
+func collectionID(path string) int64 {
+	var id int64
+	fmt.Sscanf(path, "/api/collections/%d", &id)
+	return id
+}
+
 func TestAddingToCollectionTracksAndUntrackingRemovesEverywhere(t *testing.T) {
 	a := apptest.New(t)
 	a.Provider.Add(matrix)
@@ -116,6 +122,12 @@ func TestAddingToCollectionTracksAndUntrackingRemovesEverywhere(t *testing.T) {
 	}
 	if got := items(t, a, c, "/api/library"); got.Total != 1 {
 		t.Fatalf("removing from a Collection untracked: %+v", got)
+	}
+	if got := detail(t, a, c, id).Collections; fmt.Sprint(got) != fmt.Sprint([]int64{collectionID(sciFi)}) {
+		t.Fatalf("detail collections %v, want only %s", got, sciFi)
+	}
+	if got := detail(t, a, bob, id).Collections; len(got) != 0 {
+		t.Fatalf("bob sees collections %v", got)
 	}
 
 	a.Do(t, "PUT", fmt.Sprintf("%s/items/%d", favs, id), struct{}{}, c)
