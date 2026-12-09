@@ -25,6 +25,20 @@ type Fake struct {
 
 	delay              time.Duration
 	inFlight, maxFetch int
+	untranslated       bool
+}
+
+// SetUntranslated makes the fake report that its text is the same in every Language.
+func (f *Fake) SetUntranslated() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.untranslated = true
+}
+
+func (f *Fake) Translates() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.untranslated
 }
 
 func (f *Fake) Name() string { return "fake" }

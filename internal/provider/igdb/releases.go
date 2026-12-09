@@ -120,5 +120,8 @@ func init() {
 	}
 }
 
+// Translates is false: IGDB text comes in English only.
+func (c *Client) Translates() bool { return false }
+
 // GameRegion is the IGDB release region for a Region country code, or "" when only worldwide Releases apply.
 func (c *Client) GameRegion(country string) string { return countryRegions[country] }

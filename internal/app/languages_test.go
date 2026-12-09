@@ -112,6 +112,19 @@ func TestItemTextFollowsUserLanguage(t *testing.T) {
 	}
 }
 
+func TestUntranslatedProviderIsFetchedOnce(t *testing.T) {
+	a := apptest.New(t)
+	a.Provider.SetUntranslated()
+	anna := german(t, a)
+	id := trackMatrix(t, a, anna)
+	if n := a.Provider.Fetches(matrix.ProviderID); n != 1 {
+		t.Fatalf("fetches = %d, want 1", n)
+	}
+	if d := detail(t, a, anna, id); d.Name != "The Matrix" || d.Summary != matrix.Summary {
+		t.Fatalf("detail %+v", d)
+	}
+}
+
 func TestMissingTextFallsBackAndIsRetriedAtNextSync(t *testing.T) {
 	a := apptest.New(t)
 	a.Provider.Translate(matrix.ProviderID, "de", provider.Item{Name: "Matrix"})

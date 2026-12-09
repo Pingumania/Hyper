@@ -244,8 +244,10 @@ func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, skip []int64)
 		for i, n := range skip {
 			seasons[i] = int(n)
 		}
+		if t, ok := p.(provider.Translator); ok && !t.Translates() {
+			langs = langs[:1]
+		}
 		texts := map[string]provider.Item{}
-		// shortcut: one provider call per Language even where text is not localized (IGDB), skip those once a Provider can say so.
 		for _, lang := range langs {
 			var it provider.Item
 			if skip != nil {

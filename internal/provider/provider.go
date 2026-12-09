@@ -56,6 +56,11 @@ type SeriesFetcher interface {
 	FetchSeries(ctx context.Context, providerID, lang string, skip []int) (Item, error)
 }
 
+// Translator is a Provider that says whether its text differs by Language; one that is not a Translator is assumed to translate.
+type Translator interface {
+	Translates() bool
+}
+
 // GameRegioner is a Provider whose game Releases carry its own region names.
 type GameRegioner interface {
 	// GameRegion is the provider's region for a Region (country code), "" when only worldwide Releases apply.
