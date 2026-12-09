@@ -1,11 +1,6 @@
 -- name: InsertEpisodeRelease :exec
 INSERT INTO releases (item_id, season, episode, date, precision) VALUES (?, ?, ?, ?, ?);
 
--- name: ListEpisodeReleases :many
-SELECT CAST(season AS INTEGER) AS season, CAST(episode AS INTEGER) AS episode, date, precision FROM releases
-WHERE item_id = ? AND episode IS NOT NULL
-ORDER BY season, episode;
-
 -- name: GetSeriesSync :one
 SELECT CAST(COALESCE(series_status, '') AS TEXT) AS series_status, seasons_synced_at FROM items WHERE id = ?;
 

@@ -49,47 +49,6 @@ func (q *Queries) InsertEpisodeRelease(ctx context.Context, arg InsertEpisodeRel
 	return err
 }
 
-const listEpisodeReleases = `-- name: ListEpisodeReleases :many
-SELECT CAST(season AS INTEGER) AS season, CAST(episode AS INTEGER) AS episode, date, precision FROM releases
-WHERE item_id = ? AND episode IS NOT NULL
-ORDER BY season, episode
-`
-
-type ListEpisodeReleasesRow struct {
-	Season    int64
-	Episode   int64
-	Date      sql.NullString
-	Precision string
-}
-
-func (q *Queries) ListEpisodeReleases(ctx context.Context, itemID int64) ([]ListEpisodeReleasesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listEpisodeReleases, itemID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListEpisodeReleasesRow
-	for rows.Next() {
-		var i ListEpisodeReleasesRow
-		if err := rows.Scan(
-			&i.Season,
-			&i.Episode,
-			&i.Date,
-			&i.Precision,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listFinishedSeasons = `-- name: ListFinishedSeasons :many
 
 SELECT CAST(r.season AS INTEGER) AS season FROM releases r
