@@ -25,6 +25,7 @@ type Entry struct {
 	Country     string `json:"country"`
 	ReleaseType string `json:"releaseType"`
 	Platform    string `json:"platform,omitempty"`
+	PlatformID  string `json:"-"`
 	Region      string `json:"region,omitempty"`
 	Season      *int   `json:"season,omitempty"`
 	Episode     *int   `json:"episode,omitempty"`
@@ -77,12 +78,12 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	loc := c.Location(u)
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, r.Platform, r.Region, IntPtr(r.Season), IntPtr(r.Episode),
+		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, r.PlatformName, r.Platform, r.Region, IntPtr(r.Season), IntPtr(r.Episode),
 			LocalDay(r.Date, r.Precision, r.AirZone, r.AirClock, loc), r.Precision})
 	}
 	slices.SortFunc(out, func(a, b Entry) int {
 		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
-			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType), cmp.Compare(a.Platform, b.Platform), cmp.Compare(a.Region, b.Region),
+			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType), cmp.Compare(a.PlatformID, b.PlatformID), cmp.Compare(a.Region, b.Region),
 			cmp.Compare(deref(a.Season), deref(b.Season)), cmp.Compare(deref(a.Episode), deref(b.Episode)))
 	})
 	return out, nil

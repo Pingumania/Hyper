@@ -69,10 +69,11 @@ func (q *Queries) InsertDateChange(ctx context.Context, arg InsertDateChangePara
 const listChanges = `-- name: ListChanges :many
 SELECT c.id, c.item_id, i.media_type, i.cover,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
-    c.country, c.release_type, c.platform, c.region, c.season, c.episode, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
+    c.country, c.release_type, c.platform, CAST(COALESCE(pl.name, c.platform, '') AS TEXT) AS platform_name, c.region, c.season, c.episode, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
 FROM date_changes c
 JOIN library_items l ON l.item_id = c.item_id AND l.user_id = ?1
 JOIN items i ON i.id = c.item_id
+LEFT JOIN platforms pl ON pl.provider = i.provider AND pl.id = c.platform
 CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region, CAST(?3 AS TEXT) AS game_region) p
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?4
 LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?5
@@ -106,6 +107,7 @@ type ListChangesRow struct {
 	Country      sql.NullString
 	ReleaseType  sql.NullString
 	Platform     sql.NullString
+	PlatformName string
 	Region       sql.NullString
 	Season       sql.NullInt64
 	Episode      sql.NullInt64
@@ -142,6 +144,7 @@ func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]Lis
 			&i.Country,
 			&i.ReleaseType,
 			&i.Platform,
+			&i.PlatformName,
 			&i.Region,
 			&i.Season,
 			&i.Episode,

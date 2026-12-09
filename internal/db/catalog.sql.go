@@ -212,19 +212,25 @@ func (q *Queries) ListItemSummaries(ctx context.Context, arg ListItemSummariesPa
 }
 
 const listReleases = `-- name: ListReleases :many
-SELECT country, release_type, platform, region, season, episode, date, precision FROM releases WHERE item_id = ?
-ORDER BY season, episode, platform, country, date IS NULL, date, region, release_type
+SELECT r.country, r.release_type, r.platform, CAST(COALESCE(pl.name, r.platform, '') AS TEXT) AS platform_name,
+    r.region, r.season, r.episode, r.date, r.precision
+FROM releases r
+JOIN items i ON i.id = r.item_id
+LEFT JOIN platforms pl ON pl.provider = i.provider AND pl.id = r.platform
+WHERE r.item_id = ?
+ORDER BY r.season, r.episode, platform_name, r.country, r.date IS NULL, r.date, r.region, r.release_type
 `
 
 type ListReleasesRow struct {
-	Country     sql.NullString
-	ReleaseType sql.NullString
-	Platform    sql.NullString
-	Region      sql.NullString
-	Season      sql.NullInt64
-	Episode     sql.NullInt64
-	Date        sql.NullString
-	Precision   string
+	Country      sql.NullString
+	ReleaseType  sql.NullString
+	Platform     sql.NullString
+	PlatformName string
+	Region       sql.NullString
+	Season       sql.NullInt64
+	Episode      sql.NullInt64
+	Date         sql.NullString
+	Precision    string
 }
 
 // Every Release of an Item: episodes in order, else grouped by platform or country, TBA last within each group.
@@ -241,6 +247,7 @@ func (q *Queries) ListReleases(ctx context.Context, itemID int64) ([]ListRelease
 			&i.Country,
 			&i.ReleaseType,
 			&i.Platform,
+			&i.PlatformName,
 			&i.Region,
 			&i.Season,
 			&i.Episode,

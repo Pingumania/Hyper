@@ -60,7 +60,7 @@ func releases(rds []releaseDate) []provider.Release {
 			continue
 		}
 		date, prec := rd.date()
-		rel := provider.Release{Platform: platformName(rd.Platform), Region: regionName(rd.Region), Date: date, Precision: prec}
+		rel := provider.Release{Platform: strconv.Itoa(rd.Platform), PlatformName: platformName(rd.Platform), Region: regionName(rd.Region), Date: date, Precision: prec}
 		k := [2]string{rel.Platform, rel.Region}
 		i, seen := idx[k]
 		if !seen {

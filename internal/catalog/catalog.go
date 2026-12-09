@@ -309,6 +309,13 @@ func (c *Catalog) storeFull(ctx context.Context, providerName string, id int64, 
 	if err := storeRelated(ctx, q, providerName, id, langs, texts, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d related: %w", id, err)
 	}
+	for _, r := range it.Releases {
+		if r.PlatformName != "" {
+			if err := q.UpsertPlatform(ctx, db.UpsertPlatformParams{Provider: providerName, ID: r.Platform, Name: r.PlatformName}); err != nil {
+				return fmt.Errorf("item %d platform: %w", id, err)
+			}
+		}
+	}
 	if err := storeReleases(ctx, q, id, it.Releases, skip, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d releases: %w", id, err)
 	}

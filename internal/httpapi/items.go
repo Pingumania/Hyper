@@ -348,7 +348,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	loc := a.Calendar.Location(u)
 	for _, rel := range rels {
 		k := key{rel.Country.String, rel.ReleaseType.String, rel.Platform.String, rel.Region.String, int(rel.Season.Int64), int(rel.Episode.Int64)}
-		out := Release{Country: k.country, ReleaseType: k.releaseType, Platform: k.platform, Region: k.region,
+		out := Release{Country: k.country, ReleaseType: k.releaseType, Platform: rel.PlatformName, Region: k.region,
 			Season: calendar.IntPtr(rel.Season), Episode: calendar.IntPtr(rel.Episode), Date: rel.Date.String, Precision: rel.Precision, History: history[k]}
 		if out.History == nil {
 			out.History = []DateChange{}
