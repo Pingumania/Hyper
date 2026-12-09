@@ -58,7 +58,7 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	since := a.Catalog.Now().Add(-ChangesWindow).Unix()
-	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Region: v.region, Since: since})
+	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Region: v.region, GameRegion: a.Catalog.GameRegion(v.region), Since: since})
 	if err != nil {
 		internalError(w, err)
 		return

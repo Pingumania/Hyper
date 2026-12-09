@@ -117,7 +117,7 @@ func TestChanges(t *testing.T) {
 		t.Fatalf("day 1 %+v", got[1].Changes)
 	}
 
-	// Region DE has no Release left, so it falls back to every change, the dropped DE Release included.
+	// Region DE has no Release left: the dropped DE Release and the fallback, the earliest Release (US theatrical), show.
 	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
 	got = changes(t, a, c)
 	dropped := httpapi.Change{Country: "DE", ReleaseType: "theatrical", DateChange: httpapi.DateChange{
@@ -134,6 +134,54 @@ func TestChanges(t *testing.T) {
 	a.Clock.Advance(29*24*time.Hour + time.Hour)
 	if got := changes(t, a, a.Login(t, "admin", "admin-password")); len(got) != 1 || got[0].Day != "2026-06-03" {
 		t.Fatalf("after 30 days %+v", got)
+	}
+}
+
+func changeKeys(groups []httpapi.ChangeGroup) []string {
+	out := []string{}
+	for _, g := range groups {
+		for _, c := range g.Changes {
+			out = append(out, c.Country+c.Platform+" "+c.Region+c.ReleaseType)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+func TestChangesWithoutRegionReleaseShowOnlyTheFallback(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	trackOne(t, a, c, abroad)
+	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
+	moved := abroad
+	moved.Releases = []provider.Release{
+		{Country: "FR", ReleaseType: provider.Theatrical, Date: "2026-06-27", Precision: provider.Day},
+		{Country: "JP", ReleaseType: provider.Theatrical, Date: "2026-06-21", Precision: provider.Day},
+	}
+	a.Provider.Add(moved)
+	a.Do(t, "POST", fmt.Sprintf("/api/items/%d/refresh", search(t, a, c, "Abroad")[0].ID), struct{}{}, c)
+
+	if got := changeKeys(changes(t, a, c)); fmt.Sprint(got) != "[JP theatrical]" {
+		t.Fatalf("changes %q", got)
+	}
+}
+
+func TestGameChangesShowOnlyThePickedRelease(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	id := trackOne(t, a, c, hollow)
+	moved := hollow
+	moved.Releases = slices.Clone(hollow.Releases)
+	moved.Releases[0].Date = "2025-11-21" // PC europe
+	moved.Releases[2].Date = "2025-11-08" // PC north_america
+	a.Provider.Add(moved)
+	a.Do(t, "POST", fmt.Sprintf("/api/items/%d/refresh", id), struct{}{}, c)
+
+	for region, want := range map[string]string{"DE": "[PC europe]", "US": "[PC north_america]", "ZA": "[]"} {
+		a.Do(t, "PATCH", "/api/me", map[string]string{"region": region}, c)
+		if got := changeKeys(changes(t, a, c)); fmt.Sprint(got) != want {
+			t.Errorf("%s: changes %q, want %s", region, got, want)
+		}
 	}
 }
 
