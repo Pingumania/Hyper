@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +16,6 @@ import (
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/provider"
-	"hyper/internal/settings"
 )
 
 // ItemSummary is one Item in search results and the Library.
@@ -60,7 +58,7 @@ type Details struct {
 }
 
 func (a API) details(ctx context.Context, itemID int64, stored string) (*Details, error) {
-	if nonEmpty(stored) == nil {
+	if jsonOrNil(stored) == nil {
 		return nil, nil
 	}
 	d := Details{}
@@ -148,13 +146,6 @@ func (a API) view(ctx context.Context) (view, error) {
 	}
 	lang, instance, err := a.Settings.Language(ctx, u)
 	return view{u.ID, region, lang, instance}, err
-}
-
-func (a API) region(ctx context.Context, u db.User) (string, error) {
-	if u.Region.Valid {
-		return u.Region.String, nil
-	}
-	return a.Settings.Get(ctx, "default_region")
 }
 
 func itemID(w http.ResponseWriter, r *http.Request) (int64, bool) {
@@ -295,7 +286,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	d := ItemDetail{
 		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
 		Summary:     row.Summary, Tagline: row.Tagline,
-		Genres: nonEmpty(row.Genres), Keywords: nonEmpty(row.Keywords), Releases: []Release{},
+		Genres: jsonOrNil(row.Genres), Keywords: jsonOrNil(row.Keywords), Releases: []Release{},
 	}
 	if row.OriginalName != row.Name {
 		d.OriginalName = row.OriginalName
@@ -354,7 +345,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 			out.History = []DateChange{}
 		}
 		if out.Episode != nil {
-			out.LocalDay = calendar.LocalDay(rel.Date.String, rel.Precision, air.AirZone, air.AirClock, loc)
+			out.LocalDay = calendar.LocalDay(rel.Date.String, rel.Precision, calendar.AirTime{Zone: air.AirZone, Clock: air.AirClock}, loc)
 		}
 		d.Releases = append(d.Releases, out)
 	}
@@ -405,8 +396,8 @@ func (a API) related(ctx context.Context, v view, id int64) ([]RelatedItem, erro
 	return out, nil
 }
 
-// nonEmpty drops a stored JSON value that holds nothing, so the field is omitted.
-func nonEmpty(s string) json.RawMessage {
+// jsonOrNil drops a stored JSON value that holds nothing, so the field is omitted.
+func jsonOrNil(s string) json.RawMessage {
 	if s == "" || s == "[]" || s == "{}" {
 		return nil
 	}
@@ -443,57 +434,4 @@ func (a API) untrack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-var regionPattern = regexp.MustCompile(`^[A-Z]{2}$`)
-
-type mePatch struct {
-	Region   *string `json:"region"`
-	Language *string `json:"language"`
-	TimeZone *string `json:"timeZone"`
-}
-
-// patchMe changes the user's own preferences; omitted fields stay unchanged.
-func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
-	var p mePatch
-	if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
-		return
-	}
-	u := auth.User(r.Context())
-	if p.Region != nil {
-		if !regionPattern.MatchString(*p.Region) {
-			http.Error(w, "region must be a two-letter country code like US", http.StatusBadRequest)
-			return
-		}
-		if err := a.Q.SetUserRegion(r.Context(), db.SetUserRegionParams{Region: sql.NullString{String: *p.Region, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
-			return
-		}
-		u.Region = sql.NullString{String: *p.Region, Valid: true}
-	}
-	if p.Language != nil {
-		if err := settings.ValidLanguage(*p.Language); err != nil {
-			http.Error(w, "language "+err.Error(), http.StatusBadRequest)
-			return
-		}
-		if err := a.Q.SetUserLanguage(r.Context(), db.SetUserLanguageParams{Lang: sql.NullString{String: *p.Language, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
-			return
-		}
-		u.Lang = sql.NullString{String: *p.Language, Valid: true}
-	}
-	if p.TimeZone != nil {
-		// LoadLocation also accepts "" and "Local", which are not IANA names.
-		if _, err := time.LoadLocation(*p.TimeZone); err != nil || *p.TimeZone == "" || *p.TimeZone == "Local" {
-			http.Error(w, "timeZone must be an IANA time zone like Europe/Berlin", http.StatusBadRequest)
-			return
-		}
-		if err := a.Q.SetUserTimeZone(r.Context(), db.SetUserTimeZoneParams{TimeZone: sql.NullString{String: *p.TimeZone, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
-			return
-		}
-		u.TimeZone = sql.NullString{String: *p.TimeZone, Valid: true}
-	}
-	a.writeMe(w, r.Context(), u)
 }
