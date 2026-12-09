@@ -59,7 +59,7 @@ func (a API) calendarYear(w http.ResponseWriter, r *http.Request) {
 
 func (a API) calendarAgenda(w http.ResponseWriter, r *http.Request) {
 	if es, _, ok := a.calendarEntries(w, r, "", nil); ok {
-		upcoming, later := a.Calendar.Agenda(es)
+		upcoming, later := a.Calendar.Agenda(auth.User(r.Context()), es)
 		writeJSON(w, Agenda{upcoming, later})
 	}
 }

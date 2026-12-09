@@ -176,10 +176,10 @@ func (s *Syncer) interval(ctx context.Context, key string) (time.Duration, error
 }
 
 // tier returns the interval setting for an Item: daily with a day-precision Release within 90 days or as a returning series,
-// monthly once Released or as an ended series, else weekly.
+// monthly once Released or as an ended series, else weekly. Today is the day in now's zone, the instance time zone, since no user is involved.
 func tier(rels []db.ListReleasesRow, seriesStatus string, now time.Time) string {
-	today := now.UTC().Format(time.DateOnly)
-	soon := now.UTC().AddDate(0, 0, 90).Format(time.DateOnly)
+	today := now.Format(time.DateOnly)
+	soon := now.AddDate(0, 0, 90).Format(time.DateOnly)
 	released := false
 	for _, r := range rels {
 		if !r.Date.Valid || r.Precision != provider.Day {

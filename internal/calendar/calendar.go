@@ -70,9 +70,11 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	if err != nil {
 		return nil, fmt.Errorf("list calendar releases: %w", err)
 	}
+	loc := c.Location(u)
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, IntPtr(r.Season), IntPtr(r.Episode), localDay(r), r.Precision})
+		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, IntPtr(r.Season), IntPtr(r.Episode),
+			LocalDay(r.Date, r.Precision, r.AirZone, r.AirClock, loc), r.Precision})
 	}
 	slices.SortFunc(out, func(a, b Entry) int {
 		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
@@ -108,9 +110,36 @@ func compareBool(a, b bool) int {
 	return -1
 }
 
-// localDay is the one place a Release becomes the day it falls on for the user.
-func localDay(r db.ListCalendarReleasesRow) string {
-	return r.Date
+// LocalDay is the one place a Release date becomes the day it falls on in loc: a day-precision date with an Air time
+// (airZone, airClock HH:MM) is shifted from that moment, every other date stays the provider's day.
+func LocalDay(date, precision, airZone, airClock string, loc *time.Location) string {
+	if precision != provider.Day || airZone == "" {
+		return date
+	}
+	zone, err := time.LoadLocation(airZone)
+	if err != nil {
+		return date
+	}
+	t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+airClock, zone)
+	if err != nil {
+		return date
+	}
+	return t.In(loc).Format(time.DateOnly)
+}
+
+// Location is the user's Time zone, else the instance time zone: the zone of Now, which main gives as TZ.
+func (c Calendar) Location(u db.User) *time.Location {
+	if u.TimeZone.Valid {
+		if l, err := time.LoadLocation(u.TimeZone.String); err == nil {
+			return l
+		}
+	}
+	return c.Now().Location()
+}
+
+// Today is the user's current day in their Time zone.
+func (c Calendar) Today(u db.User) string {
+	return c.Now().In(c.Location(u)).Format(time.DateOnly)
 }
 
 // Month keeps day and month precision entries in month (YYYY-MM); month precision ones span it as a banner.
@@ -126,8 +155,8 @@ func Year(es []Entry, year string) []Entry {
 }
 
 // Agenda splits the entries not yet past into day and month precision ones and the Later group of quarter, year and TBA ones.
-func (c Calendar) Agenda(es []Entry) (upcoming, later []Entry) {
-	today := c.Now().Format(time.DateOnly)
+func (c Calendar) Agenda(u db.User, es []Entry) (upcoming, later []Entry) {
+	today := c.Today(u)
 	upcoming, later = []Entry{}, []Entry{}
 	for _, e := range es {
 		switch {

@@ -76,8 +76,11 @@ type Item struct {
 	Popularity float64
 	// SeriesStatus is Returning or Ended for a series, empty when unknown or not a series.
 	SeriesStatus string
-	Releases     []Release
-	Details      Details
+	// AirZone (IANA name) and AirClock (HH:MM) are a series' Air time, empty when unknown, so its episodes stay on the provider's day.
+	AirZone  string
+	AirClock string
+	Releases []Release
+	Details  Details
 	// Related are shallow Items linked to this one, in display order.
 	Related []Related
 }
