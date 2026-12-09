@@ -14,8 +14,8 @@ SELECT i.id, i.media_type, i.cover,
     l.item_id IS NOT NULL AS tracked
 FROM (
     SELECT CAST(s.item_id AS INTEGER) AS item_id,
-        MAX(lower(s.name) = lower(q.term)) AS exact,
-        MAX(substr(lower(s.name), 1, length(q.term)) = lower(q.term)) AS prefix
+        MAX(fold(s.name) = fold(q.term)) AS exact,
+        MAX(substr(fold(s.name), 1, length(q.term)) = fold(q.term)) AS prefix
     FROM (SELECT CAST(sqlc.arg(term) AS TEXT) AS term, CAST(sqlc.arg(fts) AS TEXT) AS fts) q
     JOIN item_search s ON item_search MATCH q.fts
     GROUP BY s.item_id
