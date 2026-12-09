@@ -1,21 +1,4 @@
-// Command record-fixtures records real TMDB v3 and IGDB v4 responses as test fixtures
-// for the provider adapters.
-//
-// Run from the repo root:
-//
-//	TMDB_TOKEN=... TWITCH_CLIENT_ID=... TWITCH_CLIENT_SECRET=... go run ./cmd/record-fixtures
-//
-// TMDB_TOKEN is the TMDB "API Read Access Token" (sent as a Bearer header). The Twitch
-// client ID and secret are exchanged for an IGDB access token. Credentials travel only in
-// headers and form bodies, so fixture files and paths never contain them.
-//
-// Layout under -out (default internal/provider), one pretty-printed JSON file per response:
-//
-//	tmdb/testdata/<request path>.json               e.g. 3/movie/603.json, 3/tv/1396/season/1.json
-//	igdb/testdata/v4/games/<id>.json                fields *; where slug = "<slug>";
-//	igdb/testdata/v4/release_dates/game-<id>.json   fields *; where game = <id>; limit 500;
-//	igdb/testdata/v4/<endpoint>.json                fields *; limit 500; for date_formats,
-//	                                                release_date_statuses, release_date_regions
+// Command record-fixtures records real TMDB and IGDB responses as adapter test fixtures; credentials travel only in headers and form bodies.
 package main
 
 import (
@@ -51,8 +34,7 @@ func run(args []string, getenv func(string) string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("record-fixtures", flag.ContinueOnError)
 	fs.SetOutput(stdout)
 	out := fs.String("out", "internal/provider", "fixture root directory")
-	// Titanic and The Matrix: many countries and re-releases. Breaking Bad (AMC), Grey's Anatomy (ABC): US network.
-	// Stranger Things (Netflix), The Boys (Prime Video): streaming. Attack on Titan: anime.
+	// Movies with many countries and re-releases; series from a US network, streaming services and anime.
 	movies := fs.String("movies", "597,603", "comma-separated TMDB movie IDs")
 	series := fs.String("series", "1396,1416,66732,76479,1429", "comma-separated TMDB series IDs")
 	// The Witcher 3, Elden Ring: several platforms and regions. The Elder Scrolls VI: imprecise date.

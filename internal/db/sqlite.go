@@ -42,9 +42,7 @@ func Open(path string) (*sql.DB, error) {
 	return sqlDB, nil
 }
 
-// Migrate applies pending migrations from migrations. When the database already
-// has a schema, it is first copied with VACUUM INTO to backupDir, keeping the
-// newest KeepBackups copies.
+// Migrate applies pending migrations, first backing up an existing schema with VACUUM INTO to backupDir (newest KeepBackups kept).
 func Migrate(ctx context.Context, sqlDB *sql.DB, migrations fs.FS, backupDir string, now time.Time) error {
 	p, err := goose.NewProvider(goose.DialectSQLite3, sqlDB, migrations)
 	if err != nil {
