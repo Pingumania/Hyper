@@ -115,8 +115,7 @@ func compareBool(a, b bool) int {
 	return -1
 }
 
-// LocalDay is the one place a Release date becomes the day it falls on in loc: a day-precision date with an Air time
-// (airZone, airClock HH:MM) is shifted from that moment, every other date stays the provider's day.
+// LocalDay is the one place a day-precision date with an Air time (airZone, airClock HH:MM) shifts to its day in loc; other dates stay as they are.
 func LocalDay(date, precision, airZone, airClock string, loc *time.Location) string {
 	if precision != provider.Day || airZone == "" {
 		return date

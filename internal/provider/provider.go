@@ -125,7 +125,6 @@ type Release struct {
 }
 
 // Details is Hyper's display-only document for an Item (ADR 0003), stored once as JSON; text that differs by Language belongs on Item.
-// Every field is omitted from JSON when empty.
 type Details struct {
 	// Runtime is minutes: a movie's length or a series' episode length.
 	Runtime      int           `json:"runtime,omitempty"`

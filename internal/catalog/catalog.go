@@ -140,8 +140,7 @@ func upsertShallow(ctx context.Context, q *db.Queries, providerName string, it p
 	return id, nil
 }
 
-// List stores a Discover list of one media type as shallow Items, with text in every Language in use, and returns their IDs in list order.
-// The first provider that supports the media type serves it; ok is false when none does.
+// List stores the first supporting provider's Discover list as shallow Items in every Language in use; ok is false when no provider serves the media type.
 func (c *Catalog) List(ctx context.Context, list, mediaType string) (ids []int64, ok bool, err error) {
 	langs, err := c.Settings.Languages(ctx)
 	if err != nil {
@@ -362,8 +361,7 @@ type releaseKey struct {
 	season, episode                        int64
 }
 
-// storeReleases diffs the stored Releases against the fetched ones; a changed or dropped Release is a Date change, a new one is not.
-// Stored episodes of the seasons in skip were not fetched and stay untouched.
+// storeReleases records a changed or dropped Release as a Date change, a new one not; episodes of the unfetched seasons in skip stay untouched.
 func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []provider.Release, skip []int64, now int64) error {
 	old, err := q.ListReleaseRows(ctx, itemID)
 	if err != nil {

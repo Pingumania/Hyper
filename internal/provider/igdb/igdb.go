@@ -204,8 +204,8 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 }
 
 // List returns 20 games: upcoming = unreleased by hypes, popular = by rating count, trending = released in the last 30 days by hypes.
-// shortcut: popular and trending approximate IGDB's PopScore with game fields, switch to the popularity_primitives endpoint once a response is recorded.
 func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
+	// shortcut: game fields approximate IGDB's PopScore, switch to popularity_primitives once a response is recorded.
 	if mediaType != provider.Game {
 		return nil, fmt.Errorf("igdb list %s %s: %w", list, mediaType, errors.ErrUnsupported)
 	}
