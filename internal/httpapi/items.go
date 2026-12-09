@@ -334,16 +334,29 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		k := key{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String, int(c.Season.Int64), int(c.Episode.Int64)}
 		history[k] = append(history[k], DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt})
 	}
-	withHistory := func(rel Release) Release {
-		k := key{rel.Country, rel.ReleaseType, rel.Platform, rel.Region, 0, 0}
-		if rel.Episode != nil {
-			k.season, k.episode = *rel.Season, *rel.Episode
+	air, err := a.Q.GetAirTime(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	rels, err := a.Q.ListReleases(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	u := auth.User(r.Context())
+	loc := a.Calendar.Location(u)
+	for _, rel := range rels {
+		k := key{rel.Country.String, rel.ReleaseType.String, rel.Platform.String, rel.Region.String, int(rel.Season.Int64), int(rel.Episode.Int64)}
+		out := Release{Country: k.country, ReleaseType: k.releaseType, Platform: k.platform, Region: k.region,
+			Season: calendar.IntPtr(rel.Season), Episode: calendar.IntPtr(rel.Episode), Date: rel.Date.String, Precision: rel.Precision, History: history[k]}
+		if out.History == nil {
+			out.History = []DateChange{}
 		}
-		rel.History = history[k]
-		if rel.History == nil {
-			rel.History = []DateChange{}
+		if out.Episode != nil {
+			out.LocalDay = calendar.LocalDay(rel.Date.String, rel.Precision, air.AirZone, air.AirClock, loc)
 		}
-		return rel
+		d.Releases = append(d.Releases, out)
 	}
 	if row.MediaType == provider.Series {
 		s, err := a.Q.GetSeriesSync(r.Context(), id)
@@ -352,51 +365,12 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d.SeriesStatus = s.SeriesStatus
-		rels, err := a.Q.ListEpisodeReleases(r.Context(), id)
-		if err != nil {
-			internalError(w, err)
-			return
-		}
-		air, err := a.Q.GetAirTime(r.Context(), id)
-		if err != nil {
-			internalError(w, err)
-			return
-		}
-		u := auth.User(r.Context())
-		loc := a.Calendar.Location(u)
 		today := a.Calendar.Today(u)
-		for _, rel := range rels {
-			season, episode := int(rel.Season), int(rel.Episode)
-			d.Releases = append(d.Releases, withHistory(Release{Season: &season, Episode: &episode, Date: rel.Date.String, Precision: rel.Precision,
-				LocalDay: calendar.LocalDay(rel.Date.String, rel.Precision, air.AirZone, air.AirClock, loc)}))
-		}
 		for i := range d.Releases {
-			if e := &d.Releases[i]; e.LocalDay >= today && (d.NextEpisode == nil || e.LocalDay < d.NextEpisode.LocalDay) {
+			if e := &d.Releases[i]; e.Episode != nil && e.LocalDay >= today && (d.NextEpisode == nil || e.LocalDay < d.NextEpisode.LocalDay) {
 				d.NextEpisode = e
 			}
 		}
-		writeJSON(w, d)
-		return
-	}
-	if row.MediaType == provider.Game {
-		rels, err := a.Q.ListGameReleases(r.Context(), db.ListGameReleasesParams{Region: a.Catalog.GameRegion(v.region), ItemID: id})
-		if err != nil {
-			internalError(w, err)
-			return
-		}
-		for _, rel := range rels {
-			d.Releases = append(d.Releases, withHistory(Release{Platform: rel.Platform, Region: rel.Region, Date: rel.Date.String, Precision: rel.Precision}))
-		}
-		writeJSON(w, d)
-		return
-	}
-	rels, err := a.Q.ListReleases(r.Context(), id)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	for _, rel := range rels {
-		d.Releases = append(d.Releases, withHistory(Release{Country: rel.Country.String, ReleaseType: rel.ReleaseType.String, Date: rel.Date.String, Precision: rel.Precision}))
 	}
 	writeJSON(w, d)
 }

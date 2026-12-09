@@ -21,15 +21,13 @@ INSERT INTO item_texts (item_id, lang, name, summary, tagline, genres, keywords)
 ON CONFLICT (item_id, lang) DO UPDATE SET
     name = excluded.name, summary = excluded.summary, tagline = excluded.tagline, genres = excluded.genres, keywords = excluded.keywords;
 
--- name: DeleteReleases :exec
-DELETE FROM releases WHERE item_id = ?;
-
 -- name: InsertRelease :exec
 INSERT INTO releases (item_id, country, release_type, date, precision) VALUES (?, ?, ?, ?, ?);
 
+-- Every Release of an Item: episodes in order, else grouped by platform or country, TBA last within each group.
 -- name: ListReleases :many
-SELECT country, release_type, date, precision FROM releases WHERE item_id = ?
-ORDER BY country, date;
+SELECT country, release_type, platform, region, season, episode, date, precision FROM releases WHERE item_id = ?
+ORDER BY season, episode, platform, country, date IS NULL, date, region, release_type;
 
 -- Missing text falls back to the instance Language, then the original name.
 -- The Primary release date is the earliest dated Release in the Region, else the earliest anywhere, else the shallow date.

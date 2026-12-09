@@ -11,15 +11,6 @@ import (
 	"strings"
 )
 
-const deleteReleases = `-- name: DeleteReleases :exec
-DELETE FROM releases WHERE item_id = ?
-`
-
-func (q *Queries) DeleteReleases(ctx context.Context, itemID int64) error {
-	_, err := q.db.ExecContext(ctx, deleteReleases, itemID)
-	return err
-}
-
 const getItem = `-- name: GetItem :one
 
 SELECT i.id, i.media_type, i.depth, i.cover, i.original_name,
@@ -221,17 +212,22 @@ func (q *Queries) ListItemSummaries(ctx context.Context, arg ListItemSummariesPa
 }
 
 const listReleases = `-- name: ListReleases :many
-SELECT country, release_type, date, precision FROM releases WHERE item_id = ?
-ORDER BY country, date
+SELECT country, release_type, platform, region, season, episode, date, precision FROM releases WHERE item_id = ?
+ORDER BY season, episode, platform, country, date IS NULL, date, region, release_type
 `
 
 type ListReleasesRow struct {
 	Country     sql.NullString
 	ReleaseType sql.NullString
+	Platform    sql.NullString
+	Region      sql.NullString
+	Season      sql.NullInt64
+	Episode     sql.NullInt64
 	Date        sql.NullString
 	Precision   string
 }
 
+// Every Release of an Item: episodes in order, else grouped by platform or country, TBA last within each group.
 func (q *Queries) ListReleases(ctx context.Context, itemID int64) ([]ListReleasesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listReleases, itemID)
 	if err != nil {
@@ -244,6 +240,10 @@ func (q *Queries) ListReleases(ctx context.Context, itemID int64) ([]ListRelease
 		if err := rows.Scan(
 			&i.Country,
 			&i.ReleaseType,
+			&i.Platform,
+			&i.Region,
+			&i.Season,
+			&i.Episode,
 			&i.Date,
 			&i.Precision,
 		); err != nil {

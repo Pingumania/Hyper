@@ -34,7 +34,7 @@ func gameReleases(t *testing.T, a *apptest.App, c *http.Cookie, path, region str
 	return decode[httpapi.ItemDetail](t, a.Do(t, "GET", path, nil, c))
 }
 
-func TestGameShowsOneReleasePerPlatformForRegion(t *testing.T) {
+func TestGameShowsEveryReleasePerPlatformAndRegion(t *testing.T) {
 	a := apptest.New(t)
 	a.Provider.Add(hollow)
 	c := a.LoginAdmin(t)
@@ -44,26 +44,15 @@ func TestGameShowsOneReleasePerPlatformForRegion(t *testing.T) {
 	}
 	path := fmt.Sprintf("/api/items/%d", s[0].ID)
 
-	cases := map[string][]httpapi.Release{
-		// Mapped region first.
-		"DE": {
-			{Platform: "Nintendo Switch", Region: "japan", Date: "2025-09-01", Precision: "day"},
-			{Platform: "PC", Region: "europe", Date: "2025-11-14", Precision: "day"},
-			{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
-		},
-		"US": {
-			{Platform: "PC", Region: "north_america", Date: "2025-11-07", Precision: "day"},
-			{Platform: "Nintendo Switch", Region: "north_america", Date: "2025-12-01", Precision: "month"},
-			{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
-		},
-		// Unmapped country: worldwide, else earliest.
-		"ZA": {
-			{Platform: "Nintendo Switch", Region: "japan", Date: "2025-09-01", Precision: "day"},
-			{Platform: "PC", Region: "worldwide", Date: "2025-11-10", Precision: "day"},
-			{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
-		},
+	want := []httpapi.Release{
+		{Platform: "Nintendo Switch", Region: "japan", Date: "2025-09-01", Precision: "day"},
+		{Platform: "Nintendo Switch", Region: "north_america", Date: "2025-12-01", Precision: "month"},
+		{Platform: "PC", Region: "north_america", Date: "2025-11-07", Precision: "day"},
+		{Platform: "PC", Region: "worldwide", Date: "2025-11-10", Precision: "day"},
+		{Platform: "PC", Region: "europe", Date: "2025-11-14", Precision: "day"},
+		{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
 	}
-	for region, want := range cases {
+	for _, region := range []string{"DE", "US", "ZA"} {
 		d := gameReleases(t, a, c, path, region)
 		for i := range d.Releases {
 			d.Releases[i].History = nil
@@ -118,7 +107,7 @@ func TestSyncRecordsOneGameDateChange(t *testing.T) {
 	}
 	d := gameReleases(t, a, c, fmt.Sprintf("/api/items/%d", id), "DE")
 	for _, r := range d.Releases {
-		if n := len(r.History); (r.Platform == "PC") != (n == 1) {
+		if n := len(r.History); (r.Platform == "PC" && r.Region == "europe") != (n == 1) {
 			t.Errorf("%s %s history %+v", r.Platform, r.Region, r.History)
 		}
 	}
