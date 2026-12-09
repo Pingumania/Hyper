@@ -50,14 +50,16 @@
 	];
 
 	let form: Record<string, string> = $state({});
+	let clear: string[] = $state([]);
 	$effect.pre(() => {
 		if (settings.data) form = Object.fromEntries(settings.data.map((s) => [s.key, s.secret ? '' : (s.value ?? '')]));
 	});
 	const byKey = $derived(new Map((settings.data ?? []).map((s) => [s.key, s])));
 
 	const save = createMutation(() => ({
-		mutationFn: () => saveSettings(api, settings.data ?? [], form),
+		mutationFn: () => saveSettings(api, settings.data ?? [], form, clear),
 		onSuccess: (r: Awaited<ReturnType<typeof saveSettings>>) => {
+			clear = [];
 			if (r.settings) client.setQueryData(['settings'], r.settings);
 			if (r.testLogin) location.href = r.testLogin;
 		}
@@ -115,6 +117,11 @@
 									{/if}
 									{#if s.secret}
 										<input type="password" autocomplete="off" bind:value={form[key]} readonly={s.locked} placeholder={s.set ? '••••••••' : ''} class={input} />
+										{#if s.set && !s.locked}
+											<span class="flex items-center gap-2 text-zinc-400"
+												><input type="checkbox" bind:group={clear} value={key} aria-label="Clear the saved {label}" /> Clear the saved value</span
+											>
+										{/if}
 									{:else}
 										<input bind:value={form[key]} readonly={s.locked} class={input} />
 									{/if}
