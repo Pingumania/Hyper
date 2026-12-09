@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 Sync worker and Changes
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Image route fetches from the provider on first request and caches on disk
 - [ ] Images of tracked Items are pinned

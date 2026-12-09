@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 UI shell
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Lists per media type
 - [ ] Track directly from a list with optimistic update

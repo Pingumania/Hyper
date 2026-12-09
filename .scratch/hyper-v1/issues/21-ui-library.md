@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 UI shell
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Library with Upcoming and Released views, virtualized
 - [ ] Track, untrack (with confirmation), and add to Collection with optimistic updates

@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 Movies: search, detail and Track
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] IGDB adapter behind the `Provider` interface, with Twitch OAuth and a rate limiter (at most 4 requests per second)
 - [ ] Game Releases keyed by (Item, platform, IGDB region)

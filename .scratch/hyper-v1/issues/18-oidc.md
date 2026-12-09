@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 Instance settings API
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] OIDC login with PKCE, state and nonce
 - [ ] Users are created on first login; login is refused when an allowed group is set and the user is not a member

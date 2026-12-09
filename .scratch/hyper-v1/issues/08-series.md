@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 Sync worker and Changes
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] TMDB series adapter: series, seasons, episodes; episode Releases keyed by (Item, season, episode)
 - [ ] Series detail returns status, next episode and seasons with episode air dates

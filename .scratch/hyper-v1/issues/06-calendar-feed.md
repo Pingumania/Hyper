@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 Movies: search, detail and Track
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Month, year and agenda endpoints return the user's Library Releases, with movies shown for the user's Region (fallback: earliest anywhere)
 - [ ] Agenda ends with a "Later" group for quarter, year and TBA precision; month data marks month-precision Releases for banner display

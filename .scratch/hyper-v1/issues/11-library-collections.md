@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 Movies: search, detail and Track
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Create, rename and delete Collections; Collections are visible only to their owner
 - [ ] Adding an Item to a Collection tracks it

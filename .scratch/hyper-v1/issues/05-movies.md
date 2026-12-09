@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 Record provider fixtures, 04 Instance settings API
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] `Provider` interface (`Search`, `Fetch`, `List`) returning Hyper's normalized types; only the adapter knows TMDB JSON; adding a provider needs one package plus one registration line
 - [ ] Search results are stored as shallow Items; opening or tracking an Item does a full fetch (with `singleflight` and a short timeout)

@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 UI shell
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Backdrop header with cover, name, original name, year, media type, Primary release date, countdown or "Released" (series: next episode or status), and actions: Track, add to Collection, add to calendar
 - [ ] "Removed at provider" banner for Removed Items

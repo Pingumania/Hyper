@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 UI shell
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Settings page: env-locked fields read-only with "set by environment", secrets write-only
 - [ ] OIDC settings save flow runs the test login before applying

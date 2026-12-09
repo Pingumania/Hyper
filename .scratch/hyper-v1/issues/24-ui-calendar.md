@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 UI shell
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Month view with month-precision banners, year view, agenda view ending with a "Later" group
 - [ ] Media type filter

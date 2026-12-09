@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Records TMDB movie details and release dates, series details, seasons, episodes, `external_ids` and networks for a configurable list
 - [ ] Records IGDB games and release dates plus the full `date_formats`, `release_date_statuses` and `release_date_regions` lists

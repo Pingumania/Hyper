@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 UI shell
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Changes from the last 30 days, newest first, grouped by Item and day, expandable
 - [ ] Dropped Releases shown as a change to no date

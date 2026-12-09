@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Binary starts with only env bootstrap settings (listen address, data directory, public base URL, local admin bootstrap) and a single data volume
 - [ ] Pending migrations run at startup after a `VACUUM INTO` backup; only the last 3 backups are kept
