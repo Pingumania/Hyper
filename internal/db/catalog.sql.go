@@ -213,7 +213,7 @@ func (q *Queries) ListItemSummaries(ctx context.Context, arg ListItemSummariesPa
 
 const listReleases = `-- name: ListReleases :many
 SELECT r.country, r.release_type, r.platform, CAST(COALESCE(pl.name, r.platform, '') AS TEXT) AS platform_name,
-    r.region, r.season, r.episode, r.date, r.precision
+    r.region, r.season, r.episode, r.name, r.date, r.precision
 FROM releases r
 JOIN items i ON i.id = r.item_id
 LEFT JOIN platforms pl ON pl.provider = i.provider AND pl.id = r.platform
@@ -229,6 +229,7 @@ type ListReleasesRow struct {
 	Region       sql.NullString
 	Season       sql.NullInt64
 	Episode      sql.NullInt64
+	Name         string
 	Date         sql.NullString
 	Precision    string
 }
@@ -251,6 +252,7 @@ func (q *Queries) ListReleases(ctx context.Context, itemID int64) ([]ListRelease
 			&i.Region,
 			&i.Season,
 			&i.Episode,
+			&i.Name,
 			&i.Date,
 			&i.Precision,
 		); err != nil {

@@ -14,6 +14,8 @@ const pad = (n = 0) => String(n).padStart(2, '0');
 
 export const episodeCode = (r: Release) => `S${pad(r.season)}E${pad(r.episode)}`;
 
+export const episodeName = (r: Release) => [episodeCode(r), r.name].filter(Boolean).join(' · ');
+
 const capitalize = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** A movie Release as "US · Theatrical", a game Release as "PC · Europe"; worldwide is left out. */

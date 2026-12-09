@@ -389,7 +389,7 @@ func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []prov
 		date := nullString(r.Date)
 		if !ok && r.Episode != 0 {
 			if err := q.InsertEpisodeRelease(ctx, db.InsertEpisodeReleaseParams{
-				ItemID: itemID, Season: sql.NullInt64{Int64: int64(r.Season), Valid: true}, Episode: sql.NullInt64{Int64: int64(r.Episode), Valid: true}, Date: date, Precision: r.Precision,
+				ItemID: itemID, Season: sql.NullInt64{Int64: int64(r.Season), Valid: true}, Episode: sql.NullInt64{Int64: int64(r.Episode), Valid: true}, Name: r.Name, Date: date, Precision: r.Precision,
 			}); err != nil {
 				return err
 			}
@@ -410,6 +410,11 @@ func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []prov
 				return err
 			}
 			continue
+		}
+		if s.Name != r.Name {
+			if err := q.SetReleaseName(ctx, db.SetReleaseNameParams{Name: r.Name, ID: s.ID}); err != nil {
+				return err
+			}
 		}
 		if s.Date == date && s.Precision == r.Precision {
 			continue

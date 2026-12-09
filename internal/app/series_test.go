@@ -75,6 +75,37 @@ func TestSeriesDetailShowsStatusNextEpisodeAndEpisodes(t *testing.T) {
 	}
 }
 
+func TestSeriesDetailShowsEpisodeNamesAndSyncRenamesThem(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	named := bad
+	named.Releases = slices.Clone(bad.Releases)
+	named.Releases[0].Name = "Pilot"
+	named.Releases[1].Name = "Episode 1"
+	id := trackOne(t, a, c, named)
+	names := func() []string {
+		var out []string
+		for _, r := range decode[httpapi.ItemDetail](t, a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c)).Releases {
+			out = append(out, r.Name)
+		}
+		return out
+	}
+	if got := names(); !slices.Equal(got, []string{"Pilot", "Episode 1"}) {
+		t.Fatalf("names %q", got)
+	}
+
+	named.Releases = slices.Clone(named.Releases)
+	named.Releases[1].Name = "Seven Thirty-Seven"
+	a.Provider.Add(named)
+	syncDue(t, a)
+	if got := names(); !slices.Equal(got, []string{"Pilot", "Seven Thirty-Seven"}) {
+		t.Fatalf("names after sync %q", got)
+	}
+	if got := changes(t, a, c); len(got) != 0 {
+		t.Fatalf("a rename is no Date change: %+v", got)
+	}
+}
+
 func TestSeriesIsNeverReleased(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)

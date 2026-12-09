@@ -1,5 +1,8 @@
 -- name: InsertEpisodeRelease :exec
-INSERT INTO releases (item_id, season, episode, date, precision) VALUES (?, ?, ?, ?, ?);
+INSERT INTO releases (item_id, season, episode, name, date, precision) VALUES (?, ?, ?, ?, ?, ?);
+
+-- name: SetReleaseName :exec
+UPDATE releases SET name = ? WHERE id = ?;
 
 -- name: GetSeriesSync :one
 SELECT CAST(COALESCE(series_status, '') AS TEXT) AS series_status, seasons_synced_at FROM items WHERE id = ?;

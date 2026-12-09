@@ -96,8 +96,10 @@ type Release struct {
 	Region      string `json:"region,omitempty"`
 	Season      *int   `json:"season,omitempty"`
 	Episode     *int   `json:"episode,omitempty"`
-	Date        string `json:"date"`
-	Precision   string `json:"precision"`
+	// Name is an episode's name, stored once in the instance Language.
+	Name      string `json:"name,omitempty"`
+	Date      string `json:"date"`
+	Precision string `json:"precision"`
 	// LocalDay is an episode's Local day; Date stays the provider's day.
 	LocalDay string       `json:"localDay,omitempty"`
 	History  []DateChange `json:"history"`
@@ -357,7 +359,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	for _, rel := range rels {
 		k := key{rel.Country.String, rel.ReleaseType.String, rel.Platform.String, rel.Region.String, int(rel.Season.Int64), int(rel.Episode.Int64)}
 		out := Release{Country: k.country, ReleaseType: k.releaseType, Platform: rel.PlatformName, Region: k.region,
-			Season: calendar.IntPtr(rel.Season), Episode: calendar.IntPtr(rel.Episode), Date: rel.Date.String, Precision: rel.Precision, History: history[k]}
+			Season: calendar.IntPtr(rel.Season), Episode: calendar.IntPtr(rel.Episode), Name: rel.Name, Date: rel.Date.String, Precision: rel.Precision, History: history[k]}
 		if out.History == nil {
 			out.History = []DateChange{}
 		}

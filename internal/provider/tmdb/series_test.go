@@ -66,8 +66,11 @@ func TestFetchSeriesBreakingBadRecorded(t *testing.T) {
 	if r := eps[episodeKey{0, 6}]; r.Date != "" || r.Precision != provider.TBA {
 		t.Fatalf("S0E6 %+v", r)
 	}
-	if r := eps[episodeKey{5, 16}]; r.Date != "2013-09-29" || r.Precision != provider.Day {
+	if r := eps[episodeKey{5, 16}]; r.Date != "2013-09-29" || r.Precision != provider.Day || r.Name != "Felina" {
 		t.Fatalf("finale %+v", r)
+	}
+	if r := eps[episodeKey{1, 2}]; r.Name != "Cat's in the Bag..." {
+		t.Fatalf("S1E2 %+v", r)
 	}
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemDetail, Release } from './api/types.ts';
-import { episodeCode, headerStatus, isWebUrl, releaseName, seasons } from './item.ts';
+import { episodeCode, episodeName, headerStatus, isWebUrl, releaseName, seasons } from './item.ts';
 
 const item: ItemDetail = {
 	id: 1,
@@ -63,6 +63,11 @@ describe('releaseName', () => {
 		);
 		expect(releaseName({ platform: 'PC', region: 'worldwide', date: '', precision: 'tba', history: [] })).toBe('PC');
 		expect(episodeCode(episode(1, 2))).toBe('S01E02');
+	});
+
+	it('names an episode by its code and the provider name when there is one', () => {
+		expect(episodeName({ ...episode(5, 16), name: 'Felina' })).toBe('S05E16 · Felina');
+		expect(episodeName(episode(1, 2))).toBe('S01E02');
 	});
 });
 

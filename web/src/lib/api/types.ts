@@ -66,6 +66,8 @@ export interface Release {
 	region?: string;
 	season?: number;
 	episode?: number;
+	/** Episodes only: the provider's name in the instance Language, never translated. */
+	name?: string;
 	/** Empty for TBA. */
 	date: string;
 	precision: DatePrecision;

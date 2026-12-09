@@ -1,5 +1,5 @@
 -- name: ListReleaseRows :many
-SELECT id, country, release_type, platform, region, season, episode, date, precision FROM releases WHERE item_id = ?;
+SELECT id, country, release_type, platform, region, season, episode, name, date, precision FROM releases WHERE item_id = ?;
 
 -- name: UpdateReleaseDate :exec
 UPDATE releases SET date = ?, precision = ? WHERE id = ?;

@@ -27,13 +27,14 @@ func (q *Queries) GetSeriesSync(ctx context.Context, id int64) (GetSeriesSyncRow
 }
 
 const insertEpisodeRelease = `-- name: InsertEpisodeRelease :exec
-INSERT INTO releases (item_id, season, episode, date, precision) VALUES (?, ?, ?, ?, ?)
+INSERT INTO releases (item_id, season, episode, name, date, precision) VALUES (?, ?, ?, ?, ?, ?)
 `
 
 type InsertEpisodeReleaseParams struct {
 	ItemID    int64
 	Season    sql.NullInt64
 	Episode   sql.NullInt64
+	Name      string
 	Date      sql.NullString
 	Precision string
 }
@@ -43,6 +44,7 @@ func (q *Queries) InsertEpisodeRelease(ctx context.Context, arg InsertEpisodeRel
 		arg.ItemID,
 		arg.Season,
 		arg.Episode,
+		arg.Name,
 		arg.Date,
 		arg.Precision,
 	)
@@ -86,6 +88,20 @@ func (q *Queries) ListFinishedSeasons(ctx context.Context, arg ListFinishedSeaso
 		return nil, err
 	}
 	return items, nil
+}
+
+const setReleaseName = `-- name: SetReleaseName :exec
+UPDATE releases SET name = ? WHERE id = ?
+`
+
+type SetReleaseNameParams struct {
+	Name string
+	ID   int64
+}
+
+func (q *Queries) SetReleaseName(ctx context.Context, arg SetReleaseNameParams) error {
+	_, err := q.db.ExecContext(ctx, setReleaseName, arg.Name, arg.ID)
+	return err
 }
 
 const setSeasonsSyncedAt = `-- name: SetSeasonsSyncedAt :exec

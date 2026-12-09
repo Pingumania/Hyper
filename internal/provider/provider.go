@@ -125,8 +125,10 @@ type Release struct {
 	Region       string
 	Season       int
 	Episode      int
-	Date         string
-	Precision    string
+	// Name is the episode's name as the provider gives it in the instance Language; it is not translated.
+	Name      string
+	Date      string
+	Precision string
 }
 
 // Details is Hyper's display-only document for an Item (ADR 0003), stored once as JSON; text that differs by Language belongs on Item.

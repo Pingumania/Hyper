@@ -27,7 +27,7 @@ INSERT INTO releases (item_id, country, release_type, date, precision) VALUES (?
 -- Every Release of an Item: episodes in order, else grouped by platform or country, TBA last within each group.
 -- name: ListReleases :many
 SELECT r.country, r.release_type, r.platform, CAST(COALESCE(pl.name, r.platform, '') AS TEXT) AS platform_name,
-    r.region, r.season, r.episode, r.date, r.precision
+    r.region, r.season, r.episode, r.name, r.date, r.precision
 FROM releases r
 JOIN items i ON i.id = r.item_id
 LEFT JOIN platforms pl ON pl.provider = i.provider AND pl.id = r.platform
