@@ -80,6 +80,19 @@ func TestEverywhereAppendsProviderResultsAndFiltersMediaType(t *testing.T) {
 	}
 }
 
+func TestLocalEverywhereSearchSkipsProviders(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	a.Provider.Add(dated("movie/1", "Halo Legends", provider.Movie, "", provider.TBA))
+	search(t, a, c, "halo")
+	a.Provider.Add(dated("2", "Halo Infinite", provider.Game, "", provider.TBA))
+	a.Provider.SetErr(fmt.Errorf("provider down"))
+
+	if got, want := searchNames(t, a, c, "q=halo&local=1"), "[Halo Legends]"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
 func TestCollectionSearchSearchesOnlyThatCollection(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
