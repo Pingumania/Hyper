@@ -99,14 +99,15 @@ func (c *Catalog) storeShallow(ctx context.Context, providerName string, it prov
 		return 0, fmt.Errorf("store shallow item: %w", err)
 	}
 	defer tx.Rollback()
-	id, err := upsertShallow(ctx, db.New(tx), providerName, it, lang)
+	id, err := upsertShallow(ctx, db.New(tx), providerName, it, lang, c.Now().Unix())
 	if err != nil {
 		return 0, err
 	}
 	return id, tx.Commit()
 }
 
-func upsertShallow(ctx context.Context, q *db.Queries, providerName string, it provider.Item, lang string) (int64, error) {
+// upsertShallow stores a shallow Item as viewed at now, so it is not purged as unviewed right away.
+func upsertShallow(ctx context.Context, q *db.Queries, providerName string, it provider.Item, lang string, now int64) (int64, error) {
 	id, err := q.UpsertShallowItem(ctx, db.UpsertShallowItemParams{
 		Provider: providerName, ProviderID: it.ProviderID, MediaType: it.MediaType,
 		OriginalName: it.OriginalName, OriginalLang: it.OriginalLang, Cover: it.Cover,
@@ -120,6 +121,9 @@ func upsertShallow(ctx context.Context, q *db.Queries, providerName string, it p
 	}
 	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
 		return 0, fmt.Errorf("store shallow item popularity: %w", err)
+	}
+	if err := q.SetItemViewed(ctx, db.SetItemViewedParams{Now: now, ID: id}); err != nil {
+		return 0, fmt.Errorf("store shallow item view: %w", err)
 	}
 	return id, nil
 }
@@ -290,7 +294,7 @@ func (c *Catalog) storeFull(ctx context.Context, providerName string, id int64, 
 	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
 		return fmt.Errorf("store item %d popularity: %w", id, err)
 	}
-	if err := storeRelated(ctx, q, providerName, id, langs, texts); err != nil {
+	if err := storeRelated(ctx, q, providerName, id, langs, texts, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d related: %w", id, err)
 	}
 	if err := storeReleases(ctx, q, id, it.Releases, skip, c.Now().Unix()); err != nil {
@@ -313,13 +317,13 @@ func (c *Catalog) storeFull(ctx context.Context, providerName string, id int64, 
 }
 
 // storeRelated replaces the Item's relations with the first Language's Related, storing each related Item shallow with its name in every Language.
-func storeRelated(ctx context.Context, q *db.Queries, providerName string, id int64, langs []string, texts map[string]provider.Item) error {
+func storeRelated(ctx context.Context, q *db.Queries, providerName string, id int64, langs []string, texts map[string]provider.Item, now int64) error {
 	if err := q.DeleteItemRelations(ctx, id); err != nil {
 		return err
 	}
 	for _, lang := range langs {
 		for pos, r := range texts[lang].Related {
-			relatedID, err := upsertShallow(ctx, q, providerName, r.Item, lang)
+			relatedID, err := upsertShallow(ctx, q, providerName, r.Item, lang, now)
 			if err != nil {
 				return err
 			}

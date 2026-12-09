@@ -182,7 +182,17 @@ func detailQuery(lang, appended string) url.Values {
 	return url.Values{"language": {lang}, "append_to_response": {appended}, "include_image_language": {"null"}}
 }
 
-// shortcut: Discover lists are not wired yet, add the TMDB list endpoints with the Discover ticket.
+// listPaths maps a Discover list and media type to its TMDB endpoint; upcoming series are those with an episode airing in the next 7 days.
+var listPaths = map[[2]string]string{
+	{"upcoming", provider.Movie}:  "/3/movie/upcoming",
+	{"popular", provider.Movie}:   "/3/movie/popular",
+	{"trending", provider.Movie}:  "/3/trending/movie/week",
+	{"upcoming", provider.Series}: "/3/tv/on_the_air",
+	{"popular", provider.Series}:  "/3/tv/popular",
+	{"trending", provider.Series}: "/3/trending/tv/week",
+}
+
+// List returns the first page (20 Items) of a Discover list.
 func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
 	path, ok := listPaths[[2]string{list, mediaType}]
 	if !ok {

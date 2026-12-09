@@ -1,0 +1,486 @@
+[
+  {
+    "id": 1942,
+    "age_ratings": [
+      {
+        "id": 32441,
+        "organization": {
+          "id": 1,
+          "name": "ESRB"
+        },
+        "rating_category": {
+          "id": 6,
+          "rating": "M"
+        }
+      },
+      {
+        "id": 67455,
+        "organization": {
+          "id": 2,
+          "name": "PEGI"
+        },
+        "rating_category": {
+          "id": 12,
+          "rating": "18"
+        }
+      }
+    ],
+    "aggregated_rating": 91.73076923076923,
+    "aggregated_rating_count": 26,
+    "alternative_names": [
+      173745,
+      2427,
+      2495,
+      71879,
+      51941,
+      74560,
+      74561,
+      121895,
+      179756,
+      256031,
+      276816,
+      282455,
+      276919
+    ],
+    "artworks": [
+      {
+        "id": 168458,
+        "image_id": "ar5l8"
+      }
+    ],
+    "bundles": [
+      22439,
+      119402,
+      141472
+    ],
+    "cover": {
+      "id": 480513,
+      "image_id": "co2e1n"
+    },
+    "created_at": 1361716512,
+    "dlcs": [
+      {
+        "id": 157580,
+        "name": "Hearts of Stone",
+        "cover": {
+          "id": 1,
+          "image_id": "co1hos"
+        },
+        "hypes": 3,
+        "total_rating_count": 100,
+        "release_dates": [
+          {
+            "id": 201510,
+            "y": 2015,
+            "m": 10,
+            "d": 13,
+            "human": "Oct 13, 2015",
+            "date_format": 0,
+            "status": 6,
+            "platform": 6,
+            "release_region": 8
+          }
+        ]
+      }
+    ],
+    "expansions": [
+      {
+        "id": 12503,
+        "name": "Blood and Wine",
+        "release_dates": [
+          {
+            "id": 201605,
+            "y": 2016,
+            "m": 5,
+            "d": 31,
+            "human": "May 31, 2016",
+            "date_format": 0,
+            "status": 6,
+            "platform": 6,
+            "release_region": 8
+          }
+        ]
+      }
+    ],
+    "executables": [
+      72514
+    ],
+    "external_games": [
+      78478,
+      2067884,
+      68441,
+      189745,
+      83864,
+      2657070,
+      2582912,
+      2589547,
+      246257,
+      2590142,
+      2594002,
+      2220720,
+      2087999,
+      2088090,
+      119254,
+      2176359,
+      211029,
+      11306,
+      3223128,
+      1928370,
+      1937739,
+      3222322,
+      1931970,
+      1934807,
+      1935171,
+      1238322,
+      401086
+    ],
+    "first_release_date": 1431993600,
+    "franchises": [
+      {
+        "id": 452,
+        "name": "The Witcher",
+        "games": [
+          {
+            "id": 1942,
+            "name": "The Witcher 3: Wild Hunt"
+          },
+          {
+            "id": 478,
+            "name": "The Witcher 2: Assassins of Kings"
+          }
+        ]
+      }
+    ],
+    "game_engines": [
+      {
+        "id": 24,
+        "name": "REDengine 3"
+      }
+    ],
+    "game_modes": [
+      {
+        "id": 1,
+        "name": "Single player"
+      }
+    ],
+    "genres": [
+      {
+        "id": 12,
+        "name": "Role-playing (RPG)"
+      },
+      {
+        "id": 31,
+        "name": "Adventure"
+      }
+    ],
+    "hypes": 179,
+    "involved_companies": [
+      {
+        "id": 17436,
+        "company": {
+          "id": 908,
+          "name": "CD Projekt RED"
+        },
+        "developer": true,
+        "publisher": false
+      },
+      {
+        "id": 17769,
+        "company": {
+          "id": 765,
+          "name": "CD Projekt"
+        },
+        "developer": false,
+        "publisher": true
+      },
+      {
+        "id": 17771,
+        "company": {
+          "id": 1234,
+          "name": "Bandai Namco Entertainment"
+        },
+        "developer": false,
+        "publisher": true
+      }
+    ],
+    "keywords": [
+      {
+        "id": 98,
+        "name": "monsters"
+      },
+      {
+        "id": 129,
+        "name": "magic"
+      }
+    ],
+    "name": "The Witcher 3: Wild Hunt",
+    "platforms": [
+      169,
+      48,
+      508,
+      6,
+      167,
+      49,
+      130
+    ],
+    "player_perspectives": [
+      {
+        "id": 2,
+        "name": "Third person"
+      }
+    ],
+    "rating": 93.7691817219178,
+    "rating_count": 5571,
+    "release_dates": [
+      974208,
+      974209,
+      974210,
+      974211,
+      974206,
+      974207
+    ],
+    "screenshots": [
+      {
+        "id": 21107,
+        "image_id": "em1y2ugcwy2myuhvb9db"
+      }
+    ],
+    "similar_games": [
+      {
+        "id": 119133,
+        "name": "Elden Ring",
+        "release_dates": [
+          {
+            "id": 202202,
+            "y": 2022,
+            "m": 2,
+            "d": 25,
+            "human": "Feb 25, 2022",
+            "date_format": 0,
+            "status": 6,
+            "platform": 6,
+            "release_region": 8
+          }
+        ]
+      }
+    ],
+    "slug": "the-witcher-3-wild-hunt",
+    "storyline": "The Witcher 3: Wild Hunt concludes the story of the witcher Geralt of Rivia, the series' protagonist, whose story to date has been covered in the previous installments. Geralt's new mission comes in dark times as the mysterious and otherworldly army known as the Wild Hunt invades the Northern Kingdoms, leaving only blood soaked earth and fiery ruin in its wake; and it seems the Witcher is the key to stopping their cataclysmic rampage.",
+    "summary": "The Witcher 3: Wild Hunt is an open-world action role-playing game developed by CD Projekt Red.\n\nSet in a dark fantasy world, the game follows Geralt of Rivia, a monster hunter searching for his adopted daughter, Ciri, while navigating political conflicts and supernatural threats. Gameplay features exploration, combat, character progression, and branching narratives shaped by player choices. Widely acclaimed for its writing, world-building, and depth, it is considered one of the most influential RPGs of its generation.",
+    "tags": [
+      1,
+      17,
+      38,
+      268435468,
+      268435487,
+      536871010,
+      536871041,
+      536871050,
+      536871063,
+      536871138,
+      536871139,
+      536871394,
+      536871449,
+      536871504,
+      536871535,
+      536871617,
+      536871682,
+      536871735,
+      536871945,
+      536872092,
+      536872093,
+      536872205,
+      536872293,
+      536872406,
+      536872450,
+      536872978,
+      536872983,
+      536873154,
+      536873236,
+      536873364,
+      536873580,
+      536874345,
+      536874916,
+      536875047,
+      536875062,
+      536875126,
+      536875187,
+      536875188,
+      536875199,
+      536875259,
+      536875264,
+      536875265,
+      536875269,
+      536875432,
+      536875527,
+      536875549,
+      536875586,
+      536875755,
+      536875764,
+      536875781,
+      536875790,
+      536875852,
+      536875941,
+      536876062,
+      536876230,
+      536876334,
+      536876372,
+      536877126,
+      536877565,
+      536877569,
+      536877593,
+      536878009,
+      536878291,
+      536878328,
+      536879061,
+      536879108,
+      536882371,
+      536882390,
+      536885988,
+      536887738,
+      536889624,
+      536894845,
+      536896600,
+      536903206,
+      536909921,
+      536909946,
+      536909950,
+      536909958,
+      536909962,
+      536910621,
+      536912506,
+      536913040,
+      536913575,
+      536915541,
+      536918711,
+      536919009,
+      536920220,
+      805306370,
+      1073741825,
+      1342177281,
+      1342177282,
+      1342177285
+    ],
+    "themes": [
+      {
+        "id": 1,
+        "name": "Action"
+      },
+      {
+        "id": 17,
+        "name": "Fantasy"
+      },
+      {
+        "id": 38,
+        "name": "Open world"
+      }
+    ],
+    "total_rating": 92.74997547634351,
+    "total_rating_count": 5597,
+    "updated_at": 1796665769,
+    "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt",
+    "videos": [
+      {
+        "id": 9648,
+        "name": "Trailer",
+        "video_id": "c0i88t0Kacs"
+      }
+    ],
+    "websites": [
+      {
+        "id": 19103,
+        "url": "https://thewitcher.com/en/witcher3",
+        "type": {
+          "id": 1,
+          "type": "Official Website"
+        }
+      },
+      {
+        "id": 19102,
+        "url": "https://store.steampowered.com/app/292030",
+        "type": {
+          "id": 13,
+          "type": "Steam"
+        }
+      }
+    ],
+    "checksum": "9a6375eb-1088-fd33-0d5b-cd2a7127a1b2",
+    "language_supports": [
+      {
+        "id": 30,
+        "language": {
+          "id": 7,
+          "name": "English"
+        },
+        "language_support_type": 1
+      },
+      {
+        "id": 52,
+        "language": {
+          "id": 7,
+          "name": "English"
+        },
+        "language_support_type": 2
+      },
+      {
+        "id": 25,
+        "language": {
+          "id": 10,
+          "name": "German"
+        },
+        "language_support_type": 1
+      }
+    ],
+    "game_localizations": [
+      181,
+      182,
+      48892
+    ],
+    "collections": [
+      62
+    ],
+    "game_type": 0,
+    "award_entries": [
+      44,
+      107,
+      174,
+      219,
+      229,
+      234,
+      269,
+      283,
+      1917,
+      1920,
+      1921,
+      1938,
+      1948
+    ],
+    "multiplayer_modes": [
+      {
+        "id": 1,
+        "campaigncoop": false,
+        "dropin": false,
+        "lancoop": false,
+        "offlinecoop": false,
+        "offlinecoopmax": 0,
+        "offlinemax": 1,
+        "onlinecoop": true,
+        "onlinecoopmax": 2,
+        "onlinemax": 2,
+        "platform": 6,
+        "splitscreen": false,
+        "splitscreenonline": false
+      }
+    ],
+    "standalone_expansions": [],
+    "remakes": [],
+    "remasters": [
+      {
+        "id": 403150,
+        "name": "The Witcher 3: Wild Hunt - Complete Edition"
+      }
+    ],
+    "ports": [],
+    "_comment": "Hand-made: recorded game with expanded fields shaped like the IGDB v4 docs."
+  }
+]

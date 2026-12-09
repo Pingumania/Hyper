@@ -26,9 +26,13 @@ type series struct {
 	Seasons      []struct {
 		Number int `json:"season_number"`
 	} `json:"seasons"`
-	CreatedBy      []named `json:"created_by"`
-	Networks       []named `json:"networks"`
-	EpisodeRunTime []int   `json:"episode_run_time"`
+	CreatedBy []named `json:"created_by"`
+	Networks  []struct {
+		ID   int    `json:"id"`
+		Name string `json:"name"`
+	} `json:"networks"`
+	OriginCountry  []string `json:"origin_country"`
+	EpisodeRunTime []int    `json:"episode_run_time"`
 	LastEpisode    *struct {
 		Runtime int `json:"runtime"`
 	} `json:"last_episode_to_air"`

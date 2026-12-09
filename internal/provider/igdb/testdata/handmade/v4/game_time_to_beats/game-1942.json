@@ -1,0 +1,11 @@
+[
+  {
+    "_comment": "Hand-made: shaped like the IGDB v4 docs for game_time_to_beats.",
+    "id": 1,
+    "game_id": 1942,
+    "hastily": 186840,
+    "normally": 371520,
+    "completely": 615600,
+    "count": 120
+  }
+]
