@@ -22,7 +22,8 @@ func (a API) listUsers(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := a.Q.ListUsers(r.Context(), db.ListUsersParams{Off: off, Lim: lim})
+	p := db.ListUsersParams{Off: off, Lim: lim}
+	rows, err := a.Q.ListUsers(r.Context(), p)
 	if err != nil {
 		internalError(w, err)
 		return
@@ -30,7 +31,13 @@ func (a API) listUsers(w http.ResponseWriter, r *http.Request) {
 	out := Page[User]{Items: make([]User, 0, len(rows))}
 	for _, row := range rows {
 		out.Items = append(out.Items, User{row.ID, row.Username, row.Role, row.Disabled != 0})
-		out.Total = row.Total
+	}
+	p.Off, p.Lim = 0, 1
+	out.Total, err = pageTotal(rows, off, func(r db.ListUsersRow) int64 { return r.Total },
+		func() ([]db.ListUsersRow, error) { return a.Q.ListUsers(r.Context(), p) })
+	if err != nil {
+		internalError(w, err)
+		return
 	}
 	writeJSON(w, out)
 }

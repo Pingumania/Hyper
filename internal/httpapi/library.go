@@ -43,6 +43,20 @@ func page(w http.ResponseWriter, r *http.Request) (offset, limit int64, ok bool)
 	return offset, limit, true
 }
 
+// pageTotal reads COUNT(*) OVER () from the first row; past the end there is none, so it reruns the query from the start for one row.
+func pageTotal[R any](rows []R, off int64, total func(R) int64, first func() ([]R, error)) (int64, error) {
+	if len(rows) == 0 && off > 0 {
+		var err error
+		if rows, err = first(); err != nil {
+			return 0, err
+		}
+	}
+	if len(rows) == 0 {
+		return 0, nil
+	}
+	return total(rows[0]), nil
+}
+
 // Collection is one of the user's Collections.
 type Collection struct {
 	ID   int64  `json:"id"`
@@ -101,7 +115,8 @@ func (a API) listCollections(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := a.Q.ListCollections(r.Context(), db.ListCollectionsParams{UserID: auth.User(r.Context()).ID, Off: off, Lim: lim})
+	p := db.ListCollectionsParams{UserID: auth.User(r.Context()).ID, Off: off, Lim: lim}
+	rows, err := a.Q.ListCollections(r.Context(), p)
 	if err != nil {
 		internalError(w, err)
 		return
@@ -109,7 +124,13 @@ func (a API) listCollections(w http.ResponseWriter, r *http.Request) {
 	out := Page[Collection]{Items: make([]Collection, 0, len(rows))}
 	for _, row := range rows {
 		out.Items = append(out.Items, Collection{row.ID, row.Name})
-		out.Total = row.Total
+	}
+	p.Off, p.Lim = 0, 1
+	out.Total, err = pageTotal(rows, off, func(r db.ListCollectionsRow) int64 { return r.Total },
+		func() ([]db.ListCollectionsRow, error) { return a.Q.ListCollections(r.Context(), p) })
+	if err != nil {
+		internalError(w, err)
+		return
 	}
 	writeJSON(w, out)
 }
@@ -229,10 +250,11 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 		internalError(w, err)
 		return
 	}
-	rows, err := a.Q.ListLibraryPage(r.Context(), db.ListLibraryPageParams{
+	p := db.ListLibraryPageParams{
 		Region: v.region, CollectionID: collectionID, Lang: v.lang, InstanceLang: v.instanceLang, UserID: v.userID,
 		Today: a.Calendar.Today(auth.User(r.Context())), List: list, Off: off, Lim: lim,
-	})
+	}
+	rows, err := a.Q.ListLibraryPage(r.Context(), p)
 	if err != nil {
 		internalError(w, err)
 		return
@@ -240,7 +262,13 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 	out := Page[ItemSummary]{Items: make([]ItemSummary, 0, len(rows))}
 	for _, row := range rows {
 		out.Items = append(out.Items, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, true, ""}))
-		out.Total = row.Total
+	}
+	p.Off, p.Lim = 0, 1
+	out.Total, err = pageTotal(rows, off, func(r db.ListLibraryPageRow) int64 { return r.Total },
+		func() ([]db.ListLibraryPageRow, error) { return a.Q.ListLibraryPage(r.Context(), p) })
+	if err != nil {
+		internalError(w, err)
+		return
 	}
 	writeJSON(w, out)
 }
