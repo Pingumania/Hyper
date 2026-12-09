@@ -28,6 +28,10 @@ type series struct {
 	Seasons []struct {
 		Number int `json:"season_number"`
 	} `json:"seasons"`
+	Networks []struct {
+		ID int `json:"id"`
+	} `json:"networks"`
+	OriginCountry []string `json:"origin_country"`
 }
 
 // seriesStatuses maps the TMDB series status values seen in recorded responses.
@@ -51,6 +55,12 @@ func (s series) item() provider.Item {
 	if s.PosterPath != "" {
 		it.Cover = imageURL + s.PosterPath
 	}
+	var networks []int
+	for _, n := range s.Networks {
+		networks = append(networks, n.ID)
+	}
+	a := lookupAirTime(networks, s.OriginCountry)
+	it.AirZone, it.AirClock = a.zone, a.clock
 	if it.Date == "" {
 		it.Precision = provider.TBA
 	}

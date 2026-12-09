@@ -198,7 +198,7 @@ func (c *Catalog) Sync(ctx context.Context, id int64, fullEvery time.Duration) e
 	var skip []int64
 	now := c.Now()
 	if s.SeasonsSyncedAt.Valid && now.Sub(time.Unix(s.SeasonsSyncedAt.Int64, 0)) < fullEvery {
-		if skip, err = q.ListFinishedSeasons(ctx, db.ListFinishedSeasonsParams{ItemID: id, Today: now.UTC().Format(time.DateOnly)}); err != nil {
+		if skip, err = q.ListFinishedSeasons(ctx, db.ListFinishedSeasonsParams{ItemID: id, Today: now.Local().Format(time.DateOnly)}); err != nil {
 			return fmt.Errorf("item %d finished seasons: %w", id, err)
 		}
 	}
@@ -291,6 +291,9 @@ func (c *Catalog) storeFull(ctx context.Context, id int64, it provider.Item, tex
 	if it.MediaType == provider.Series {
 		if err := q.SetSeriesStatus(ctx, db.SetSeriesStatusParams{SeriesStatus: nullString(it.SeriesStatus), ID: id}); err != nil {
 			return fmt.Errorf("store item %d status: %w", id, err)
+		}
+		if err := q.SetAirTime(ctx, db.SetAirTimeParams{AirZone: it.AirZone, AirClock: it.AirClock, ID: id}); err != nil {
+			return fmt.Errorf("store item %d air time: %w", id, err)
 		}
 		if skip == nil {
 			if err := q.SetSeasonsSyncedAt(ctx, db.SetSeasonsSyncedAtParams{SeasonsSyncedAt: sql.NullInt64{Int64: c.Now().Unix(), Valid: true}, ID: id}); err != nil {
