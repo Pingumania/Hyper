@@ -189,7 +189,7 @@ func ftsQuery(q string) string {
 	return strings.Join(terms, " ")
 }
 
-// search takes q, scope (everywhere, library or collection with collection={id}) and type; local results come first and only everywhere asks providers.
+// search takes q, scope (everywhere, library or collection with collection={id}), type and local=1; local results come first and only everywhere without local=1 asks providers.
 func (a API) search(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	q := strings.TrimSpace(query.Get("q"))
@@ -235,7 +235,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		out = append(out, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked, ""}))
 		seen[row.ID] = true
 	}
-	if p.Library == 1 {
+	if p.Library == 1 || query.Get("local") == "1" {
 		writeJSON(w, out)
 		return
 	}

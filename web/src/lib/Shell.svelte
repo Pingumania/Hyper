@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { ApiError, api, meQuery } from '#lib/api/index.ts';
+	import Search from '#lib/Search.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -44,6 +45,7 @@
 						{item.label}
 					</a>
 				{/each}
+				<Search />
 				<span class="ml-auto text-sm text-zinc-400">{me.data.username}</span>
 				<button onclick={logout} class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white">Log out</button>
 			</nav>
