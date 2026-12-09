@@ -44,7 +44,7 @@ _Avoid_: ICS, calendar link, subscription
 ## Releases
 
 **Release**:
-One dated event of an Item: a movie in one country with one release type, a game on one platform, or one series episode airing.
+One dated event of an Item: a movie in one country with one release type, a game on one platform in one IGDB region, or one series episode airing. A game Release is a full release (IGDB status Full Release, or none given), so a game only in early access shows TBA.
 _Avoid_: Release date (for the event itself), launch, premiere
 
 **Release type**:
