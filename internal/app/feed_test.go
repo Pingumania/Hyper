@@ -124,6 +124,18 @@ func TestFeedOfDisabledUserIsGone(t *testing.T) {
 	}
 }
 
+func TestMeSaysWhetherAFeedExists(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	if me := decode[httpapi.Me](t, a.Do(t, "GET", "/api/me", nil, c)); me.HasFeed {
+		t.Fatal("hasFeed before any Feed URL was created")
+	}
+	newFeed(t, a, c)
+	if me := decode[httpapi.Me](t, a.Do(t, "GET", "/api/me", nil, c)); !me.HasFeed {
+		t.Fatal("hasFeed false after creating a Feed URL")
+	}
+}
+
 func TestItemCalendarDownload(t *testing.T) {
 	a := apptest.New(t)
 	a.Provider.Add(dune)

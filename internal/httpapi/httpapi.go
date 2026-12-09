@@ -120,6 +120,8 @@ type Me struct {
 	Language string `json:"language"`
 	// TimeZone is an IANA name like Europe/Berlin, empty until set; empty means the instance time zone.
 	TimeZone string `json:"timeZone"`
+	// HasFeed is true once the user created a Feed URL.
+	HasFeed bool `json:"hasFeed"`
 }
 
 func (a API) me(w http.ResponseWriter, r *http.Request) {
@@ -137,7 +139,7 @@ func (a API) writeMe(w http.ResponseWriter, ctx context.Context, u db.User) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang, TimeZone: u.TimeZone.String})
+	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang, TimeZone: u.TimeZone.String, HasFeed: u.FeedTokenHash != nil})
 }
 
 func requireAdmin(next http.Handler) http.Handler {
