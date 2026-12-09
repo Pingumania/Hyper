@@ -14,6 +14,7 @@
 	const nav = [
 		{ href: '/', label: 'Home' },
 		{ href: '/changes', label: 'Changes' },
+		{ href: '/calendar', label: 'Calendar' },
 		{ href: '/preferences', label: 'Preferences' },
 		{ href: '/about', label: 'About' }
 	];
