@@ -70,7 +70,7 @@ func New(cfg Config) http.Handler {
 	sessions := auth.Sessions{Q: q, Now: cfg.Now}
 	cat, store := cfg.catalog()
 	oidc := &auth.OIDC{Sessions: sessions, Settings: store, PublicURL: cfg.PublicURL}
-	cal := calendar.Calendar{Q: q, Settings: store, Now: cfg.Now}
+	cal := calendar.Calendar{Q: q, Settings: store, Now: cfg.Now, GameRegion: cat.GameRegion}
 	imgs := cfg.images()
 	mux := http.NewServeMux()
 	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, Images: imgs, PublicURL: cfg.PublicURL}.Handler())

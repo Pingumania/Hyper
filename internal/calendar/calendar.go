@@ -24,6 +24,8 @@ type Entry struct {
 	Name        string `json:"name"`
 	Country     string `json:"country"`
 	ReleaseType string `json:"releaseType"`
+	Platform    string `json:"platform,omitempty"`
+	Region      string `json:"region,omitempty"`
 	Season      *int   `json:"season,omitempty"`
 	Episode     *int   `json:"episode,omitempty"`
 	// Date is the Local day as YYYY-MM-DD, empty for TBA.
@@ -51,6 +53,8 @@ type Calendar struct {
 	Q        *db.Queries
 	Settings settings.Store
 	Now      func() time.Time
+	// GameRegion maps a Region to the region name of game Releases.
+	GameRegion func(country string) string
 }
 
 // Entries returns the user's entries sorted by day, TBA last.
@@ -66,19 +70,19 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	if err != nil {
 		return nil, err
 	}
-	rows, err := c.Q.ListCalendarReleases(ctx, db.ListCalendarReleasesParams{Region: region, Lang: lang, InstanceLang: instance, ItemID: f.ItemID, UserID: u.ID, MediaType: f.MediaType})
+	rows, err := c.Q.ListCalendarReleases(ctx, db.ListCalendarReleasesParams{Region: region, GameRegion: c.GameRegion(region), Lang: lang, InstanceLang: instance, ItemID: f.ItemID, UserID: u.ID, MediaType: f.MediaType})
 	if err != nil {
 		return nil, fmt.Errorf("list calendar releases: %w", err)
 	}
 	loc := c.Location(u)
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, IntPtr(r.Season), IntPtr(r.Episode),
+		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, r.Platform, r.Region, IntPtr(r.Season), IntPtr(r.Episode),
 			LocalDay(r.Date, r.Precision, r.AirZone, r.AirClock, loc), r.Precision})
 	}
 	slices.SortFunc(out, func(a, b Entry) int {
 		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
-			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType),
+			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType), cmp.Compare(a.Platform, b.Platform), cmp.Compare(a.Region, b.Region),
 			cmp.Compare(deref(a.Season), deref(b.Season)), cmp.Compare(deref(a.Episode), deref(b.Episode)))
 	})
 	return out, nil
