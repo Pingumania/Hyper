@@ -6,6 +6,7 @@ Display-only data is split by whether it depends on Language:
 
 - Language-neutral details (runtime, people, companies, ratings, media, links) live once per Item in `items.details`.
 - Translated text (name, summary, tagline, genres, keywords) lives per Item and Language in `item_texts`; genres and keywords are JSON arrays there.
+- Episode names live once per episode in `releases.name`, in the instance Language and untranslated, so a long series adds no rows per Language.
 
 ## Consequences
 

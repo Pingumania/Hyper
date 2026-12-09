@@ -146,6 +146,7 @@ func (c *Client) FetchSeries(ctx context.Context, providerID, lang string, skip 
 			Episodes []struct {
 				Season  int    `json:"season_number"`
 				Episode int    `json:"episode_number"`
+				Name    string `json:"name"`
 				AirDate string `json:"air_date"`
 			} `json:"episodes"`
 		}
@@ -153,7 +154,7 @@ func (c *Client) FetchSeries(ctx context.Context, providerID, lang string, skip 
 			return provider.Item{}, err
 		}
 		for _, e := range season.Episodes {
-			r := provider.Release{Season: e.Season, Episode: e.Episode, Date: day(e.AirDate), Precision: provider.Day}
+			r := provider.Release{Season: e.Season, Episode: e.Episode, Name: e.Name, Date: day(e.AirDate), Precision: provider.Day}
 			if r.Date == "" {
 				r.Precision = provider.TBA
 			}

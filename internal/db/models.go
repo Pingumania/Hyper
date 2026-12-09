@@ -130,6 +130,7 @@ type Release struct {
 	Region      sql.NullString
 	Season      sql.NullInt64
 	Episode     sql.NullInt64
+	Name        string
 }
 
 type Session struct {

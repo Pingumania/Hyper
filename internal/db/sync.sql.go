@@ -223,7 +223,7 @@ func (q *Queries) ListItemDateChanges(ctx context.Context, itemID int64) ([]List
 }
 
 const listReleaseRows = `-- name: ListReleaseRows :many
-SELECT id, country, release_type, platform, region, season, episode, date, precision FROM releases WHERE item_id = ?
+SELECT id, country, release_type, platform, region, season, episode, name, date, precision FROM releases WHERE item_id = ?
 `
 
 type ListReleaseRowsRow struct {
@@ -234,6 +234,7 @@ type ListReleaseRowsRow struct {
 	Region      sql.NullString
 	Season      sql.NullInt64
 	Episode     sql.NullInt64
+	Name        string
 	Date        sql.NullString
 	Precision   string
 }
@@ -255,6 +256,7 @@ func (q *Queries) ListReleaseRows(ctx context.Context, itemID int64) ([]ListRele
 			&i.Region,
 			&i.Season,
 			&i.Episode,
+			&i.Name,
 			&i.Date,
 			&i.Precision,
 		); err != nil {
