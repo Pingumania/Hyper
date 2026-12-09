@@ -3,6 +3,7 @@ module hyper
 go 1.27
 
 require (
+	github.com/arran4/golang-ical v0.3.8
 	github.com/buckket/go-blurhash v1.1.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-jose/go-jose/v4 v4.1.9
