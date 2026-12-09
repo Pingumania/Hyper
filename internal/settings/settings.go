@@ -165,6 +165,9 @@ func (s Store) Check(changes map[string]*string) error {
 		}
 		if v != nil && d.Validate != nil {
 			if err := d.Validate(*v); err != nil {
+				if d.Secret {
+					return fmt.Errorf("%s: %w", key, ErrInvalid)
+				}
 				return fmt.Errorf("%s: %w: %v", key, ErrInvalid, err)
 			}
 		}
