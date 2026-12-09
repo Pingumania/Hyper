@@ -68,7 +68,7 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	loc := calendar.Location(auth.User(r.Context()))
+	loc := a.Calendar.Location(auth.User(r.Context()))
 	out := []ChangeGroup{}
 	index := map[[2]any]int{}
 	group := func(itemID int64, mediaType, name, cover string, at int64) *ChangeGroup {

@@ -100,6 +100,18 @@ func TestChangesAreGroupedByTheUsersDay(t *testing.T) {
 		}
 		return gs[0].Day
 	}
+	if got := day(); got != "2026-06-01" {
+		t.Fatalf("instance UTC day %s", got)
+	}
+	// Without a user Time zone the instance time zone applies: the zone of the app's clock.
+	tokyo, err := time.LoadLocation("Asia/Tokyo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Clock.Set(a.Clock.Now().In(tokyo))
+	if got := day(); got != "2026-06-02" {
+		t.Fatalf("instance Tokyo day %s", got)
+	}
 	setTimeZone(t, a, c, "America/New_York")
 	if got := day(); got != "2026-06-01" {
 		t.Fatalf("New York day %s", got)

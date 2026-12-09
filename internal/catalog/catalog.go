@@ -161,7 +161,7 @@ func (c *Catalog) Sync(ctx context.Context, id int64, fullEvery time.Duration) e
 	var skip []int64
 	now := c.Now()
 	if s.SeasonsSyncedAt.Valid && now.Sub(time.Unix(s.SeasonsSyncedAt.Int64, 0)) < fullEvery {
-		if skip, err = q.ListFinishedSeasons(ctx, db.ListFinishedSeasonsParams{ItemID: id, Today: now.Local().Format(time.DateOnly)}); err != nil {
+		if skip, err = q.ListFinishedSeasons(ctx, db.ListFinishedSeasonsParams{ItemID: id, Today: now.Format(time.DateOnly)}); err != nil {
 			return fmt.Errorf("item %d finished seasons: %w", id, err)
 		}
 	}
