@@ -16,11 +16,15 @@ import (
 	"hyper/internal/images"
 	"hyper/internal/provider"
 	"hyper/internal/settings"
+
+	"golang.org/x/sync/errgroup"
 )
 
 const (
 	// Tick is how often Run looks for due work.
 	Tick = time.Minute
+	// Workers is how many Items sync at once.
+	Workers = 4
 	// DiscoverEvery is how long a stored Discover list stays fresh.
 	DiscoverEvery = 6 * time.Hour
 	// UnviewedFor is how long an untracked Item stays without a view before it is purged.
@@ -89,38 +93,50 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list due items: %w", err)
 	}
-	// shortcut: one Item at a time with no rate limiter, add a pool and per-provider limiter when Libraries outgrow a tick.
+	// Provider adapters pace their own requests, so the pool only bounds concurrency.
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(Workers)
 	for _, it := range items {
-		next := now
-		if !it.NextSyncAt.Valid {
-			// A user's first-time fetch: schedule from that fetch instead of fetching again.
-			if next, err = s.next(ctx, q, it.ID, time.Unix(it.SyncedAt.Int64, 0)); err != nil {
-				return err
+		g.Go(func() error {
+			next := now
+			var err error
+			if !it.NextSyncAt.Valid {
+				// A user's first-time fetch: schedule from that fetch instead of fetching again.
+				if next, err = s.next(gctx, q, it.ID, time.Unix(it.SyncedAt.Int64, 0)); err != nil {
+					return err
+				}
 			}
-		}
-		if !next.After(now) {
-			if err := s.refresh(ctx, q, it.ID, monthly); err != nil {
-				return err
+			if !next.After(now) {
+				if err := s.refresh(gctx, q, it.ID, monthly); err != nil {
+					return err
+				}
+				if next, err = s.next(gctx, q, it.ID, s.Now()); err != nil {
+					return err
+				}
 			}
-			if next, err = s.next(ctx, q, it.ID, s.Now()); err != nil {
-				return err
+			if err := q.SetNextSync(gctx, db.SetNextSyncParams{NextSyncAt: sql.NullInt64{Int64: next.Unix(), Valid: true}, ID: it.ID}); err != nil {
+				return fmt.Errorf("schedule item %d: %w", it.ID, err)
 			}
-		}
-		if err := q.SetNextSync(ctx, db.SetNextSyncParams{NextSyncAt: sql.NullInt64{Int64: next.Unix(), Valid: true}, ID: it.ID}); err != nil {
-			return fmt.Errorf("schedule item %d: %w", it.ID, err)
-		}
+			return nil
+		})
 	}
 	requested, err := q.ListRefreshRequestedItems(ctx)
 	if err != nil {
 		return fmt.Errorf("list refresh requests: %w", err)
 	}
 	for _, id := range requested {
-		if err := s.refresh(ctx, q, id, monthly); err != nil {
-			return err
-		}
-		if err := q.ClearRefreshRequested(ctx, id); err != nil {
-			return fmt.Errorf("item %d refresh request: %w", id, err)
-		}
+		g.Go(func() error {
+			if err := s.refresh(gctx, q, id, monthly); err != nil {
+				return err
+			}
+			if err := q.ClearRefreshRequested(gctx, id); err != nil {
+				return fmt.Errorf("item %d refresh request: %w", id, err)
+			}
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return err
 	}
 	if err := s.discover(ctx, q, now); err != nil {
 		return err

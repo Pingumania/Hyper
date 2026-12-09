@@ -10,12 +10,29 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"hyper/internal/provider"
 	"hyper/internal/provider/tmdb"
+
+	"golang.org/x/time/rate"
 )
 
 const token = "test-read-token"
+
+func TestRequestsArePaced(t *testing.T) {
+	c := replay(t, "testdata/handmade")
+	c.Limit = rate.NewLimiter(rate.Every(100*time.Millisecond), 1)
+	start := time.Now()
+	for range 3 {
+		if _, err := c.Search(context.Background(), "matrix", "en"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if d := time.Since(start); d < 200*time.Millisecond {
+		t.Fatalf("3 requests took %v, want them spaced 100ms apart", d)
+	}
+}
 
 // replay serves files by request path, the layout the fixture recorder writes, from the first root that has the file.
 func replay(t *testing.T, roots ...string) *tmdb.Client {
