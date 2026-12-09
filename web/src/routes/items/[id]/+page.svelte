@@ -6,7 +6,7 @@
 	import { collectionsKey, collectionsQuery, libraryActions } from '#lib/library.ts';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { formatDate, todayIn } from '#lib/dates.ts';
-	import { episodeCode, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
+	import { episodeName, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
 
 	const client = useQueryClient();
 	const id = $derived(Number(page.params.id));
@@ -202,7 +202,7 @@
 						{#each seasons(item.releases) as s (s.name)}
 							<details open={s.episodes[0].season === item.nextEpisode?.season} class="mb-2">
 								<summary class="cursor-pointer font-medium">{s.name} <span class="text-sm text-zinc-400">({s.episodes.length} episodes)</span></summary>
-								{@render releaseTable(s.episodes, episodeCode)}
+								{@render releaseTable(s.episodes, episodeName)}
 							</details>
 						{/each}
 					{:else}
