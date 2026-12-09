@@ -79,7 +79,7 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, r.PlatformName, r.Platform, r.Region, IntPtr(r.Season), IntPtr(r.Episode),
-			LocalDay(r.Date, r.Precision, r.AirZone, r.AirClock, loc), r.Precision})
+			LocalDay(r.Date, r.Precision, AirTime{r.AirZone, r.AirClock}, loc), r.Precision})
 	}
 	slices.SortFunc(out, func(a, b Entry) int {
 		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
@@ -115,16 +115,19 @@ func compareBool(a, b bool) int {
 	return -1
 }
 
-// LocalDay is the one place a day-precision date with an Air time (airZone, airClock HH:MM) shifts to its day in loc; other dates stay as they are.
-func LocalDay(date, precision, airZone, airClock string, loc *time.Location) string {
-	if precision != provider.Day || airZone == "" {
+// AirTime is when a series' episodes become available on their provider day: an IANA Zone and an HH:MM Clock; empty Zone means unknown.
+type AirTime struct{ Zone, Clock string }
+
+// LocalDay is the one place a day-precision date with an Air time shifts to its day in loc; other dates stay as they are.
+func LocalDay(date, precision string, air AirTime, loc *time.Location) string {
+	if precision != provider.Day || air.Zone == "" {
 		return date
 	}
-	zone, err := time.LoadLocation(airZone)
+	zone, err := time.LoadLocation(air.Zone)
 	if err != nil {
 		return date
 	}
-	t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+airClock, zone)
+	t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+air.Clock, zone)
 	if err != nil {
 		return date
 	}

@@ -3,7 +3,6 @@ package httpapi
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -110,36 +109,6 @@ func (a API) logout(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, c)
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// Me is the logged-in user, as returned by GET /api/me.
-type Me struct {
-	Username string `json:"username"`
-	Role     string `json:"role"`
-	Region   string `json:"region"`
-	Language string `json:"language"`
-	// TimeZone is an IANA name like Europe/Berlin, empty until set; empty means the instance time zone.
-	TimeZone string `json:"timeZone"`
-	// HasFeed is true once the user created a Feed URL.
-	HasFeed bool `json:"hasFeed"`
-}
-
-func (a API) me(w http.ResponseWriter, r *http.Request) {
-	a.writeMe(w, r.Context(), auth.User(r.Context()))
-}
-
-func (a API) writeMe(w http.ResponseWriter, ctx context.Context, u db.User) {
-	region, err := a.region(ctx, u)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	lang, _, err := a.Settings.Language(ctx, u)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang, TimeZone: u.TimeZone.String, HasFeed: u.FeedTokenHash != nil})
 }
 
 func requireAdmin(next http.Handler) http.Handler {
