@@ -93,7 +93,7 @@
 			<ul class="mt-1 space-y-0.5">
 				{#each r.history as c (c.changedAt)}
 					<li>
-						{formatDate(c.oldDate, c.oldPrecision)} → {c.newPrecision ? formatDate(c.newDate, c.newPrecision) : 'no date'}
+						{formatDate(c.oldDate, c.oldPrecision)} → {formatDate(c.newDate, c.newPrecision)}
 						<span class="text-zinc-500">({unixDate(c.changedAt)})</span>
 					</li>
 				{/each}

@@ -3,7 +3,8 @@
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
 	import { api } from '#lib/api/index.ts';
 	import type { ItemSummary, Page } from '#lib/api/types.ts';
-	import { collectionsQuery, dateLabel, libraryActions } from '#lib/library.ts';
+	import { collectionsQuery, libraryActions } from '#lib/library.ts';
+	import { formatDate } from '#lib/dates.ts';
 
 	let {
 		queryKey,
@@ -99,7 +100,7 @@
 					{/if}
 					<div class="min-w-0 flex-1">
 						<a href="/items/{item.id}" class="block truncate font-medium text-white hover:underline">{item.name}</a>
-						<span class="text-sm text-zinc-400">{dateLabel(item.primaryReleaseDate, item.primaryReleasePrecision)} · {item.mediaType}</span>
+						<span class="text-sm text-zinc-400">{formatDate(item.primaryReleaseDate, item.primaryReleasePrecision)} · {item.mediaType}</span>
 						{#if item.removed}<span class="ml-1 rounded bg-red-900/60 px-1.5 text-xs text-red-200">Removed</span>{/if}
 					</div>
 					{#if collections.data?.items.length}

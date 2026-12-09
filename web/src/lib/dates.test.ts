@@ -8,6 +8,7 @@ describe('formatDate', () => {
 		expect(formatDate('2026-07-01', 'quarter')).toBe('Q3 2026');
 		expect(formatDate('2027-01-01', 'year')).toBe('2027');
 		expect(formatDate('', 'tba')).toBe('TBA');
+		expect(formatDate('', '')).toBe('no date');
 	});
 });
 

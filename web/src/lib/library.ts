@@ -1,6 +1,6 @@
 import { queryOptions, type InfiniteData, type QueryClient, type QueryKey } from '@tanstack/svelte-query';
 import type { Client } from './api/client.ts';
-import type { Collection, DatePrecision, ItemSummary, Page } from './api/types.ts';
+import type { Collection, ItemSummary, Page } from './api/types.ts';
 
 /** '' is the whole list, newest tracked first. */
 export type List = '' | 'upcoming' | 'released';
@@ -11,16 +11,6 @@ export const collectionsKey = ['collections'] as const;
 
 // shortcut: loads the first 200 Collections only, add paging when users keep more.
 export const collectionsQuery = (api: Client) => queryOptions({ queryKey: collectionsKey, queryFn: () => api.get<Page<Collection>>('/api/collections?limit=200') });
-
-/** A Primary release date as precisely as it is known; works on the YYYY-MM-DD string, so no time-zone shift. */
-export function dateLabel(date: string, precision: DatePrecision): string {
-	if (!date || precision === 'tba') return 'TBA';
-	const [y, m] = date.split('-');
-	if (precision === 'year') return y;
-	if (precision === 'quarter') return `Q${Math.ceil(Number(m) / 3)} ${y}`;
-	if (precision === 'month') return `${y}-${m}`;
-	return date;
-}
 
 /** Returns the edited Item, or null to drop it from lists. */
 type Edit = (item: ItemSummary) => ItemSummary | null;

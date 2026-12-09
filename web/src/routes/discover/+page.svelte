@@ -2,7 +2,9 @@
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api } from '#lib/api/index.ts';
 	import type { MediaType } from '#lib/api/types.ts';
-	import { type DiscoverList, discoverLists, discoverQuery, releaseLabel, trackOptions } from '#lib/discover.ts';
+	import { type DiscoverList, discoverLists, discoverQuery } from '#lib/discover.ts';
+	import { formatDate } from '#lib/dates.ts';
+	import { libraryActions } from '#lib/library.ts';
 
 	const client = useQueryClient();
 	const types: { type: MediaType; label: string }[] = [
@@ -14,7 +16,8 @@
 
 	let type = $state<MediaType>('movie');
 	const lists = discoverLists.map((list) => ({ list, q: createQuery(() => discoverQuery(api, list, type)) }));
-	const track = createMutation(() => trackOptions(api, client));
+	const actions = libraryActions(client, api);
+	const track = createMutation(() => ({ mutationFn: (id: number) => actions.track(id) }));
 </script>
 
 <h1 class="mb-4 text-2xl font-semibold">Discover</h1>
@@ -55,7 +58,7 @@
 							</div>
 							<span class="truncate text-sm group-hover:underline" title={item.name}>{item.name}</span>
 						</a>
-						<span class="text-xs text-zinc-400">{releaseLabel(item.primaryReleaseDate, item.primaryReleasePrecision)}</span>
+						<span class="text-xs text-zinc-400">{formatDate(item.primaryReleaseDate, item.primaryReleasePrecision)}</span>
 						{#if item.tracked}
 							<span class="text-xs text-emerald-400">Tracked</span>
 						{:else}

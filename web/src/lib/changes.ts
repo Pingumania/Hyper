@@ -1,15 +1,4 @@
-import type { Change, ChangeGroup, DatePrecision } from './api/types.ts';
-
-/** Renders a YYYY-MM-DD string at its Date precision by slicing it, never through `Date`; an empty precision is a dropped Release. */
-export function dateLabel(date: string, precision: DatePrecision | ''): string {
-	if (precision === '') return 'no date';
-	if (precision === 'tba' || !date) return 'TBA';
-	const [y, m] = date.split('-');
-	if (precision === 'year') return y;
-	if (precision === 'quarter') return `Q${Math.ceil(Number(m) / 3)} ${y}`;
-	if (precision === 'month') return `${y}-${m}`;
-	return date;
-}
+import type { Change, ChangeGroup } from './api/types.ts';
 
 export function releaseLabel(c: Change): string {
 	const pad = (n: number) => String(n).padStart(2, '0');
