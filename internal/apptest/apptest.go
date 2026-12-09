@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"hyper/internal/app"
@@ -62,6 +63,13 @@ type App struct {
 	Worker *syncer.Syncer
 }
 
+// SPA is the built front end every test app serves: an index page, one hashed asset and the service worker.
+var SPA = fstest.MapFS{
+	"index.html":                       {Data: []byte("<!doctype html><title>Hyper SPA</title>")},
+	"_app/immutable/entry/app.Ab12.js": {Data: []byte("console.log('app')")},
+	"service-worker.js":                {Data: []byte("self.addEventListener('fetch', () => {})")},
+}
+
 // PublicURL is the public base URL every test app runs at.
 const PublicURL = "https://hyper.test"
 
@@ -80,7 +88,7 @@ func New(t testing.TB) *App {
 	}
 	env := map[string]string{}
 	fake := &providertest.Fake{}
-	cfg := app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}, DataDir: dir}
+	cfg := app.Config{DB: sqlDB, Now: clock.Now, PublicURL: PublicURL, Getenv: func(k string) string { return env[k] }, Providers: []provider.Provider{fake}, DataDir: dir, SPA: SPA}
 	return &App{
 		Handler:  app.New(cfg),
 		Worker:   app.NewWorker(cfg),
