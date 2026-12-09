@@ -56,6 +56,17 @@ type SeriesFetcher interface {
 	FetchSeries(ctx context.Context, providerID, lang string, skip []int) (Item, error)
 }
 
+// Translator is a Provider that says whether its text differs by Language; one that is not a Translator is assumed to translate.
+type Translator interface {
+	Translates() bool
+}
+
+// GameRegioner is a Provider whose game Releases carry its own region names.
+type GameRegioner interface {
+	// GameRegion is the provider's region for a Region (country code), "" when only worldwide Releases apply.
+	GameRegion(country string) string
+}
+
 type Item struct {
 	// ProviderID is unique within one provider across all its media types.
 	ProviderID   string
@@ -108,16 +119,17 @@ type Related struct {
 type Release struct {
 	Country     string
 	ReleaseType string
-	Platform    string
-	Region      string
-	Season      int
-	Episode     int
-	Date        string
-	Precision   string
+	// Platform is the provider's stable platform ID; PlatformName is its display name, Platform when empty.
+	Platform     string
+	PlatformName string
+	Region       string
+	Season       int
+	Episode      int
+	Date         string
+	Precision    string
 }
 
 // Details is Hyper's display-only document for an Item (ADR 0003), stored once as JSON; text that differs by Language belongs on Item.
-// Every field is omitted from JSON when empty.
 type Details struct {
 	// Runtime is minutes: a movie's length or a series' episode length.
 	Runtime      int           `json:"runtime,omitempty"`

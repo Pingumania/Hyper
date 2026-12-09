@@ -35,7 +35,7 @@ func (a API) discover(w http.ResponseWriter, r *http.Request) {
 	}
 	byID := map[int64]ItemSummary{}
 	for _, row := range rows {
-		byID[row.ID] = ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}
+		byID[row.ID] = ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false}
 	}
 	out := make([]ItemSummary, 0, len(ids))
 	for _, id := range ids {

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
 	"hyper/internal/app"
 	"hyper/internal/auth"
@@ -44,11 +45,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if c.DataDir == "" {
 		c.DataDir = "/data"
 	}
-	if c.PublicURL != "" {
-		u, err := url.Parse(c.PublicURL)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return c, fmt.Errorf("HYPER_PUBLIC_URL must be an absolute http(s) URL, got %q", c.PublicURL)
-		}
+	// Feed URLs, the OIDC redirect URI and one-time login links are built from it.
+	if u, err := url.Parse(c.PublicURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return c, fmt.Errorf("HYPER_PUBLIC_URL must be an absolute http(s) URL, got %q", c.PublicURL)
 	}
 	if (c.AdminUsername == "") != (c.AdminPassword == "") {
 		return c, errors.New("set both HYPER_ADMIN_USERNAME and HYPER_ADMIN_PASSWORD, or neither")

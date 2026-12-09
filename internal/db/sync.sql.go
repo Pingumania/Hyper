@@ -69,22 +69,30 @@ func (q *Queries) InsertDateChange(ctx context.Context, arg InsertDateChangePara
 const listChanges = `-- name: ListChanges :many
 SELECT c.id, c.item_id, i.media_type, i.cover,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
-    c.country, c.release_type, c.platform, c.region, c.season, c.episode, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
+    c.country, c.release_type, c.platform, CAST(COALESCE(pl.name, c.platform, '') AS TEXT) AS platform_name, c.region, c.season, c.episode, c.old_date, c.old_precision, c.new_date, c.new_precision, c.changed_at
 FROM date_changes c
 JOIN library_items l ON l.item_id = c.item_id AND l.user_id = ?1
 JOIN items i ON i.id = c.item_id
-CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region) p
-LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?3
-LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?4
-WHERE c.changed_at >= ?5
-    AND (i.media_type <> 'movie' OR c.country = p.region
-        OR NOT EXISTS (SELECT 1 FROM releases r WHERE r.item_id = i.id AND r.country = p.region))
+LEFT JOIN platforms pl ON pl.provider = i.provider AND pl.id = c.platform
+CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region, CAST(?3 AS TEXT) AS game_region) p
+LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?4
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?5
+WHERE c.changed_at >= ?6
+    AND (c.episode IS NOT NULL
+        OR (c.platform IS NOT NULL AND (c.region = p.game_region
+            OR c.region = (SELECT x.region FROM releases x WHERE x.item_id = i.id AND x.platform = c.platform
+                ORDER BY x.region IS NOT p.game_region, x.region IS NOT 'worldwide', x.date IS NULL, x.date, x.id LIMIT 1)))
+        OR (c.country IS NOT NULL AND (c.country = p.region
+            OR (NOT EXISTS (SELECT 1 FROM releases r WHERE r.item_id = i.id AND r.country = p.region)
+                AND EXISTS (SELECT 1 FROM (SELECT x.country, x.release_type FROM releases x WHERE x.item_id = i.id ORDER BY x.date IS NULL, x.date, x.id LIMIT 1) fb
+                    WHERE fb.country = c.country AND fb.release_type = c.release_type)))))
 ORDER BY c.changed_at DESC, c.id DESC
 `
 
 type ListChangesParams struct {
 	UserID       int64
 	Region       string
+	GameRegion   string
 	Lang         string
 	InstanceLang string
 	Since        int64
@@ -99,6 +107,7 @@ type ListChangesRow struct {
 	Country      sql.NullString
 	ReleaseType  sql.NullString
 	Platform     sql.NullString
+	PlatformName string
 	Region       sql.NullString
 	Season       sql.NullInt64
 	Episode      sql.NullInt64
@@ -109,11 +118,12 @@ type ListChangesRow struct {
 	ChangedAt    int64
 }
 
-// Date changes in the user's Library since a time, newest first. Movie changes count only in the Region, unless the movie has no Release there.
+// Date changes in the user's Library since a time, newest first, of the Releases the calendar shows plus those in the user's (game) region.
 func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]ListChangesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listChanges,
 		arg.UserID,
 		arg.Region,
+		arg.GameRegion,
 		arg.Lang,
 		arg.InstanceLang,
 		arg.Since,
@@ -134,6 +144,7 @@ func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]Lis
 			&i.Country,
 			&i.ReleaseType,
 			&i.Platform,
+			&i.PlatformName,
 			&i.Region,
 			&i.Season,
 			&i.Episode,

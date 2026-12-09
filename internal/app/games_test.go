@@ -34,7 +34,7 @@ func gameReleases(t *testing.T, a *apptest.App, c *http.Cookie, path, region str
 	return decode[httpapi.ItemDetail](t, a.Do(t, "GET", path, nil, c))
 }
 
-func TestGameShowsOneReleasePerPlatformForRegion(t *testing.T) {
+func TestGameShowsEveryReleasePerPlatformAndRegion(t *testing.T) {
 	a := apptest.New(t)
 	a.Provider.Add(hollow)
 	c := a.LoginAdmin(t)
@@ -44,26 +44,15 @@ func TestGameShowsOneReleasePerPlatformForRegion(t *testing.T) {
 	}
 	path := fmt.Sprintf("/api/items/%d", s[0].ID)
 
-	cases := map[string][]httpapi.Release{
-		// Mapped region first.
-		"DE": {
-			{Platform: "Nintendo Switch", Region: "japan", Date: "2025-09-01", Precision: "day"},
-			{Platform: "PC", Region: "europe", Date: "2025-11-14", Precision: "day"},
-			{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
-		},
-		"US": {
-			{Platform: "PC", Region: "north_america", Date: "2025-11-07", Precision: "day"},
-			{Platform: "Nintendo Switch", Region: "north_america", Date: "2025-12-01", Precision: "month"},
-			{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
-		},
-		// Unmapped country: worldwide, else earliest.
-		"ZA": {
-			{Platform: "Nintendo Switch", Region: "japan", Date: "2025-09-01", Precision: "day"},
-			{Platform: "PC", Region: "worldwide", Date: "2025-11-10", Precision: "day"},
-			{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
-		},
+	want := []httpapi.Release{
+		{Platform: "Nintendo Switch", Region: "japan", Date: "2025-09-01", Precision: "day"},
+		{Platform: "Nintendo Switch", Region: "north_america", Date: "2025-12-01", Precision: "month"},
+		{Platform: "PC", Region: "north_america", Date: "2025-11-07", Precision: "day"},
+		{Platform: "PC", Region: "worldwide", Date: "2025-11-10", Precision: "day"},
+		{Platform: "PC", Region: "europe", Date: "2025-11-14", Precision: "day"},
+		{Platform: "PlayStation 5", Region: "worldwide", Precision: "tba"},
 	}
-	for region, want := range cases {
+	for _, region := range []string{"DE", "US", "ZA"} {
 		d := gameReleases(t, a, c, path, region)
 		for i := range d.Releases {
 			d.Releases[i].History = nil
@@ -110,6 +99,7 @@ func TestSyncRecordsOneGameDateChange(t *testing.T) {
 		t.Fatalf("fetches = %d, want 3", n)
 	}
 
+	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
 	got := changes(t, a, c)
 	want := httpapi.Change{Platform: "PC", Region: "europe", DateChange: httpapi.DateChange{
 		OldDate: "2025-11-14", OldPrecision: "day", NewDate: "2025-11-21", NewPrecision: "day", ChangedAt: apptest.Start.Add(time.Hour).Unix()}}
@@ -118,8 +108,34 @@ func TestSyncRecordsOneGameDateChange(t *testing.T) {
 	}
 	d := gameReleases(t, a, c, fmt.Sprintf("/api/items/%d", id), "DE")
 	for _, r := range d.Releases {
-		if n := len(r.History); (r.Platform == "PC") != (n == 1) {
+		if n := len(r.History); (r.Platform == "PC" && r.Region == "europe") != (n == 1) {
 			t.Errorf("%s %s history %+v", r.Platform, r.Region, r.History)
 		}
 	}
+}
+
+func TestGameReleaseKeyIsThePlatformIDNotItsName(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	game := provider.Item{ProviderID: "77", MediaType: provider.Game, Name: "Keyed", OriginalName: "Keyed", Releases: []provider.Release{
+		{Platform: "6", PlatformName: "PC (Microsoft Windows)", Region: "europe", Date: "2026-06-20", Precision: provider.Day}}}
+	id := trackOne(t, a, c, game)
+	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
+	feed := newFeed(t, a, c)
+	renamed := game
+	renamed.Releases = []provider.Release{{Platform: "6", PlatformName: "Windows", Region: "europe", Date: "2026-06-21", Precision: provider.Day}}
+	a.Provider.Add(renamed)
+	a.Do(t, "POST", fmt.Sprintf("/api/items/%d/refresh", id), struct{}{}, c)
+
+	d := decode[httpapi.ItemDetail](t, a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c))
+	if len(d.Releases) != 1 || d.Releases[0].Platform != "Windows" || len(d.Releases[0].History) != 1 {
+		t.Fatalf("releases %+v", d.Releases)
+	}
+	if got := changes(t, a, c); len(got) != 1 || got[0].Changes[0].Platform != "Windows" {
+		t.Fatalf("changes %+v", got)
+	}
+	if e := decode[[]httpapi.CalendarEntry](t, a.Do(t, "GET", "/api/calendar/month?month=2026-06", nil, c)); len(e) != 1 || e[0].Platform != "Windows" {
+		t.Fatalf("calendar %+v", e)
+	}
+	assertEvents(t, ics(t, a, feed), `fake:77:6:europe@hyper 20260621 Keyed (Windows\, europe)`)
 }

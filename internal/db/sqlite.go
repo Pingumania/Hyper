@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -13,10 +14,11 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/pressly/goose/v3"
-	_ "modernc.org/sqlite"
+	"modernc.org/sqlite"
 )
 
 //go:embed migrations/*.sql
@@ -25,12 +27,23 @@ var embedded embed.FS
 // Migrations holds Hyper's goose migration files.
 var Migrations, _ = fs.Sub(embedded, "migrations")
 
+// registerFold adds fold(), which lowercases any script for name matching, since SQLite's lower() folds only ASCII.
+var registerFold = sync.OnceValue(func() error {
+	return sqlite.RegisterDeterministicScalarFunction("fold", 1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+		s, _ := args[0].(string)
+		return strings.ToLower(s), nil
+	})
+})
+
 // KeepBackups is how many pre-migration backups stay on disk.
 const KeepBackups = 3
 
-// Open opens the SQLite file at path in WAL mode with foreign keys on.
+// Open opens the SQLite file at path in WAL mode with foreign keys on; transactions take the write lock at BEGIN so concurrent writers wait instead of failing with SQLITE_BUSY.
 func Open(path string) (*sql.DB, error) {
-	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
+	if err := registerFold(); err != nil {
+		return nil, fmt.Errorf("register fold: %w", err)
+	}
+	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)&_txlock=immediate"
 	sqlDB, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", path, err)
@@ -42,9 +55,7 @@ func Open(path string) (*sql.DB, error) {
 	return sqlDB, nil
 }
 
-// Migrate applies pending migrations from migrations. When the database already
-// has a schema, it is first copied with VACUUM INTO to backupDir, keeping the
-// newest KeepBackups copies.
+// Migrate applies pending migrations, first backing up an existing schema with VACUUM INTO to backupDir (newest KeepBackups kept).
 func Migrate(ctx context.Context, sqlDB *sql.DB, migrations fs.FS, backupDir string, now time.Time) error {
 	p, err := goose.NewProvider(goose.DialectSQLite3, sqlDB, migrations)
 	if err != nil {

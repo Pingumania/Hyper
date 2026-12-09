@@ -33,57 +33,18 @@ func (q *Queries) InsertGameRelease(ctx context.Context, arg InsertGameReleasePa
 	return err
 }
 
-const listGameReleases = `-- name: ListGameReleases :many
-
-SELECT CAST(platform AS TEXT) AS platform, CAST(region AS TEXT) AS region, date, precision FROM (
-    SELECT r.platform, r.region, r.date, r.precision,
-        ROW_NUMBER() OVER (PARTITION BY r.platform
-            ORDER BY r.region IS NOT p.region, r.region IS NOT 'worldwide', r.date IS NULL, r.date) AS n
-    FROM releases r
-    CROSS JOIN (SELECT CAST(?1 AS TEXT) AS region) p
-    WHERE r.item_id = ?2 AND r.platform IS NOT NULL
-)
-WHERE n = 1
-ORDER BY date IS NULL, date, platform
+const upsertPlatform = `-- name: UpsertPlatform :exec
+INSERT INTO platforms (provider, id, name) VALUES (?, ?, ?)
+ON CONFLICT (provider, id) DO UPDATE SET name = excluded.name
 `
 
-type ListGameReleasesParams struct {
-	Region string
-	ItemID int64
+type UpsertPlatformParams struct {
+	Provider string
+	ID       string
+	Name     string
 }
 
-type ListGameReleasesRow struct {
-	Platform  string
-	Region    string
-	Date      sql.NullString
-	Precision string
-}
-
-// Per platform: the Release in the given IGDB region, else worldwide, else the earliest dated, else TBA.
-func (q *Queries) ListGameReleases(ctx context.Context, arg ListGameReleasesParams) ([]ListGameReleasesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listGameReleases, arg.Region, arg.ItemID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListGameReleasesRow
-	for rows.Next() {
-		var i ListGameReleasesRow
-		if err := rows.Scan(
-			&i.Platform,
-			&i.Region,
-			&i.Date,
-			&i.Precision,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) UpsertPlatform(ctx context.Context, arg UpsertPlatformParams) error {
+	_, err := q.db.ExecContext(ctx, upsertPlatform, arg.Provider, arg.ID, arg.Name)
+	return err
 }

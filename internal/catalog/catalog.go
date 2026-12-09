@@ -47,6 +47,18 @@ func (c *Catalog) provider(name string) provider.Provider {
 	return nil
 }
 
+// GameRegion is the game release region for a Region from the first provider that maps it.
+func (c *Catalog) GameRegion(country string) string {
+	for _, p := range c.Providers {
+		if g, ok := p.(provider.GameRegioner); ok {
+			if r := g.GameRegion(country); r != "" {
+				return r
+			}
+		}
+	}
+	return ""
+}
+
 // lookup runs fn once per key across concurrent callers, detached from any single caller's cancellation.
 func (c *Catalog) lookup(ctx context.Context, key string, fn func(context.Context) (any, error)) (any, error) {
 	ch := c.group.DoChan(key, func() (any, error) {
@@ -128,8 +140,7 @@ func upsertShallow(ctx context.Context, q *db.Queries, providerName string, it p
 	return id, nil
 }
 
-// List stores a Discover list of one media type as shallow Items, with text in every Language in use, and returns their IDs in list order.
-// The first provider that supports the media type serves it; ok is false when none does.
+// List stores the first supporting provider's Discover list as shallow Items in every Language in use; ok is false when no provider serves the media type.
 func (c *Catalog) List(ctx context.Context, list, mediaType string) (ids []int64, ok bool, err error) {
 	langs, err := c.Settings.Languages(ctx)
 	if err != nil {
@@ -233,8 +244,10 @@ func (c *Catalog) fetch(ctx context.Context, ref db.GetItemRefRow, skip []int64)
 		for i, n := range skip {
 			seasons[i] = int(n)
 		}
+		if t, ok := p.(provider.Translator); ok && !t.Translates() {
+			langs = langs[:1]
+		}
 		texts := map[string]provider.Item{}
-		// shortcut: one provider call per Language even where text is not localized (IGDB), skip those once a Provider can say so.
 		for _, lang := range langs {
 			var it provider.Item
 			if skip != nil {
@@ -297,6 +310,13 @@ func (c *Catalog) storeFull(ctx context.Context, providerName string, id int64, 
 	if err := storeRelated(ctx, q, providerName, id, langs, texts, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d related: %w", id, err)
 	}
+	for _, r := range it.Releases {
+		if r.PlatformName != "" {
+			if err := q.UpsertPlatform(ctx, db.UpsertPlatformParams{Provider: providerName, ID: r.Platform, Name: r.PlatformName}); err != nil {
+				return fmt.Errorf("item %d platform: %w", id, err)
+			}
+		}
+	}
 	if err := storeReleases(ctx, q, id, it.Releases, skip, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d releases: %w", id, err)
 	}
@@ -343,8 +363,7 @@ type releaseKey struct {
 	season, episode                        int64
 }
 
-// storeReleases diffs the stored Releases against the fetched ones; a changed or dropped Release is a Date change, a new one is not.
-// Stored episodes of the seasons in skip were not fetched and stay untouched.
+// storeReleases records a changed or dropped Release as a Date change, a new one not; episodes of the unfetched seasons in skip stay untouched.
 func storeReleases(ctx context.Context, q *db.Queries, itemID int64, rels []provider.Release, skip []int64, now int64) error {
 	old, err := q.ListReleaseRows(ctx, itemID)
 	if err != nil {

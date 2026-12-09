@@ -54,9 +54,11 @@ export interface ItemSummary {
 	primaryReleaseDate: string;
 	primaryReleasePrecision: DatePrecision;
 	tracked: boolean;
+	/** Set on Library pages for an Item its provider no longer has. */
+	removed?: boolean;
 }
 
-/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, one per platform for the user's Region; episodes carry season (0 = specials) and episode. */
+/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, every region listed; episodes carry season (0 = specials) and episode. */
 export interface Release {
 	country?: string;
 	releaseType?: 'theatrical' | 'digital' | 'physical';
@@ -129,6 +131,8 @@ export interface ItemDetail extends ItemSummary {
 	seriesStatus?: 'returning' | 'ended';
 	/** Series only: the first episode airing today or later. */
 	nextEpisode?: Release;
+	/** Ids of the user's Collections that hold the Item. */
+	collections: number[];
 }
 
 export type Relation = 'franchise' | 'sequel' | 'prequel' | 'dlc' | 'expansion' | 'remake' | 'remaster' | 'port' | 'similar';
@@ -212,6 +216,9 @@ export interface CalendarEntry {
 	/** Empty when the Item has no Releases and shows its Primary release date. */
 	country: string;
 	releaseType: '' | 'theatrical' | 'digital' | 'physical';
+	/** Set for games: the Release picked per platform for the user's Region. */
+	platform?: string;
+	region?: string;
 	/** Set for episodes. */
 	season?: number;
 	episode?: number;

@@ -60,6 +60,19 @@ func TestSearchRanksLibraryThenExactThenPrefixThenPopularity(t *testing.T) {
 	}
 }
 
+func TestExactMatchIgnoresNonASCIICase(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	vital := dated("movie/1", "Élan Vital", provider.Movie, "", provider.TBA)
+	vital.Popularity = 5
+	a.Provider.Add(vital, dated("movie/2", "Élan", provider.Movie, "", provider.TBA))
+	search(t, a, c, "lan")
+
+	if got, want := searchNames(t, a, c, "local=1&q=%C3%A9lan"), "[Élan Élan Vital]"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
 func TestEverywhereAppendsProviderResultsAndFiltersMediaType(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
@@ -90,6 +103,21 @@ func TestLocalEverywhereSearchSkipsProviders(t *testing.T) {
 
 	if got, want := searchNames(t, a, c, "q=halo&local=1"), "[Halo Legends]"; got != want {
 		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestEverywhereSearchKeepsLocalResultsWhenProvidersFail(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	a.Provider.Add(dated("movie/1", "Halo Legends", provider.Movie, "", provider.TBA))
+	search(t, a, c, "halo")
+	a.Provider.SetErr(fmt.Errorf("provider down"))
+
+	if got, want := searchNames(t, a, c, "q=halo"), "[Halo Legends]"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if res := a.Do(t, "GET", "/api/search?q=nothing", nil, c); res.Code != http.StatusBadGateway {
+		t.Errorf("no local results: status %d", res.Code)
 	}
 }
 

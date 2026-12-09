@@ -63,7 +63,8 @@ func (f Feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func Write(w http.ResponseWriter, name string, now time.Time, es []calendar.Entry) {
 	var events []ical.Event
 	for _, e := range es {
-		if e.Precision != provider.Day {
+		// A shallow date is no Release, so it has no stable UID.
+		if e.Precision != provider.Day || e.ReleaseType == "" && e.PlatformID == "" && e.Episode == nil {
 			continue
 		}
 		uid := []string{e.Provider, e.ProviderID}
@@ -71,6 +72,10 @@ func Write(w http.ResponseWriter, name string, now time.Time, es []calendar.Entr
 		if e.ReleaseType != "" {
 			uid = append(uid, e.Country, e.ReleaseType)
 			summary += " (" + e.ReleaseType + ", " + e.Country + ")"
+		}
+		if e.PlatformID != "" {
+			uid = append(uid, e.PlatformID, e.Region)
+			summary += " (" + e.Platform + ", " + e.Region + ")"
 		}
 		if e.Episode != nil {
 			uid = append(uid, strconv.Itoa(*e.Season), strconv.Itoa(*e.Episode))

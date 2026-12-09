@@ -2,14 +2,14 @@
 	import { page } from '$app/state';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
-	import type { Page, Setting, User } from '#lib/api/types.ts';
+	import { getAll } from '#lib/api/client.ts';
+	import type { Setting, User } from '#lib/api/types.ts';
 	import { saveSettings } from '#lib/admin.ts';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
 	const settings = createQuery(() => ({ queryKey: ['settings'], queryFn: () => api.get<Setting[]>('/api/settings') }));
-	// shortcut: shows the first 200 users only, add paging when an instance outgrows that.
-	const users = createQuery(() => ({ queryKey: ['users'], queryFn: () => api.get<Page<User>>('/api/users?limit=200') }));
+	const users = createQuery(() => ({ queryKey: ['users'], queryFn: () => getAll<User>(api, '/api/users') }));
 
 	const groups: { title: string; note?: string; fields: [key: string, label: string][] }[] = [
 		{
@@ -50,14 +50,16 @@
 	];
 
 	let form: Record<string, string> = $state({});
+	let clear: string[] = $state([]);
 	$effect.pre(() => {
 		if (settings.data) form = Object.fromEntries(settings.data.map((s) => [s.key, s.secret ? '' : (s.value ?? '')]));
 	});
 	const byKey = $derived(new Map((settings.data ?? []).map((s) => [s.key, s])));
 
 	const save = createMutation(() => ({
-		mutationFn: () => saveSettings(api, settings.data ?? [], form),
+		mutationFn: () => saveSettings(api, settings.data ?? [], form, clear),
 		onSuccess: (r: Awaited<ReturnType<typeof saveSettings>>) => {
+			clear = [];
 			if (r.settings) client.setQueryData(['settings'], r.settings);
 			if (r.testLogin) location.href = r.testLogin;
 		}
@@ -115,6 +117,11 @@
 									{/if}
 									{#if s.secret}
 										<input type="password" autocomplete="off" bind:value={form[key]} readonly={s.locked} placeholder={s.set ? '••••••••' : ''} class={input} />
+										{#if s.set && !s.locked}
+											<span class="flex items-center gap-2 text-zinc-400"
+												><input type="checkbox" bind:group={clear} value={key} aria-label="Clear the saved {label}" /> Clear the saved value</span
+											>
+										{/if}
 									{:else}
 										<input bind:value={form[key]} readonly={s.locked} class={input} />
 									{/if}

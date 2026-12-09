@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -116,7 +117,7 @@ func TestChanges(t *testing.T) {
 		t.Fatalf("day 1 %+v", got[1].Changes)
 	}
 
-	// Region DE has no Release left, so it falls back to every change, the dropped DE Release included.
+	// Region DE has no Release left: the dropped DE Release and the fallback, the earliest Release (US theatrical), show.
 	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
 	got = changes(t, a, c)
 	dropped := httpapi.Change{Country: "DE", ReleaseType: "theatrical", DateChange: httpapi.DateChange{
@@ -136,9 +137,65 @@ func TestChanges(t *testing.T) {
 	}
 }
 
+func changeKeys(groups []httpapi.ChangeGroup) []string {
+	out := []string{}
+	for _, g := range groups {
+		for _, c := range g.Changes {
+			out = append(out, c.Country+c.Platform+" "+c.Region+c.ReleaseType)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+func TestChangesWithoutRegionReleaseShowOnlyTheFallback(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	trackOne(t, a, c, abroad)
+	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
+	moved := abroad
+	moved.Releases = []provider.Release{
+		{Country: "FR", ReleaseType: provider.Theatrical, Date: "2026-06-27", Precision: provider.Day},
+		{Country: "JP", ReleaseType: provider.Theatrical, Date: "2026-06-21", Precision: provider.Day},
+	}
+	a.Provider.Add(moved)
+	a.Do(t, "POST", fmt.Sprintf("/api/items/%d/refresh", search(t, a, c, "Abroad")[0].ID), struct{}{}, c)
+
+	if got := changeKeys(changes(t, a, c)); fmt.Sprint(got) != "[JP theatrical]" {
+		t.Fatalf("changes %q", got)
+	}
+}
+
+func TestGameChangesShowOnlyThePickedRelease(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	id := trackOne(t, a, c, hollow)
+	moved := hollow
+	moved.Releases = slices.Clone(hollow.Releases)
+	moved.Releases[0].Date = "2025-11-21" // PC europe
+	moved.Releases[2].Date = "2025-11-08" // PC north_america
+	a.Provider.Add(moved)
+	a.Do(t, "POST", fmt.Sprintf("/api/items/%d/refresh", id), struct{}{}, c)
+
+	for region, want := range map[string]string{"DE": "[PC europe]", "US": "[PC north_america]", "ZA": "[]"} {
+		a.Do(t, "PATCH", "/api/me", map[string]string{"region": region}, c)
+		if got := changeKeys(changes(t, a, c)); fmt.Sprint(got) != want {
+			t.Errorf("%s: changes %q, want %s", region, got, want)
+		}
+	}
+}
+
 func TestSyncTiers(t *testing.T) {
 	later := provider.Item{ProviderID: "movie/2", MediaType: provider.Movie, Name: "Later", OriginalName: "Later", Precision: provider.Day,
 		Releases: []provider.Release{{Country: "US", ReleaseType: provider.Theatrical, Date: "2026-07-01", Precision: provider.Month}}}
+	reissue := matrix
+	reissue.ProviderID = "movie/604"
+	reissue.Releases = append(slices.Clone(matrix.Releases), provider.Release{Country: "JP", ReleaseType: provider.Physical, Date: "2027-03-01", Precision: provider.Day})
+	port := provider.Item{ProviderID: "7", MediaType: provider.Game, Name: "Port", OriginalName: "Port", Precision: provider.Day,
+		Releases: []provider.Release{
+			{Platform: "PC", Region: "worldwide", Date: "2025-02-01", Precision: provider.Day},
+			{Platform: "Switch", Region: "worldwide", Date: "2027-07-01", Precision: provider.Quarter},
+		}}
 	for _, tc := range []struct {
 		name     string
 		it       provider.Item
@@ -148,6 +205,8 @@ func TestSyncTiers(t *testing.T) {
 		{"upcoming within 90 days is daily", duneThree, 23 * time.Hour, 24 * time.Hour},
 		{"imprecise date is weekly", later, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
 		{"Released movie is monthly", matrix, 29 * 24 * time.Hour, 30 * 24 * time.Hour},
+		{"Released movie with a later Release is weekly", reissue, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
+		{"Released game with an imprecise port is weekly", port, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := apptest.New(t)
@@ -165,6 +224,22 @@ func TestSyncTiers(t *testing.T) {
 				t.Fatalf("not synced when due: fetches = %d", n)
 			}
 		})
+	}
+}
+
+func TestWorkerSyncsDueItemsInParallel(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	for i := range 4 {
+		it := duneThree
+		it.ProviderID, it.Name = fmt.Sprintf("movie/%d", 10+i), fmt.Sprintf("Parallel %d", i)
+		trackOne(t, a, c, it)
+	}
+	a.Provider.SetFetchDelay(50 * time.Millisecond)
+	a.Clock.Advance(24 * time.Hour)
+	runWorker(t, a)
+	if n := a.Provider.MaxConcurrentFetches(); n < 2 {
+		t.Fatalf("max concurrent fetches = %d, want a pool", n)
 	}
 }
 

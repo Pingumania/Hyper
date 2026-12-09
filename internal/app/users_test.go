@@ -78,6 +78,7 @@ func TestChangeRole(t *testing.T) {
 		t.Fatalf("bob = %+v", got)
 	}
 	patchUser(t, a, admin, bob.ID, map[string]any{"role": "owner"}, http.StatusBadRequest)
+	patchUser(t, a, admin, bob.ID, map[string]any{"rol": "user"}, http.StatusBadRequest)
 	patchUser(t, a, admin, 9999, map[string]any{"role": "user"}, http.StatusNotFound)
 }
 

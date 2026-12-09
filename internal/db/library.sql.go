@@ -125,11 +125,44 @@ func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams
 	return items, nil
 }
 
+const listItemCollections = `-- name: ListItemCollections :many
+SELECT collection_id FROM collection_items WHERE user_id = ? AND item_id = ? ORDER BY collection_id
+`
+
+type ListItemCollectionsParams struct {
+	UserID int64
+	ItemID int64
+}
+
+// The ids of the user's Collections that hold an Item.
+func (q *Queries) ListItemCollections(ctx context.Context, arg ListItemCollectionsParams) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listItemCollections, arg.UserID, arg.ItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var collection_id int64
+		if err := rows.Scan(&collection_id); err != nil {
+			return nil, err
+		}
+		items = append(items, collection_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLibraryPage = `-- name: ListLibraryPage :many
 
-SELECT id, media_type, cover, name, primary_date, primary_precision, COUNT(*) OVER () AS total
+SELECT id, media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
 FROM (
-    SELECT i.id, i.media_type, i.cover, l.added_at,
+    SELECT i.id, i.media_type, i.cover, l.added_at, i.removed_at IS NOT NULL AS removed,
         CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
         CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
             ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
@@ -177,6 +210,7 @@ type ListLibraryPageRow struct {
 	Name             string
 	PrimaryDate      string
 	PrimaryPrecision string
+	Removed          bool
 	Total            int64
 }
 
@@ -208,6 +242,7 @@ func (q *Queries) ListLibraryPage(ctx context.Context, arg ListLibraryPageParams
 			&i.Name,
 			&i.PrimaryDate,
 			&i.PrimaryPrecision,
+			&i.Removed,
 			&i.Total,
 		); err != nil {
 			return nil, err

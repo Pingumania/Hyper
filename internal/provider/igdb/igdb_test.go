@@ -92,7 +92,7 @@ func replay(t *testing.T, root string, tokens *atomic.Int32) *igdb.Client {
 func releases(item provider.Item) map[[2]string]provider.Release {
 	m := map[[2]string]provider.Release{}
 	for _, r := range item.Releases {
-		m[[2]string{r.Platform, r.Region}] = r
+		m[[2]string{r.PlatformName, r.Region}] = r
 	}
 	return m
 }
@@ -128,6 +128,9 @@ func TestFetchWitcher3Recorded(t *testing.T) {
 		if r := got[k]; r.Date != d || r.Precision != provider.Day || r.Country != "" || r.ReleaseType != "" {
 			t.Errorf("%v: got %+v, want %s", k, r, d)
 		}
+	}
+	if pc := got[[2]string{"PC (Microsoft Windows)", "worldwide"}]; pc.Platform != "6" {
+		t.Errorf("PC key %q, want the IGDB platform ID 6", pc.Platform)
 	}
 }
 
@@ -288,7 +291,7 @@ func TestSecretNeverInErrors(t *testing.T) {
 
 func TestRegion(t *testing.T) {
 	for country, want := range map[string]string{"DE": "europe", "GB": "europe", "US": "north_america", "JP": "japan", "AU": "australia", "BR": "brazil", "KR": "korea", "ZA": ""} {
-		if got := igdb.Region(country); got != want {
+		if got := (&igdb.Client{}).GameRegion(country); got != want {
 			t.Errorf("%s: got %q, want %q", country, got, want)
 		}
 	}

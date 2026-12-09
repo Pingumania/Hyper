@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -17,8 +17,6 @@ import (
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/provider"
-	"hyper/internal/provider/igdb"
-	"hyper/internal/settings"
 )
 
 // ItemSummary is one Item in search results and the Library.
@@ -32,6 +30,8 @@ type ItemSummary struct {
 	Tracked                 bool   `json:"tracked"`
 	// CoverBlurhash is empty until the cover is first loaded.
 	CoverBlurhash string `json:"coverBlurhash"`
+	// Removed is set on Library pages for an Item its provider no longer has.
+	Removed bool `json:"removed,omitempty"`
 }
 
 // withImage swaps the provider cover URL for its image route URL and adds its BlurHash.
@@ -61,7 +61,7 @@ type Details struct {
 }
 
 func (a API) details(ctx context.Context, itemID int64, stored string) (*Details, error) {
-	if nonEmpty(stored) == nil {
+	if jsonOrNil(stored) == nil {
 		return nil, nil
 	}
 	d := Details{}
@@ -133,6 +133,8 @@ type ItemDetail struct {
 	SeriesStatus string `json:"seriesStatus,omitempty"`
 	// NextEpisode is a series' first episode airing today or later.
 	NextEpisode *Release `json:"nextEpisode,omitempty"`
+	// Collections are the ids of the user's Collections that hold the Item.
+	Collections []int64 `json:"collections"`
 }
 
 // view is what every Item query needs from the request: who asks, their Region, their Language and the instance Language that missing text falls back to.
@@ -149,13 +151,6 @@ func (a API) view(ctx context.Context) (view, error) {
 	}
 	lang, instance, err := a.Settings.Language(ctx, u)
 	return view{u.ID, region, lang, instance}, err
-}
-
-func (a API) region(ctx context.Context, u db.User) (string, error) {
-	if u.Region.Valid {
-		return u.Region.String, nil
-	}
-	return a.Settings.Get(ctx, "default_region")
 }
 
 func itemID(w http.ResponseWriter, r *http.Request) (int64, bool) {
@@ -232,7 +227,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	out := make([]ItemSummary, 0, len(rows))
 	seen := map[int64]bool{}
 	for _, row := range rows {
-		out = append(out, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked, ""}))
+		out = append(out, a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked, "", false}))
 		seen[row.ID] = true
 	}
 	if p.Library == 1 || query.Get("local") == "1" {
@@ -240,6 +235,11 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ids, err := a.Catalog.Search(r.Context(), q, v.lang)
+	if err != nil && len(out) > 0 {
+		slog.Error("search providers", "err", err)
+		writeJSON(w, out)
+		return
+	}
 	if err != nil {
 		catalogError(w, err)
 		return
@@ -251,7 +251,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	}
 	byID := map[int64]ItemSummary{}
 	for _, row := range summaries {
-		byID[row.ID] = a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""})
+		byID[row.ID] = a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false})
 	}
 	for _, id := range ids {
 		if s := byID[id]; !seen[id] && (mediaType == "" || s.MediaType == mediaType) {
@@ -294,9 +294,9 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := ItemDetail{
-		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
+		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false}),
 		Summary:     row.Summary, Tagline: row.Tagline,
-		Genres: nonEmpty(row.Genres), Keywords: nonEmpty(row.Keywords), Releases: []Release{},
+		Genres: jsonOrNil(row.Genres), Keywords: jsonOrNil(row.Keywords), Releases: []Release{},
 	}
 	if row.OriginalName != row.Name {
 		d.OriginalName = row.OriginalName
@@ -321,6 +321,13 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.RemovedAt = removedAt.Int64
+	if d.Collections, err = a.Q.ListItemCollections(r.Context(), db.ListItemCollectionsParams{UserID: v.userID, ItemID: id}); err != nil {
+		internalError(w, err)
+		return
+	}
+	if d.Collections == nil {
+		d.Collections = []int64{}
+	}
 	changes, err := a.Q.ListItemDateChanges(r.Context(), id)
 	if err != nil {
 		internalError(w, err)
@@ -335,16 +342,29 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		k := key{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String, int(c.Season.Int64), int(c.Episode.Int64)}
 		history[k] = append(history[k], DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt})
 	}
-	withHistory := func(rel Release) Release {
-		k := key{rel.Country, rel.ReleaseType, rel.Platform, rel.Region, 0, 0}
-		if rel.Episode != nil {
-			k.season, k.episode = *rel.Season, *rel.Episode
+	air, err := a.Q.GetAirTime(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	rels, err := a.Q.ListReleases(r.Context(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	u := auth.User(r.Context())
+	loc := a.Calendar.Location(u)
+	for _, rel := range rels {
+		k := key{rel.Country.String, rel.ReleaseType.String, rel.Platform.String, rel.Region.String, int(rel.Season.Int64), int(rel.Episode.Int64)}
+		out := Release{Country: k.country, ReleaseType: k.releaseType, Platform: rel.PlatformName, Region: k.region,
+			Season: calendar.IntPtr(rel.Season), Episode: calendar.IntPtr(rel.Episode), Date: rel.Date.String, Precision: rel.Precision, History: history[k]}
+		if out.History == nil {
+			out.History = []DateChange{}
 		}
-		rel.History = history[k]
-		if rel.History == nil {
-			rel.History = []DateChange{}
+		if out.Episode != nil {
+			out.LocalDay = calendar.LocalDay(rel.Date.String, rel.Precision, calendar.AirTime{Zone: air.AirZone, Clock: air.AirClock}, loc)
 		}
-		return rel
+		d.Releases = append(d.Releases, out)
 	}
 	if row.MediaType == provider.Series {
 		s, err := a.Q.GetSeriesSync(r.Context(), id)
@@ -353,51 +373,12 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d.SeriesStatus = s.SeriesStatus
-		rels, err := a.Q.ListEpisodeReleases(r.Context(), id)
-		if err != nil {
-			internalError(w, err)
-			return
-		}
-		air, err := a.Q.GetAirTime(r.Context(), id)
-		if err != nil {
-			internalError(w, err)
-			return
-		}
-		u := auth.User(r.Context())
-		loc := a.Calendar.Location(u)
 		today := a.Calendar.Today(u)
-		for _, rel := range rels {
-			season, episode := int(rel.Season), int(rel.Episode)
-			d.Releases = append(d.Releases, withHistory(Release{Season: &season, Episode: &episode, Date: rel.Date.String, Precision: rel.Precision,
-				LocalDay: calendar.LocalDay(rel.Date.String, rel.Precision, air.AirZone, air.AirClock, loc)}))
-		}
 		for i := range d.Releases {
-			if e := &d.Releases[i]; e.LocalDay >= today && (d.NextEpisode == nil || e.LocalDay < d.NextEpisode.LocalDay) {
+			if e := &d.Releases[i]; e.Episode != nil && e.LocalDay >= today && (d.NextEpisode == nil || e.LocalDay < d.NextEpisode.LocalDay) {
 				d.NextEpisode = e
 			}
 		}
-		writeJSON(w, d)
-		return
-	}
-	if row.MediaType == provider.Game {
-		rels, err := a.Q.ListGameReleases(r.Context(), db.ListGameReleasesParams{Region: igdb.Region(v.region), ItemID: id})
-		if err != nil {
-			internalError(w, err)
-			return
-		}
-		for _, rel := range rels {
-			d.Releases = append(d.Releases, withHistory(Release{Platform: rel.Platform, Region: rel.Region, Date: rel.Date.String, Precision: rel.Precision}))
-		}
-		writeJSON(w, d)
-		return
-	}
-	rels, err := a.Q.ListReleases(r.Context(), id)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	for _, rel := range rels {
-		d.Releases = append(d.Releases, withHistory(Release{Country: rel.Country.String, ReleaseType: rel.ReleaseType.String, Date: rel.Date.String, Precision: rel.Precision}))
 	}
 	writeJSON(w, d)
 }
@@ -423,7 +404,7 @@ func (a API) related(ctx context.Context, v view, id int64) ([]RelatedItem, erro
 	}
 	byID := map[int64]ItemSummary{}
 	for _, row := range rows {
-		byID[row.ID] = a.withImage(ctx, ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""})
+		byID[row.ID] = a.withImage(ctx, ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false})
 	}
 	out := make([]RelatedItem, len(rels))
 	for i, rel := range rels {
@@ -432,8 +413,8 @@ func (a API) related(ctx context.Context, v view, id int64) ([]RelatedItem, erro
 	return out, nil
 }
 
-// nonEmpty drops a stored JSON value that holds nothing, so the field is omitted.
-func nonEmpty(s string) json.RawMessage {
+// jsonOrNil drops a stored JSON value that holds nothing, so the field is omitted.
+func jsonOrNil(s string) json.RawMessage {
 	if s == "" || s == "[]" || s == "{}" {
 		return nil
 	}
@@ -470,57 +451,4 @@ func (a API) untrack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-var regionPattern = regexp.MustCompile(`^[A-Z]{2}$`)
-
-type mePatch struct {
-	Region   *string `json:"region"`
-	Language *string `json:"language"`
-	TimeZone *string `json:"timeZone"`
-}
-
-// patchMe changes the user's own preferences; omitted fields stay unchanged.
-func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
-	var p mePatch
-	if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
-		return
-	}
-	u := auth.User(r.Context())
-	if p.Region != nil {
-		if !regionPattern.MatchString(*p.Region) {
-			http.Error(w, "region must be a two-letter country code like US", http.StatusBadRequest)
-			return
-		}
-		if err := a.Q.SetUserRegion(r.Context(), db.SetUserRegionParams{Region: sql.NullString{String: *p.Region, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
-			return
-		}
-		u.Region = sql.NullString{String: *p.Region, Valid: true}
-	}
-	if p.Language != nil {
-		if err := settings.ValidLanguage(*p.Language); err != nil {
-			http.Error(w, "language "+err.Error(), http.StatusBadRequest)
-			return
-		}
-		if err := a.Q.SetUserLanguage(r.Context(), db.SetUserLanguageParams{Lang: sql.NullString{String: *p.Language, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
-			return
-		}
-		u.Lang = sql.NullString{String: *p.Language, Valid: true}
-	}
-	if p.TimeZone != nil {
-		// LoadLocation also accepts "" and "Local", which are not IANA names.
-		if _, err := time.LoadLocation(*p.TimeZone); err != nil || *p.TimeZone == "" || *p.TimeZone == "Local" {
-			http.Error(w, "timeZone must be an IANA time zone like Europe/Berlin", http.StatusBadRequest)
-			return
-		}
-		if err := a.Q.SetUserTimeZone(r.Context(), db.SetUserTimeZoneParams{TimeZone: sql.NullString{String: *p.TimeZone, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
-			return
-		}
-		u.TimeZone = sql.NullString{String: *p.TimeZone, Valid: true}
-	}
-	a.writeMe(w, r.Context(), u)
 }

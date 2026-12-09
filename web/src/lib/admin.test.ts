@@ -40,6 +40,14 @@ describe('saveSettings', () => {
 		expect(got).toEqual({ settings });
 	});
 
+	it('clears a stored secret that is marked for clearing', async () => {
+		const { api, sent } = server();
+
+		await saveSettings(api, settings, form({}), ['tmdb_api_key']);
+
+		expect(sent()).toEqual([['/api/settings', 'PATCH', { tmdb_api_key: null }]]);
+	});
+
 	it('writes a typed secret and resets an emptied field to its default', async () => {
 		const { api, sent } = server();
 

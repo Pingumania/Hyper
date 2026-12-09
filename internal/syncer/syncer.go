@@ -10,16 +10,21 @@ import (
 	"strconv"
 	"time"
 
+	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/images"
 	"hyper/internal/provider"
 	"hyper/internal/settings"
+
+	"golang.org/x/sync/errgroup"
 )
 
 const (
 	// Tick is how often Run looks for due work.
 	Tick = time.Minute
+	// Workers is how many Items sync at once.
+	Workers = 4
 	// DiscoverEvery is how long a stored Discover list stays fresh.
 	DiscoverEvery = 6 * time.Hour
 	// UnviewedFor is how long an untracked Item stays without a view before it is purged.
@@ -88,38 +93,50 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list due items: %w", err)
 	}
-	// shortcut: one Item at a time with no rate limiter, add a pool and per-provider limiter when Libraries outgrow a tick.
+	// Provider adapters pace their own requests, so the pool only bounds concurrency.
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(Workers)
 	for _, it := range items {
-		next := now
-		if !it.NextSyncAt.Valid {
-			// A user's first-time fetch: schedule from that fetch instead of fetching again.
-			if next, err = s.next(ctx, q, it.ID, time.Unix(it.SyncedAt.Int64, 0)); err != nil {
-				return err
+		g.Go(func() error {
+			next := now
+			var err error
+			if !it.NextSyncAt.Valid {
+				// A user's first-time fetch: schedule from that fetch instead of fetching again.
+				if next, err = s.next(gctx, q, it.ID, time.Unix(it.SyncedAt.Int64, 0)); err != nil {
+					return err
+				}
 			}
-		}
-		if !next.After(now) {
-			if err := s.refresh(ctx, q, it.ID, monthly); err != nil {
-				return err
+			if !next.After(now) {
+				if err := s.refresh(gctx, q, it.ID, monthly); err != nil {
+					return err
+				}
+				if next, err = s.next(gctx, q, it.ID, s.Now()); err != nil {
+					return err
+				}
 			}
-			if next, err = s.next(ctx, q, it.ID, s.Now()); err != nil {
-				return err
+			if err := q.SetNextSync(gctx, db.SetNextSyncParams{NextSyncAt: sql.NullInt64{Int64: next.Unix(), Valid: true}, ID: it.ID}); err != nil {
+				return fmt.Errorf("schedule item %d: %w", it.ID, err)
 			}
-		}
-		if err := q.SetNextSync(ctx, db.SetNextSyncParams{NextSyncAt: sql.NullInt64{Int64: next.Unix(), Valid: true}, ID: it.ID}); err != nil {
-			return fmt.Errorf("schedule item %d: %w", it.ID, err)
-		}
+			return nil
+		})
 	}
 	requested, err := q.ListRefreshRequestedItems(ctx)
 	if err != nil {
 		return fmt.Errorf("list refresh requests: %w", err)
 	}
 	for _, id := range requested {
-		if err := s.refresh(ctx, q, id, monthly); err != nil {
-			return err
-		}
-		if err := q.ClearRefreshRequested(ctx, id); err != nil {
-			return fmt.Errorf("item %d refresh request: %w", id, err)
-		}
+		g.Go(func() error {
+			if err := s.refresh(gctx, q, id, monthly); err != nil {
+				return err
+			}
+			if err := q.ClearRefreshRequested(gctx, id); err != nil {
+				return fmt.Errorf("item %d refresh request: %w", id, err)
+			}
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return err
 	}
 	if err := s.discover(ctx, q, now); err != nil {
 		return err
@@ -242,7 +259,16 @@ func (s *Syncer) next(ctx context.Context, q *db.Queries, id int64, from time.Ti
 	if err != nil {
 		return time.Time{}, fmt.Errorf("item %d: %w", id, err)
 	}
-	d, err := s.interval(ctx, tier(rels, series.SeriesStatus, from))
+	key := tier(rels, series.SeriesStatus, from)
+	missing, err := q.GetMissingCount(ctx, id)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("item %d: %w", id, err)
+	}
+	// A 404 is rechecked daily so Removed detection never waits for a slow tier.
+	if missing > 0 {
+		key = "sync_daily_interval"
+	}
+	d, err := s.interval(ctx, key)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -261,27 +287,31 @@ func (s *Syncer) interval(ctx context.Context, key string) (time.Duration, error
 	return d, nil
 }
 
-// tier returns the interval setting for an Item: daily with a day-precision Release within 90 days or as a returning series,
-// monthly once Released or as an ended series, else weekly. Today is the day in now's zone, the instance time zone, since no user is involved.
+// tier picks the interval setting from the Releases, with today in now's zone (the instance time zone) since no user is involved.
 func tier(rels []db.ListReleasesRow, seriesStatus string, now time.Time) string {
 	today := now.Format(time.DateOnly)
 	soon := now.AddDate(0, 0, 90).Format(time.DateOnly)
-	released := false
+	released, pending := false, false
 	for _, r := range rels {
-		if !r.Date.Valid || r.Precision != provider.Day {
-			continue
-		}
-		if r.Date.String >= today && r.Date.String <= soon {
+		switch {
+		case !r.Date.Valid || r.Date.String == "":
+			pending = true
+		case r.Precision != provider.Day:
+			pending = pending || calendar.PeriodEnd(r.Date.String, r.Precision) >= today
+		case r.Date.String < today:
+			released = true
+		case r.Date.String <= soon:
 			return "sync_daily_interval"
+		default:
+			pending = true
 		}
-		released = released || r.Date.String < today
 	}
 	switch {
 	case seriesStatus == provider.Returning:
 		return "sync_daily_interval"
 	case seriesStatus == provider.Ended:
 		return "sync_monthly_interval"
-	case released:
+	case released && !pending:
 		return "sync_monthly_interval"
 	}
 	return "sync_weekly_interval"

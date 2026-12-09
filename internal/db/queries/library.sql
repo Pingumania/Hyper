@@ -26,9 +26,9 @@ DELETE FROM collection_items WHERE collection_id = ? AND user_id = ? AND item_id
 -- list is empty (all), 'upcoming' or 'released'; collection_id 0 means the whole Library.
 
 -- name: ListLibraryPage :many
-SELECT id, media_type, cover, name, primary_date, primary_precision, COUNT(*) OVER () AS total
+SELECT id, media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
 FROM (
-    SELECT i.id, i.media_type, i.cover, l.added_at,
+    SELECT i.id, i.media_type, i.cover, l.added_at, i.removed_at IS NOT NULL AS removed,
         CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
         CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
             ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
@@ -55,3 +55,7 @@ ORDER BY
     CASE q.list WHEN 'released' THEN x.primary_date END DESC,
     x.added_at DESC, x.id
 LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
+
+-- The ids of the user's Collections that hold an Item.
+-- name: ListItemCollections :many
+SELECT collection_id FROM collection_items WHERE user_id = ? AND item_id = ? ORDER BY collection_id;

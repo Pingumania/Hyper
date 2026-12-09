@@ -8,9 +8,10 @@ function parts(date: string): [number, number, number] {
 	return [y, m, d];
 }
 
-/** A Release date as far as its Date precision knows it, e.g. "March 2027" for month precision. */
+/** A Release date as far as its Date precision knows it, e.g. "March 2027" for month precision; an empty precision is a dropped Release. */
 export function formatDate(date: string, precision: DatePrecision | ''): string {
-	if (!date || precision === 'tba' || precision === '') return 'TBA';
+	if (precision === '') return 'no date';
+	if (!date || precision === 'tba') return 'TBA';
 	const [y, m, d] = parts(date);
 	switch (precision) {
 		case 'day':

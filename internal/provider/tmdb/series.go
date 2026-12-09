@@ -77,9 +77,11 @@ func (s series) details() provider.Details {
 	return d
 }
 
-// seriesStatuses maps the TMDB series status values seen in recorded responses.
-// shortcut: other values (TMDB also has Canceled, In Production, Planned) are unknown status, map them once recorded.
-var seriesStatuses = map[string]string{"Returning Series": provider.Returning, "Ended": provider.Ended}
+// seriesStatuses maps TMDB's documented series statuses; a series still to air counts as returning.
+var seriesStatuses = map[string]string{
+	"Returning Series": provider.Returning, "In Production": provider.Returning, "Planned": provider.Returning, "Pilot": provider.Returning,
+	"Ended": provider.Ended, "Canceled": provider.Ended,
+}
 
 func (s series) item() provider.Item {
 	it := provider.Item{

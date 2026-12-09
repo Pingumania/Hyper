@@ -10,8 +10,11 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 
 	"hyper/internal/provider"
+
+	"golang.org/x/time/rate"
 )
 
 const (
@@ -25,11 +28,23 @@ type Client struct {
 	Token   func(context.Context) (string, error)
 	// HTTP defaults to http.DefaultClient.
 	HTTP *http.Client
+	// Limit spaces requests; nil means 40 per second, under TMDB's limit of about 50.
+	Limit *rate.Limiter
+
+	once sync.Once
 }
 
 func (c *Client) Name() string { return "tmdb" }
 
 func (c *Client) get(ctx context.Context, path string, query url.Values, out any) error {
+	c.once.Do(func() {
+		if c.Limit == nil {
+			c.Limit = rate.NewLimiter(40, 1)
+		}
+	})
+	if err := c.Limit.Wait(ctx); err != nil {
+		return fmt.Errorf("tmdb %s: %w", path, err)
+	}
 	token, err := c.Token(ctx)
 	if err != nil {
 		return fmt.Errorf("tmdb token: %w", err)

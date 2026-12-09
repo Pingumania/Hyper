@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry } from './api/types.ts';
-import { dateLabel, entryLabel, feedUrl, monthGrid, shiftMonth, today } from './calendar.ts';
+import { entryLabel, feedUrl, monthGrid, shiftMonth, today } from './calendar.ts';
 
 function entry(name: string, date: string, precision: CalendarEntry['precision'] = 'day'): CalendarEntry {
 	return { itemId: 1, mediaType: 'movie', name, country: '', releaseType: '', date, precision };
@@ -37,20 +37,11 @@ describe('shiftMonth', () => {
 	});
 });
 
-describe('dateLabel', () => {
-	it('shows a date only as precisely as it is known', () => {
-		expect(dateLabel('2026-12-18', 'day')).toBe('2026-12-18');
-		expect(dateLabel('2027-03-01', 'month')).toBe('2027-03');
-		expect(dateLabel('2027-07-01', 'quarter')).toBe('Q3 2027');
-		expect(dateLabel('2027-01-01', 'year')).toBe('2027');
-		expect(dateLabel('', 'tba')).toBe('TBA');
-	});
-});
-
 describe('entryLabel', () => {
 	it('names the episode or the movie Release', () => {
 		expect(entryLabel({ ...entry('Arcane', '2026-12-18'), mediaType: 'series', season: 2, episode: 3 })).toBe('Arcane S02E03');
 		expect(entryLabel({ ...entry('Dune', '2026-12-18'), country: 'US', releaseType: 'digital' })).toBe('Dune (digital, US)');
+		expect(entryLabel({ ...entry('Hades II', '2026-12-18'), mediaType: 'game', platform: 'PC', region: 'europe' })).toBe('Hades II (PC, europe)');
 		expect(entryLabel(entry('Hades II', '2026-12-18'))).toBe('Hades II');
 	});
 });

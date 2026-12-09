@@ -60,7 +60,7 @@ func releases(rds []releaseDate) []provider.Release {
 			continue
 		}
 		date, prec := rd.date()
-		rel := provider.Release{Platform: platformName(rd.Platform), Region: regionName(rd.Region), Date: date, Precision: prec}
+		rel := provider.Release{Platform: strconv.Itoa(rd.Platform), PlatformName: platformName(rd.Platform), Region: regionName(rd.Region), Date: date, Precision: prec}
 		k := [2]string{rel.Platform, rel.Region}
 		i, seen := idx[k]
 		if !seen {
@@ -120,5 +120,8 @@ func init() {
 	}
 }
 
-// Region is the IGDB release region for a Region country code, or "" when only worldwide Releases apply.
-func Region(country string) string { return countryRegions[country] }
+// Translates is false: IGDB text comes in English only.
+func (c *Client) Translates() bool { return false }
+
+// GameRegion is the IGDB release region for a Region country code, or "" when only worldwide Releases apply.
+func (c *Client) GameRegion(country string) string { return countryRegions[country] }

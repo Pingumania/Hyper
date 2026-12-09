@@ -24,6 +24,9 @@ type Entry struct {
 	Name        string `json:"name"`
 	Country     string `json:"country"`
 	ReleaseType string `json:"releaseType"`
+	Platform    string `json:"platform,omitempty"`
+	PlatformID  string `json:"-"`
+	Region      string `json:"region,omitempty"`
 	Season      *int   `json:"season,omitempty"`
 	Episode     *int   `json:"episode,omitempty"`
 	// Date is the Local day as YYYY-MM-DD, empty for TBA.
@@ -51,6 +54,8 @@ type Calendar struct {
 	Q        *db.Queries
 	Settings settings.Store
 	Now      func() time.Time
+	// GameRegion maps a Region to the region name of game Releases.
+	GameRegion func(country string) string
 }
 
 // Entries returns the user's entries sorted by day, TBA last.
@@ -66,19 +71,19 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	if err != nil {
 		return nil, err
 	}
-	rows, err := c.Q.ListCalendarReleases(ctx, db.ListCalendarReleasesParams{Region: region, Lang: lang, InstanceLang: instance, ItemID: f.ItemID, UserID: u.ID, MediaType: f.MediaType})
+	rows, err := c.Q.ListCalendarReleases(ctx, db.ListCalendarReleasesParams{Region: region, GameRegion: c.GameRegion(region), Lang: lang, InstanceLang: instance, ItemID: f.ItemID, UserID: u.ID, MediaType: f.MediaType})
 	if err != nil {
 		return nil, fmt.Errorf("list calendar releases: %w", err)
 	}
 	loc := c.Location(u)
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, IntPtr(r.Season), IntPtr(r.Episode),
-			LocalDay(r.Date, r.Precision, r.AirZone, r.AirClock, loc), r.Precision})
+		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, r.PlatformName, r.Platform, r.Region, IntPtr(r.Season), IntPtr(r.Episode),
+			LocalDay(r.Date, r.Precision, AirTime{r.AirZone, r.AirClock}, loc), r.Precision})
 	}
 	slices.SortFunc(out, func(a, b Entry) int {
 		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
-			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType),
+			cmp.Compare(a.ItemID, b.ItemID), cmp.Compare(a.Country, b.Country), cmp.Compare(a.ReleaseType, b.ReleaseType), cmp.Compare(a.PlatformID, b.PlatformID), cmp.Compare(a.Region, b.Region),
 			cmp.Compare(deref(a.Season), deref(b.Season)), cmp.Compare(deref(a.Episode), deref(b.Episode)))
 	})
 	return out, nil
@@ -110,17 +115,19 @@ func compareBool(a, b bool) int {
 	return -1
 }
 
-// LocalDay is the one place a Release date becomes the day it falls on in loc: a day-precision date with an Air time
-// (airZone, airClock HH:MM) is shifted from that moment, every other date stays the provider's day.
-func LocalDay(date, precision, airZone, airClock string, loc *time.Location) string {
-	if precision != provider.Day || airZone == "" {
+// AirTime is when a series' episodes become available on their provider day: an IANA Zone and an HH:MM Clock; empty Zone means unknown.
+type AirTime struct{ Zone, Clock string }
+
+// LocalDay is the one place a day-precision date with an Air time shifts to its day in loc; other dates stay as they are.
+func LocalDay(date, precision string, air AirTime, loc *time.Location) string {
+	if precision != provider.Day || air.Zone == "" {
 		return date
 	}
-	zone, err := time.LoadLocation(airZone)
+	zone, err := time.LoadLocation(air.Zone)
 	if err != nil {
 		return date
 	}
-	t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+airClock, zone)
+	t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+air.Clock, zone)
 	if err != nil {
 		return date
 	}
@@ -162,7 +169,7 @@ func (c Calendar) Agenda(u db.User, es []Entry) (upcoming, later []Entry) {
 		switch {
 		case e.Precision == provider.TBA:
 			later = append(later, e)
-		case periodEnd(e) < today:
+		case PeriodEnd(e.Date, e.Precision) < today:
 		case e.Precision == provider.Day || e.Precision == provider.Month:
 			upcoming = append(upcoming, e)
 		default:
@@ -172,13 +179,13 @@ func (c Calendar) Agenda(u db.User, es []Entry) (upcoming, later []Entry) {
 	return upcoming, later
 }
 
-// periodEnd is the last day an imprecise date can mean; such dates are stored as the period's first day.
-func periodEnd(e Entry) string {
-	t, err := time.Parse(time.DateOnly, e.Date)
+// PeriodEnd is the last day an imprecise date can mean; such dates are stored as the period's first day.
+func PeriodEnd(date, precision string) string {
+	t, err := time.Parse(time.DateOnly, date)
 	if err != nil {
-		return e.Date
+		return date
 	}
-	switch e.Precision {
+	switch precision {
 	case provider.Month:
 		t = t.AddDate(0, 1, -1)
 	case provider.Quarter:
