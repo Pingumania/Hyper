@@ -39,6 +39,7 @@ SELECT i.id, i.provider, i.provider_id, i.media_type,
     CAST(COALESCE(r.country, '') AS TEXT) AS country,
     CAST(COALESCE(r.release_type, '') AS TEXT) AS release_type,
     CAST(COALESCE(r.platform, '') AS TEXT) AS platform,
+    CAST(COALESCE(pl.name, r.platform, '') AS TEXT) AS platform_name,
     CAST(COALESCE(r.region, '') AS TEXT) AS region,
     r.season, r.episode,
     CAST(COALESCE(r.date, '') AS TEXT) AS date,
@@ -46,6 +47,7 @@ SELECT i.id, i.provider, i.provider_id, i.media_type,
 FROM items i
 CROSS JOIN (SELECT CAST(?1 AS TEXT) AS region, CAST(?2 AS TEXT) AS game_region) p
 JOIN releases r ON r.item_id = i.id
+LEFT JOIN platforms pl ON pl.provider = i.provider AND pl.id = r.platform
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?3
 LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?4
 WHERE ((CAST(?5 AS INTEGER) = 0 AND i.id IN (SELECT l.item_id FROM library_items l WHERE l.user_id = ?6)) OR i.id = CAST(?5 AS INTEGER))
@@ -59,7 +61,7 @@ WHERE ((CAST(?5 AS INTEGER) = 0 AND i.id IN (SELECT l.item_id FROM library_items
 UNION ALL
 SELECT i.id, i.provider, i.provider_id, i.media_type,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
-    '' AS country, '' AS release_type, '' AS platform, '' AS region, NULL AS season, NULL AS episode,
+    '' AS country, '' AS release_type, '' AS platform, '' AS platform_name, '' AS region, NULL AS season, NULL AS episode,
     CAST(COALESCE(i.shallow_date, '') AS TEXT) AS date,
     i.shallow_precision AS precision, i.air_zone, i.air_clock
 FROM items i
@@ -81,21 +83,22 @@ type ListCalendarReleasesParams struct {
 }
 
 type ListCalendarReleasesRow struct {
-	ID          int64
-	Provider    string
-	ProviderID  string
-	MediaType   string
-	Name        string
-	Country     string
-	ReleaseType string
-	Platform    string
-	Region      string
-	Season      sql.NullInt64
-	Episode     sql.NullInt64
-	Date        string
-	Precision   string
-	AirZone     string
-	AirClock    string
+	ID           int64
+	Provider     string
+	ProviderID   string
+	MediaType    string
+	Name         string
+	Country      string
+	ReleaseType  string
+	Platform     string
+	PlatformName string
+	Region       string
+	Season       sql.NullInt64
+	Episode      sql.NullInt64
+	Date         string
+	Precision    string
+	AirZone      string
+	AirClock     string
 }
 
 // A movie shows its Releases in the Region, else its earliest Release anywhere; a series shows every episode;
@@ -128,6 +131,7 @@ func (q *Queries) ListCalendarReleases(ctx context.Context, arg ListCalendarRele
 			&i.Country,
 			&i.ReleaseType,
 			&i.Platform,
+			&i.PlatformName,
 			&i.Region,
 			&i.Season,
 			&i.Episode,

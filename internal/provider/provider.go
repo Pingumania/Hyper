@@ -114,12 +114,14 @@ type Related struct {
 type Release struct {
 	Country     string
 	ReleaseType string
-	Platform    string
-	Region      string
-	Season      int
-	Episode     int
-	Date        string
-	Precision   string
+	// Platform is the provider's stable platform ID; PlatformName is its display name, Platform when empty.
+	Platform     string
+	PlatformName string
+	Region       string
+	Season       int
+	Episode      int
+	Date         string
+	Precision    string
 }
 
 // Details is Hyper's display-only document for an Item (ADR 0003), stored once as JSON; text that differs by Language belongs on Item.

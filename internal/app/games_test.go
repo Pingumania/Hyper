@@ -113,3 +113,29 @@ func TestSyncRecordsOneGameDateChange(t *testing.T) {
 		}
 	}
 }
+
+func TestGameReleaseKeyIsThePlatformIDNotItsName(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	game := provider.Item{ProviderID: "77", MediaType: provider.Game, Name: "Keyed", OriginalName: "Keyed", Releases: []provider.Release{
+		{Platform: "6", PlatformName: "PC (Microsoft Windows)", Region: "europe", Date: "2026-06-20", Precision: provider.Day}}}
+	id := trackOne(t, a, c, game)
+	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
+	feed := newFeed(t, a, c)
+	renamed := game
+	renamed.Releases = []provider.Release{{Platform: "6", PlatformName: "Windows", Region: "europe", Date: "2026-06-21", Precision: provider.Day}}
+	a.Provider.Add(renamed)
+	a.Do(t, "POST", fmt.Sprintf("/api/items/%d/refresh", id), struct{}{}, c)
+
+	d := decode[httpapi.ItemDetail](t, a.Do(t, "GET", fmt.Sprintf("/api/items/%d", id), nil, c))
+	if len(d.Releases) != 1 || d.Releases[0].Platform != "Windows" || len(d.Releases[0].History) != 1 {
+		t.Fatalf("releases %+v", d.Releases)
+	}
+	if got := changes(t, a, c); len(got) != 1 || got[0].Changes[0].Platform != "Windows" {
+		t.Fatalf("changes %+v", got)
+	}
+	if e := decode[[]httpapi.CalendarEntry](t, a.Do(t, "GET", "/api/calendar/month?month=2026-06", nil, c)); len(e) != 1 || e[0].Platform != "Windows" {
+		t.Fatalf("calendar %+v", e)
+	}
+	assertEvents(t, ics(t, a, feed), `fake:77:6:europe@hyper 20260621 Keyed (Windows\, europe)`)
+}

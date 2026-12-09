@@ -113,6 +113,12 @@ type LoginLink struct {
 	ExpiresAt int64
 }
 
+type Platform struct {
+	Provider string
+	ID       string
+	Name     string
+}
+
 type Release struct {
 	ID          int64
 	ItemID      int64

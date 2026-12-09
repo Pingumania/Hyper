@@ -86,7 +86,7 @@ func (a API) changes(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, c := range rows {
 		g := group(c.ItemID, c.MediaType, c.Name, c.Cover, c.ChangedAt)
-		g.Changes = append(g.Changes, Change{c.Country.String, c.ReleaseType.String, c.Platform.String, c.Region.String,
+		g.Changes = append(g.Changes, Change{c.Country.String, c.ReleaseType.String, c.PlatformName, c.Region.String,
 			calendar.IntPtr(c.Season), calendar.IntPtr(c.Episode), DateChange{c.OldDate.String, c.OldPrecision, c.NewDate.String, c.NewPrecision.String, c.ChangedAt}})
 	}
 	for _, it := range removed {

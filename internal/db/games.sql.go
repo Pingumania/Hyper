@@ -32,3 +32,19 @@ func (q *Queries) InsertGameRelease(ctx context.Context, arg InsertGameReleasePa
 	)
 	return err
 }
+
+const upsertPlatform = `-- name: UpsertPlatform :exec
+INSERT INTO platforms (provider, id, name) VALUES (?, ?, ?)
+ON CONFLICT (provider, id) DO UPDATE SET name = excluded.name
+`
+
+type UpsertPlatformParams struct {
+	Provider string
+	ID       string
+	Name     string
+}
+
+func (q *Queries) UpsertPlatform(ctx context.Context, arg UpsertPlatformParams) error {
+	_, err := q.db.ExecContext(ctx, upsertPlatform, arg.Provider, arg.ID, arg.Name)
+	return err
+}

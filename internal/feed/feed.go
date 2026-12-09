@@ -64,7 +64,7 @@ func Write(w http.ResponseWriter, name string, now time.Time, es []calendar.Entr
 	var events []ical.Event
 	for _, e := range es {
 		// A shallow date is no Release, so it has no stable UID.
-		if e.Precision != provider.Day || e.ReleaseType == "" && e.Platform == "" && e.Episode == nil {
+		if e.Precision != provider.Day || e.ReleaseType == "" && e.PlatformID == "" && e.Episode == nil {
 			continue
 		}
 		uid := []string{e.Provider, e.ProviderID}
@@ -73,8 +73,8 @@ func Write(w http.ResponseWriter, name string, now time.Time, es []calendar.Entr
 			uid = append(uid, e.Country, e.ReleaseType)
 			summary += " (" + e.ReleaseType + ", " + e.Country + ")"
 		}
-		if e.Platform != "" {
-			uid = append(uid, e.Platform, e.Region)
+		if e.PlatformID != "" {
+			uid = append(uid, e.PlatformID, e.Region)
 			summary += " (" + e.Platform + ", " + e.Region + ")"
 		}
 		if e.Episode != nil {
