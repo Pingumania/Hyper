@@ -162,7 +162,7 @@ func (c Calendar) Agenda(u db.User, es []Entry) (upcoming, later []Entry) {
 		switch {
 		case e.Precision == provider.TBA:
 			later = append(later, e)
-		case periodEnd(e) < today:
+		case PeriodEnd(e.Date, e.Precision) < today:
 		case e.Precision == provider.Day || e.Precision == provider.Month:
 			upcoming = append(upcoming, e)
 		default:
@@ -172,13 +172,13 @@ func (c Calendar) Agenda(u db.User, es []Entry) (upcoming, later []Entry) {
 	return upcoming, later
 }
 
-// periodEnd is the last day an imprecise date can mean; such dates are stored as the period's first day.
-func periodEnd(e Entry) string {
-	t, err := time.Parse(time.DateOnly, e.Date)
+// PeriodEnd is the last day an imprecise date can mean; such dates are stored as the period's first day.
+func PeriodEnd(date, precision string) string {
+	t, err := time.Parse(time.DateOnly, date)
 	if err != nil {
-		return e.Date
+		return date
 	}
-	switch e.Precision {
+	switch precision {
 	case provider.Month:
 		t = t.AddDate(0, 1, -1)
 	case provider.Quarter:

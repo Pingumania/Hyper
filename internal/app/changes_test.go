@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -139,6 +140,14 @@ func TestChanges(t *testing.T) {
 func TestSyncTiers(t *testing.T) {
 	later := provider.Item{ProviderID: "movie/2", MediaType: provider.Movie, Name: "Later", OriginalName: "Later", Precision: provider.Day,
 		Releases: []provider.Release{{Country: "US", ReleaseType: provider.Theatrical, Date: "2026-07-01", Precision: provider.Month}}}
+	reissue := matrix
+	reissue.ProviderID = "movie/604"
+	reissue.Releases = append(slices.Clone(matrix.Releases), provider.Release{Country: "JP", ReleaseType: provider.Physical, Date: "2027-03-01", Precision: provider.Day})
+	port := provider.Item{ProviderID: "7", MediaType: provider.Game, Name: "Port", OriginalName: "Port", Precision: provider.Day,
+		Releases: []provider.Release{
+			{Platform: "PC", Region: "worldwide", Date: "2025-02-01", Precision: provider.Day},
+			{Platform: "Switch", Region: "worldwide", Date: "2027-07-01", Precision: provider.Quarter},
+		}}
 	for _, tc := range []struct {
 		name     string
 		it       provider.Item
@@ -148,6 +157,8 @@ func TestSyncTiers(t *testing.T) {
 		{"upcoming within 90 days is daily", duneThree, 23 * time.Hour, 24 * time.Hour},
 		{"imprecise date is weekly", later, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
 		{"Released movie is monthly", matrix, 29 * 24 * time.Hour, 30 * 24 * time.Hour},
+		{"Released movie with a later Release is weekly", reissue, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
+		{"Released game with an imprecise port is weekly", port, 6 * 24 * time.Hour, 7 * 24 * time.Hour},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := apptest.New(t)
