@@ -1,5 +1,5 @@
 import { queryOptions, type InfiniteData, type QueryClient, type QueryKey } from '@tanstack/svelte-query';
-import type { Client } from './api/client.ts';
+import { getAll, type Client } from './api/client.ts';
 import type { Collection, ItemSummary, Page } from './api/types.ts';
 
 /** '' is the whole list, newest tracked first. */
@@ -9,8 +9,7 @@ export const libraryKey = (list: List) => ['library', list] as const;
 export const collectionKey = (id: number, list: List = '') => ['collection', id, list] as const;
 export const collectionsKey = ['collections'] as const;
 
-// shortcut: loads the first 200 Collections only, add paging when users keep more.
-export const collectionsQuery = (api: Client) => queryOptions({ queryKey: collectionsKey, queryFn: () => api.get<Page<Collection>>('/api/collections?limit=200') });
+export const collectionsQuery = (api: Client) => queryOptions({ queryKey: collectionsKey, queryFn: () => getAll<Collection>(api, '/api/collections') });
 
 /** Returns the edited Item, or null to drop it from lists. */
 type Edit = (item: ItemSummary) => ItemSummary | null;

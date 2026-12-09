@@ -1,5 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, createClient } from './client.ts';
+import { ApiError, createClient, getAll } from './client.ts';
+
+describe('getAll', () => {
+	it('loads every page of a paged list', async () => {
+		const fetch = vi.fn(async (input: RequestInfo | URL) => {
+			const offset = Number(new URL(String(input), 'http://x').searchParams.get('offset'));
+			return Response.json({ items: offset === 0 ? [1, 2] : [3], total: 3 });
+		});
+		const api = createClient({ fetch, onUnauthorized: () => {} });
+
+		await expect(getAll<number>(api, '/api/users', 2)).resolves.toEqual({ items: [1, 2, 3], total: 3 });
+		expect(fetch.mock.calls.map(([p]) => String(p))).toEqual(['/api/users?offset=0&limit=2', '/api/users?offset=2&limit=2']);
+	});
+});
 
 function fakeFetch(res: Response) {
 	return vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => res);
