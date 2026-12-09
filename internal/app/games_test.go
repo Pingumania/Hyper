@@ -99,6 +99,7 @@ func TestSyncRecordsOneGameDateChange(t *testing.T) {
 		t.Fatalf("fetches = %d, want 3", n)
 	}
 
+	a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c)
 	got := changes(t, a, c)
 	want := httpapi.Change{Platform: "PC", Region: "europe", DateChange: httpapi.DateChange{
 		OldDate: "2025-11-14", OldPrecision: "day", NewDate: "2025-11-21", NewPrecision: "day", ChangedAt: apptest.Start.Add(time.Hour).Unix()}}
