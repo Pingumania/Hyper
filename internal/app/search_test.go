@@ -60,6 +60,19 @@ func TestSearchRanksLibraryThenExactThenPrefixThenPopularity(t *testing.T) {
 	}
 }
 
+func TestExactMatchIgnoresNonASCIICase(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	vital := dated("movie/1", "Élan Vital", provider.Movie, "", provider.TBA)
+	vital.Popularity = 5
+	a.Provider.Add(vital, dated("movie/2", "Élan", provider.Movie, "", provider.TBA))
+	search(t, a, c, "lan")
+
+	if got, want := searchNames(t, a, c, "local=1&q=%C3%A9lan"), "[Élan Élan Vital]"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
 func TestEverywhereAppendsProviderResultsAndFiltersMediaType(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
