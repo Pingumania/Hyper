@@ -288,7 +288,7 @@ func TestSecretNeverInErrors(t *testing.T) {
 
 func TestRegion(t *testing.T) {
 	for country, want := range map[string]string{"DE": "europe", "GB": "europe", "US": "north_america", "JP": "japan", "AU": "australia", "BR": "brazil", "KR": "korea", "ZA": ""} {
-		if got := igdb.Region(country); got != want {
+		if got := (&igdb.Client{}).GameRegion(country); got != want {
 			t.Errorf("%s: got %q, want %q", country, got, want)
 		}
 	}

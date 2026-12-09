@@ -120,5 +120,5 @@ func init() {
 	}
 }
 
-// Region is the IGDB release region for a Region country code, or "" when only worldwide Releases apply.
-func Region(country string) string { return countryRegions[country] }
+// GameRegion is the IGDB release region for a Region country code, or "" when only worldwide Releases apply.
+func (c *Client) GameRegion(country string) string { return countryRegions[country] }
