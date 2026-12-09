@@ -17,7 +17,8 @@
 		{ href: '/calendar', label: 'Calendar' },
 		{ href: '/discover', label: 'Discover' },
 		{ href: '/preferences', label: 'Preferences' },
-		{ href: '/about', label: 'About' }
+		{ href: '/about', label: 'About' },
+		{ href: '/admin', label: 'Admin', admin: true }
 	];
 
 	async function logout() {
@@ -32,7 +33,7 @@
 		<header class="border-b border-zinc-800 bg-zinc-900">
 			<nav class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2" aria-label="Main">
 				<a href="/" class="mr-4 text-lg font-semibold text-white">Hyper</a>
-				{#each nav as item (item.href)}
+				{#each nav.filter((i) => !i.admin || me.data.role === 'admin') as item (item.href)}
 					<a
 						href={item.href}
 						aria-current={page.url.pathname === item.href ? 'page' : undefined}
