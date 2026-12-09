@@ -52,8 +52,10 @@ func (a API) patchUser(w http.ResponseWriter, r *http.Request) {
 		Role     *string `json:"role"`
 		Disabled *bool   `json:"disabled"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		http.Error(w, `body must be {"role"?: "admin"|"user", "disabled"?: bool}`, http.StatusBadRequest)
 		return
 	}
 	if req.Role != nil && *req.Role != "admin" && *req.Role != "user" {
