@@ -17,7 +17,6 @@ import (
 	"hyper/internal/catalog"
 	"hyper/internal/db"
 	"hyper/internal/provider"
-	"hyper/internal/provider/igdb"
 	"hyper/internal/settings"
 )
 
@@ -380,7 +379,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if row.MediaType == provider.Game {
-		rels, err := a.Q.ListGameReleases(r.Context(), db.ListGameReleasesParams{Region: igdb.Region(v.region), ItemID: id})
+		rels, err := a.Q.ListGameReleases(r.Context(), db.ListGameReleasesParams{Region: a.Catalog.GameRegion(v.region), ItemID: id})
 		if err != nil {
 			internalError(w, err)
 			return

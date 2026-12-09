@@ -47,6 +47,18 @@ func (c *Catalog) provider(name string) provider.Provider {
 	return nil
 }
 
+// GameRegion is the game release region for a Region from the first provider that maps it.
+func (c *Catalog) GameRegion(country string) string {
+	for _, p := range c.Providers {
+		if g, ok := p.(provider.GameRegioner); ok {
+			if r := g.GameRegion(country); r != "" {
+				return r
+			}
+		}
+	}
+	return ""
+}
+
 // lookup runs fn once per key across concurrent callers, detached from any single caller's cancellation.
 func (c *Catalog) lookup(ctx context.Context, key string, fn func(context.Context) (any, error)) (any, error) {
 	ch := c.group.DoChan(key, func() (any, error) {

@@ -25,6 +25,11 @@ type Fake struct {
 
 func (f *Fake) Name() string { return "fake" }
 
+// GameRegion maps the few Regions tests use to IGDB-style region names.
+func (f *Fake) GameRegion(country string) string {
+	return map[string]string{"US": "north_america", "DE": "europe", "GB": "europe", "JP": "japan"}[country]
+}
+
 // Add stores full Items, replacing any with the same ProviderID; Search returns them shallow.
 func (f *Fake) Add(items ...provider.Item) {
 	f.mu.Lock()
