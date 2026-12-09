@@ -3,6 +3,7 @@ package app_test
 import (
 	"fmt"
 	"net/http"
+	"reflect"
 	"testing"
 	"time"
 
@@ -100,7 +101,7 @@ func TestItemTextFollowsUserLanguage(t *testing.T) {
 	if en.Name != "The Matrix" || en.Summary != matrix.Summary || string(en.Genres) != `["Action","Science Fiction"]` {
 		t.Fatalf("en detail %+v", en)
 	}
-	if string(de.Details) != string(en.Details) || len(de.Releases) != len(en.Releases) || de.PrimaryReleaseDate != en.PrimaryReleaseDate {
+	if !reflect.DeepEqual(de.Details, en.Details) || len(de.Releases) != len(en.Releases) || de.PrimaryReleaseDate != en.PrimaryReleaseDate {
 		t.Fatalf("language-neutral data differs: %+v vs %+v", de, en)
 	}
 	if got := names(items(t, a, anna, "/api/library")); got != "[Matrix]" {

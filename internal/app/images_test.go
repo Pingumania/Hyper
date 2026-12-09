@@ -3,6 +3,8 @@ package app_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"image"
 	"image/color"
@@ -62,6 +64,16 @@ func (o *origin) Hits(path string) int {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	return o.hits[path]
+}
+
+func (o *origin) Total() int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	n := 0
+	for _, h := range o.hits {
+		n += h
+	}
+	return n
 }
 
 func withCover(it provider.Item, cover string) provider.Item {
@@ -185,5 +197,111 @@ func TestDeleteItemImagesRemovesCachedFiles(t *testing.T) {
 	get(t, a, c, m.Cover)
 	if n := o.Hits("/matrix.png"); n != 2 {
 		t.Fatalf("origin hit %d times, want 2", n)
+	}
+}
+
+func withDetailImages(it provider.Item, o *origin) provider.Item {
+	it.Details = provider.Details{
+		Videos:      []provider.Video{{Name: "Trailer", URL: "https://www.youtube.com/watch?v=x", Thumbnail: o.URL + "/thumb.png"}},
+		Screenshots: []string{o.URL + "/shot.png"},
+		Artwork:     []string{o.URL + "/art.png"},
+	}
+	return it
+}
+
+func detailImages(d *httpapi.Details) []httpapi.Image {
+	return []httpapi.Image{d.Videos[0].Thumbnail, d.Screenshots[0], d.Artwork[0]}
+}
+
+func TestDetailImagesGoThroughImageRoute(t *testing.T) {
+	a := apptest.New(t)
+	o := newOrigin(t, 16)
+	a.Provider.Add(withDetailImages(matrix, o))
+	c := a.LoginAdmin(t)
+	id := search(t, a, c, "matrix")[0].ID
+
+	d := detail(t, a, c, id).Details
+	if d == nil || len(d.Videos) != 1 || len(d.Screenshots) != 1 || len(d.Artwork) != 1 {
+		t.Fatalf("details %+v", d)
+	}
+	if d.Videos[0].URL != "https://www.youtube.com/watch?v=x" {
+		t.Fatalf("video link %q", d.Videos[0].URL)
+	}
+	refs := detailImages(d)
+	for i, ref := range refs {
+		if !strings.HasPrefix(ref.URL, fmt.Sprintf("/images/%d/", id)) || ref.Blurhash != "" {
+			t.Fatalf("image %d before first request %+v", i, ref)
+		}
+		for range 2 {
+			if res := get(t, a, c, ref.URL); res.Code != http.StatusOK {
+				t.Fatalf("%s: status %d", ref.URL, res.Code)
+			}
+		}
+	}
+	for _, p := range []string{"/thumb.png", "/shot.png", "/art.png"} {
+		if n := o.Hits(p); n != 1 {
+			t.Fatalf("%s: origin hit %d times", p, n)
+		}
+	}
+	for i, ref := range detailImages(detail(t, a, c, id).Details) {
+		if ref.URL != refs[i].URL || len(ref.Blurhash) < 6 {
+			t.Fatalf("image %d after fetch %+v", i, ref)
+		}
+	}
+}
+
+func TestDetailImagesOfTrackedItemsAreEvictedAndPurged(t *testing.T) {
+	a := apptest.New(t)
+	o := newOrigin(t, 300)
+	it := withCover(withDetailImages(matrix, o), o.URL+"/cover.png")
+	c := a.LoginAdmin(t)
+	track(t, a, c, "/api/library", it)
+	m := search(t, a, c, "matrix")[0]
+	refs := detailImages(detail(t, a, c, m.ID).Details)
+	get(t, a, c, m.Cover)
+	for _, ref := range refs {
+		a.Clock.Advance(time.Second)
+		get(t, a, c, ref.URL)
+	}
+
+	// Only the cover of a tracked Item is pinned; the 1 MB cap evicts the least recently used detail images, thumbnail and screenshot.
+	a.Env["HYPER_IMAGE_CACHE_CAP_MB"] = "1"
+	if err := a.Worker.RunOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	get(t, a, c, m.Cover)
+	get(t, a, c, refs[1].URL)
+	if n, s := o.Hits("/cover.png"), o.Hits("/shot.png"); n != 1 || s != 2 {
+		t.Fatalf("cover hit %d times, screenshot %d times", n, s)
+	}
+
+	if err := a.Worker.Images.DeleteItem(context.Background(), m.ID); err != nil {
+		t.Fatal(err)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(a.DataDir, "images", fmt.Sprint(m.ID))); len(entries) != 0 {
+		t.Fatalf("files kept: %v", entries)
+	}
+}
+
+func TestImageRouteRefusesURLsNotInTheItem(t *testing.T) {
+	a := apptest.New(t)
+	o := newOrigin(t, 8)
+	a.Provider.Add(withDetailImages(matrix, o), withCover(undated, o.URL+"/other.png"))
+	c := a.LoginAdmin(t)
+	got := search(t, a, c, "matrix")
+	other := got[1].Cover
+	if d := detail(t, a, c, got[0].ID).Details; d == nil || len(d.Screenshots) != 1 {
+		t.Fatalf("details %+v", d)
+	}
+
+	// Under the first Item: the second Item's cover key, and the key of an origin URL no Item stores.
+	sum := sha256.Sum256([]byte(o.URL + "/evil.png"))
+	for _, path := range []string{fmt.Sprintf("/images/%d/%s", got[0].ID, other[strings.LastIndex(other, "/")+1:]), fmt.Sprintf("/images/%d/%s", got[0].ID, hex.EncodeToString(sum[:8]))} {
+		if res := get(t, a, c, path); res.Code != http.StatusNotFound {
+			t.Fatalf("%s: status %d", path, res.Code)
+		}
+	}
+	if n := o.Total(); n != 0 {
+		t.Fatalf("origin hit %d times", n)
 	}
 }

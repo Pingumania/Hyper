@@ -172,7 +172,7 @@ func (g gameDetails) details() provider.Details {
 		}
 	}
 	for _, v := range g.Videos {
-		d.Videos = append(d.Videos, provider.Video{Name: v.Name, URL: "https://www.youtube.com/watch?v=" + v.VideoID})
+		d.Videos = append(d.Videos, provider.Video{Name: v.Name, URL: "https://www.youtube.com/watch?v=" + v.VideoID, Thumbnail: "https://i.ytimg.com/vi/" + v.VideoID + "/hqdefault.jpg"})
 	}
 	for _, s := range g.Screenshots {
 		d.Screenshots = append(d.Screenshots, s.url("screenshot_big"))

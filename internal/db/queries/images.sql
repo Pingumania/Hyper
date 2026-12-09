@@ -1,5 +1,5 @@
--- name: GetItemCover :one
-SELECT cover FROM items WHERE id = ?;
+-- name: GetItemImageSources :one
+SELECT cover, details FROM items WHERE id = ?;
 
 -- name: TouchImage :execrows
 UPDATE images SET last_used_at = ? WHERE path = ?;

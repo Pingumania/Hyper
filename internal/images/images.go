@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
@@ -26,6 +27,7 @@ import (
 	"github.com/buckket/go-blurhash"
 
 	"hyper/internal/db"
+	"hyper/internal/provider"
 )
 
 // MaxBytes caps one image fetched from a provider.
@@ -59,7 +61,7 @@ func (c *Cache) Ref(ctx context.Context, itemID int64, src string) (url, hash st
 	return "/images/" + p, hash
 }
 
-// ServeHTTP serves GET /images/{item}/{key} from disk, fetching the Item's cover on first request.
+// ServeHTTP serves GET /images/{item}/{key} from disk, fetching on first request; only image URLs the Item itself stores are ever fetched.
 func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	itemID, err := strconv.ParseInt(r.PathValue("item"), 10, 64)
 	if err != nil {
@@ -67,16 +69,16 @@ func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := db.New(c.DB)
-	src, err := q.GetItemCover(r.Context(), itemID)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && (src == "" || path(itemID, src) != r.PathValue("item")+"/"+r.PathValue("key"))) {
-		http.NotFound(w, r)
-		return
-	}
+	p := r.PathValue("item") + "/" + r.PathValue("key")
+	src, err := source(r.Context(), q, itemID, p)
 	if err != nil {
 		internalError(w, err)
 		return
 	}
-	p := path(itemID, src)
+	if src == "" {
+		http.NotFound(w, r)
+		return
+	}
 	data, err := c.load(r.Context(), q, p)
 	if err != nil {
 		internalError(w, err)
@@ -93,6 +95,31 @@ func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	w.Write(data)
+}
+
+// source returns the image URL of the Item's cover or details whose path is p, or "" when the Item has none.
+func source(ctx context.Context, q *db.Queries, itemID int64, p string) (string, error) {
+	row, err := q.GetItemImageSources(ctx, itemID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	var d provider.Details
+	if err := json.Unmarshal([]byte(row.Details), &d); err != nil {
+		return "", fmt.Errorf("decode details: %w", err)
+	}
+	srcs := append([]string{row.Cover}, append(d.Screenshots, d.Artwork...)...)
+	for _, v := range d.Videos {
+		srcs = append(srcs, v.Thumbnail)
+	}
+	for _, src := range srcs {
+		if src != "" && path(itemID, src) == p {
+			return src, nil
+		}
+	}
+	return "", nil
 }
 
 // load returns the cached file and marks it used, or nil when it is not cached.

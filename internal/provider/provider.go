@@ -177,11 +177,12 @@ type Credit struct {
 	Role string `json:"role,omitempty"`
 }
 
-// Video is a trailer or other video; Type is the provider's kind, such as Trailer or Teaser.
+// Video is a trailer or other video; Type is the provider's kind, such as Trailer or Teaser. Thumbnail is an image URL, empty when the host offers none without an API call.
 type Video struct {
-	Name string `json:"name"`
-	Type string `json:"type,omitempty"`
-	URL  string `json:"url"`
+	Name      string `json:"name"`
+	Type      string `json:"type,omitempty"`
+	URL       string `json:"url"`
+	Thumbnail string `json:"thumbnail,omitempty"`
 }
 
 // Rating is a provider score from 0 to 100 and how many votes it has.

@@ -44,12 +44,11 @@ func TestDetailReturnsDetailsSourceAndRelatedItems(t *testing.T) {
 	id := search(t, a, c, "the+matrix")[0].ID
 
 	d := detail(t, a, c, id)
-	var details provider.Details
-	if err := json.Unmarshal(d.Details, &details); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(details, matrixDetails) {
-		t.Fatalf("details %+v", details)
+	// Videos and artwork are reshaped for the image route; the images tests cover them.
+	want := matrixDetails
+	want.Videos, want.Artwork = nil, nil
+	if d.Details == nil || !reflect.DeepEqual(d.Details.Details, want) || len(d.Details.Videos) != 1 || len(d.Details.Artwork) != 1 {
+		t.Fatalf("details %+v", d.Details)
 	}
 	if d.Source != "fake" || d.RefreshedAt != apptest.Start.Unix() {
 		t.Fatalf("source %q refreshed %d", d.Source, d.RefreshedAt)

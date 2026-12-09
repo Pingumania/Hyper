@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -99,8 +100,8 @@ func TestOpenFetchesOnceAndShowsReleases(t *testing.T) {
 	if d.Tagline != "Believe the unbelievable." || d.Summary != matrix.Summary || len(d.Releases) != 4 {
 		t.Fatalf("detail %+v", d)
 	}
-	if string(d.Details) != `{"runtime":136}` || string(d.Genres) != `["Action","Science Fiction"]` {
-		t.Fatalf("details %s, genres %v", d.Details, d.Genres)
+	if d.Details == nil || !reflect.DeepEqual(*d.Details, httpapi.Details{Details: provider.Details{Runtime: 136}}) || string(d.Genres) != `["Action","Science Fiction"]` {
+		t.Fatalf("details %+v, genres %s", d.Details, d.Genres)
 	}
 	// Region defaults to US: earliest US Release, not the earlier AU one.
 	if d.PrimaryReleaseDate != "1999-03-31" {

@@ -75,7 +75,7 @@ func (e extras) details(path, imdbID string) provider.Details {
 	for _, v := range e.Videos.Results {
 		switch v.Site {
 		case "YouTube":
-			d.Videos = append(d.Videos, provider.Video{Name: v.Name, Type: v.Type, URL: "https://www.youtube.com/watch?v=" + url.QueryEscape(v.Key)})
+			d.Videos = append(d.Videos, provider.Video{Name: v.Name, Type: v.Type, URL: "https://www.youtube.com/watch?v=" + url.QueryEscape(v.Key), Thumbnail: "https://i.ytimg.com/vi/" + url.PathEscape(v.Key) + "/hqdefault.jpg"})
 		case "Vimeo":
 			d.Videos = append(d.Videos, provider.Video{Name: v.Name, Type: v.Type, URL: "https://vimeo.com/" + url.PathEscape(v.Key)})
 		}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -39,6 +40,54 @@ func (a API) withImage(ctx context.Context, s ItemSummary) ItemSummary {
 	return s
 }
 
+// Image is an image route URL and its BlurHash, which is empty until the image is first loaded.
+type Image struct {
+	URL      string `json:"url"`
+	Blurhash string `json:"blurhash"`
+}
+
+// Video is provider.Video with its thumbnail served through the image route; URL stays the video's own link.
+type Video struct {
+	provider.Video
+	Thumbnail Image `json:"thumbnail,omitzero"`
+}
+
+// Details is provider.Details with every image served through the image route.
+type Details struct {
+	provider.Details
+	Videos      []Video `json:"videos,omitempty"`
+	Screenshots []Image `json:"screenshots,omitempty"`
+	Artwork     []Image `json:"artwork,omitempty"`
+}
+
+func (a API) details(ctx context.Context, itemID int64, stored string) (*Details, error) {
+	if nonEmpty(stored) == nil {
+		return nil, nil
+	}
+	d := Details{}
+	if err := json.Unmarshal([]byte(stored), &d.Details); err != nil {
+		return nil, fmt.Errorf("decode details: %w", err)
+	}
+	image := func(src string) Image {
+		url, hash := a.Images.Ref(ctx, itemID, src)
+		return Image{url, hash}
+	}
+	for _, v := range d.Details.Videos {
+		out := Video{Video: v}
+		if v.Thumbnail != "" {
+			out.Thumbnail = image(v.Thumbnail)
+		}
+		d.Videos = append(d.Videos, out)
+	}
+	for _, s := range d.Details.Screenshots {
+		d.Screenshots = append(d.Screenshots, image(s))
+	}
+	for _, s := range d.Details.Artwork {
+		d.Artwork = append(d.Artwork, image(s))
+	}
+	return &d, nil
+}
+
 // Release is keyed by country and Release type for movies, by platform and IGDB region for games, by season and episode for series.
 type Release struct {
 	Country     string `json:"country,omitempty"`
@@ -70,8 +119,7 @@ type ItemDetail struct {
 	Tagline  string          `json:"tagline,omitempty"`
 	Genres   json.RawMessage `json:"genres,omitempty"`
 	Keywords json.RawMessage `json:"keywords,omitempty"`
-	// Details is provider.Details as stored.
-	Details  json.RawMessage `json:"details,omitempty"`
+	Details  *Details        `json:"details,omitempty"`
 	Releases []Release       `json:"releases"`
 	Related  []RelatedItem   `json:"related,omitempty"`
 	// Source is the provider the data comes from; RefreshedAt is its last fetch in unix seconds.
@@ -246,7 +294,11 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	d := ItemDetail{
 		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
 		Summary:     row.Summary, Tagline: row.Tagline,
-		Genres: nonEmpty(row.Genres), Keywords: nonEmpty(row.Keywords), Details: nonEmpty(row.Details), Releases: []Release{},
+		Genres: nonEmpty(row.Genres), Keywords: nonEmpty(row.Keywords), Releases: []Release{},
+	}
+	if d.Details, err = a.details(r.Context(), id, row.Details); err != nil {
+		internalError(w, err)
+		return
 	}
 	src, err := a.Q.GetItemSource(r.Context(), id)
 	if err != nil {
