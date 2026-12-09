@@ -35,7 +35,7 @@ ORDER BY country, date;
 -- The Primary release date is the earliest dated Release in the Region, else the earliest anywhere, else the shallow date.
 
 -- name: GetItem :one
-SELECT i.id, i.media_type, i.depth, i.cover,
+SELECT i.id, i.media_type, i.depth, i.cover, i.original_name,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     CAST(COALESCE(NULLIF(t.summary, ''), f.summary, '') AS TEXT) AS summary,
     CAST(COALESCE(NULLIF(t.tagline, ''), f.tagline, '') AS TEXT) AS tagline,

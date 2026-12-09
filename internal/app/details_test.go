@@ -107,3 +107,17 @@ func TestRefetchReplacesRelatedItems(t *testing.T) {
 		t.Fatalf("related %+v", got)
 	}
 }
+
+func TestDetailShowsOriginalNameOnlyWhenItDiffers(t *testing.T) {
+	a := apptest.New(t)
+	spirited := provider.Item{ProviderID: "movie/129", MediaType: provider.Movie, Name: "Spirited Away", OriginalName: "千と千尋の神隠し", OriginalLang: "ja", Precision: provider.TBA}
+	a.Provider.Add(spirited, matrix)
+	c := a.LoginAdmin(t)
+
+	if d := detail(t, a, c, search(t, a, c, "spirited")[0].ID); d.OriginalName != "千と千尋の神隠し" {
+		t.Fatalf("original name %q", d.OriginalName)
+	}
+	if d := detail(t, a, c, search(t, a, c, "the+matrix")[0].ID); d.OriginalName != "" {
+		t.Fatalf("original name %q repeats the name", d.OriginalName)
+	}
+}

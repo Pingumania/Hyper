@@ -115,13 +115,15 @@ type DateChange struct {
 // ItemDetail is GET /api/items/{id}; empty fields are omitted.
 type ItemDetail struct {
 	ItemSummary
-	Summary  string          `json:"summary,omitempty"`
-	Tagline  string          `json:"tagline,omitempty"`
-	Genres   json.RawMessage `json:"genres,omitempty"`
-	Keywords json.RawMessage `json:"keywords,omitempty"`
-	Details  *Details        `json:"details,omitempty"`
-	Releases []Release       `json:"releases"`
-	Related  []RelatedItem   `json:"related,omitempty"`
+	// OriginalName is set only when it differs from Name.
+	OriginalName string          `json:"originalName,omitempty"`
+	Summary      string          `json:"summary,omitempty"`
+	Tagline      string          `json:"tagline,omitempty"`
+	Genres       json.RawMessage `json:"genres,omitempty"`
+	Keywords     json.RawMessage `json:"keywords,omitempty"`
+	Details      *Details        `json:"details,omitempty"`
+	Releases     []Release       `json:"releases"`
+	Related      []RelatedItem   `json:"related,omitempty"`
 	// Source is the provider the data comes from; RefreshedAt is its last fetch in unix seconds.
 	Source      string `json:"source"`
 	RefreshedAt int64  `json:"refreshedAt,omitempty"`
@@ -295,6 +297,9 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		ItemSummary: a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, ""}),
 		Summary:     row.Summary, Tagline: row.Tagline,
 		Genres: nonEmpty(row.Genres), Keywords: nonEmpty(row.Keywords), Releases: []Release{},
+	}
+	if row.OriginalName != row.Name {
+		d.OriginalName = row.OriginalName
 	}
 	if d.Details, err = a.details(r.Context(), id, row.Details); err != nil {
 		internalError(w, err)
