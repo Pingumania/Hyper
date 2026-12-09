@@ -24,7 +24,7 @@ import (
 
 type Config struct {
 	DB *sql.DB
-	// Now is the only time source; every time decision goes through it.
+	// Now is the only time source; every time decision goes through it. The zone of its times is the instance time zone (time.Now gives TZ).
 	Now func() time.Time
 	// Getenv reads the env overrides for instance settings.
 	Getenv func(string) string

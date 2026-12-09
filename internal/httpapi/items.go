@@ -284,7 +284,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		u := auth.User(r.Context())
-		loc := calendar.Location(u)
+		loc := a.Calendar.Location(u)
 		today := a.Calendar.Today(u)
 		for _, rel := range rels {
 			season, episode := int(rel.Season), int(rel.Episode)

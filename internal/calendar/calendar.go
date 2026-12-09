@@ -70,7 +70,7 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	if err != nil {
 		return nil, fmt.Errorf("list calendar releases: %w", err)
 	}
-	loc := Location(u)
+	loc := c.Location(u)
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, IntPtr(r.Season), IntPtr(r.Episode),
@@ -127,19 +127,19 @@ func LocalDay(date, precision, airZone, airClock string, loc *time.Location) str
 	return t.In(loc).Format(time.DateOnly)
 }
 
-// Location is the user's Time zone, else the instance time zone (TZ).
-func Location(u db.User) *time.Location {
+// Location is the user's Time zone, else the instance time zone: the zone of Now, which main gives as TZ.
+func (c Calendar) Location(u db.User) *time.Location {
 	if u.TimeZone.Valid {
 		if l, err := time.LoadLocation(u.TimeZone.String); err == nil {
 			return l
 		}
 	}
-	return time.Local
+	return c.Now().Location()
 }
 
 // Today is the user's current day in their Time zone.
 func (c Calendar) Today(u db.User) string {
-	return c.Now().In(Location(u)).Format(time.DateOnly)
+	return c.Now().In(c.Location(u)).Format(time.DateOnly)
 }
 
 // Month keeps day and month precision entries in month (YYYY-MM); month precision ones span it as a banner.
