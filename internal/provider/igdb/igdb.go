@@ -125,16 +125,20 @@ type game struct {
 	Name    string `json:"name"`
 	Summary string `json:"summary"`
 	// Hypes counts follows before release and TotalRatingCount ratings after, so their sum is how many people care.
-	Hypes            float64 `json:"hypes"`
-	TotalRatingCount float64 `json:"total_rating_count"`
+	Hypes            float64           `json:"hypes"`
+	TotalRatingCount float64           `json:"total_rating_count"`
+	Cover            expanded[image]   `json:"cover"`
+	ReleaseDates     list[releaseDate] `json:"release_dates"`
 }
 
-// shortcut: no cover or genres for games, since the recorded games hold only cover and genre IDs; expand cover.image_id and genres.name once fixtures with them are recorded.
 func (g game) item(rels []provider.Release) provider.Item {
 	it := provider.Item{
 		ProviderID: strconv.Itoa(g.ID), MediaType: provider.Game,
 		Name: g.Name, OriginalName: g.Name, Summary: g.Summary,
 		Precision: provider.TBA, Popularity: g.Hypes + g.TotalRatingCount,
+	}
+	if g.Cover.Ok && g.Cover.V.ImageID != "" {
+		it.Cover = g.Cover.V.url("cover_big")
 	}
 	for _, r := range rels {
 		if r.Date != "" && (it.Date == "" || r.Date < it.Date) {
@@ -147,12 +151,8 @@ func (g game) item(rels []provider.Release) provider.Item {
 const releaseFields = "y,m,d,human,date_format,status,platform,release_region"
 
 func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Item, error) {
-	var res []struct {
-		game
-		ReleaseDates []releaseDate `json:"release_dates"`
-	}
-	q := fmt.Sprintf("search %s; fields name,summary,hypes,total_rating_count,release_dates.%s; limit 20;",
-		strconv.Quote(query), strings.ReplaceAll(releaseFields, ",", ",release_dates."))
+	var res []game
+	q := fmt.Sprintf("search %s; fields summary,%s; limit 20;", strconv.Quote(query), relatedFields)
 	if err := c.post(ctx, "games", q, &res); err != nil {
 		return nil, err
 	}
@@ -168,8 +168,8 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 	if err != nil {
 		return provider.Item{}, fmt.Errorf("igdb fetch %q: %w", providerID, provider.ErrNotFound)
 	}
-	var games []game
-	if err := c.post(ctx, "games", fmt.Sprintf("fields *; where id = %d;", id), &games); err != nil {
+	var games []gameDetails
+	if err := c.post(ctx, "games", fmt.Sprintf("fields *,%s; where id = %d;", detailFields, id), &games); err != nil {
 		return provider.Item{}, err
 	}
 	if len(games) == 0 {
@@ -179,9 +179,18 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 	if err := c.post(ctx, "release_dates", fmt.Sprintf("fields %s; where game = %d; limit 500;", releaseFields, id), &rds); err != nil {
 		return provider.Item{}, err
 	}
+	ttb, err := c.timeToBeat(ctx, id)
+	if err != nil {
+		return provider.Item{}, err
+	}
+	g := games[0]
 	rels := releases(rds)
-	it := games[0].item(rels)
+	it := g.item(rels)
 	it.Releases = rels
+	it.Genres, it.Keywords = names(g.Genres), names(g.Keywords)
+	it.Details = g.details()
+	it.Details.TimeToBeat = ttb
+	it.Related = g.related()
 	return it, nil
 }
 
