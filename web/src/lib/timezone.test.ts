@@ -3,7 +3,7 @@ import { createClient } from './api/client.ts';
 import type { Me } from './api/types.ts';
 import { adoptBrowserTimeZone } from './timezone.ts';
 
-const me: Me = { username: 'ada', role: 'user', region: 'US', language: 'en', timeZone: '' };
+const me: Me = { username: 'ada', role: 'user', region: 'US', language: 'en', timeZone: '', hasFeed: false };
 
 function server() {
 	const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
