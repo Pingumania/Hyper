@@ -26,8 +26,9 @@ const (
 )
 
 var (
-	whereID   = regexp.MustCompile(`where id = (\d+);`)
-	whereGame = regexp.MustCompile(`where game = (\d+);`)
+	whereID     = regexp.MustCompile(`where id = (\d+);`)
+	whereGame   = regexp.MustCompile(`where game = (\d+);`)
+	whereGameID = regexp.MustCompile(`where game_id = (\d+);`)
 )
 
 // replay serves the recorded layout: games by ID, release dates by game, and searches from root/handmade.
@@ -62,8 +63,14 @@ func replay(t *testing.T, root string, tokens *atomic.Int32) *igdb.Client {
 			file = "v4/games/" + whereID.FindStringSubmatch(body)[1] + ".json"
 		case r.URL.Path == "/v4/release_dates" && whereGame.MatchString(body):
 			file = "v4/release_dates/game-" + whereGame.FindStringSubmatch(body)[1] + ".json"
+		case r.URL.Path == "/v4/game_time_to_beats" && whereGameID.MatchString(body):
+			file = "v4/game_time_to_beats/game-" + whereGameID.FindStringSubmatch(body)[1] + ".json"
 		}
 		data, err := os.ReadFile(filepath.Join(root, file))
+		if err != nil {
+			// A hand-made root holds only the files it changes; the rest are recorded.
+			data, err = os.ReadFile(filepath.Join("testdata", file))
+		}
 		if file == "" || err != nil {
 			// IGDB answers an unknown ID with an empty array.
 			data = []byte("[]")

@@ -22,16 +22,59 @@ type series struct {
 	FirstAirDate string  `json:"first_air_date"`
 	Status       string  `json:"status"`
 	Popularity   float64 `json:"popularity"`
-	Genres       []struct {
-		Name string `json:"name"`
-	} `json:"genres"`
-	Seasons []struct {
+	Genres       []named `json:"genres"`
+	Seasons      []struct {
 		Number int `json:"season_number"`
 	} `json:"seasons"`
-	Networks []struct {
-		ID int `json:"id"`
+	CreatedBy []named `json:"created_by"`
+	Networks  []struct {
+		ID   int    `json:"id"`
+		Name string `json:"name"`
 	} `json:"networks"`
-	OriginCountry []string `json:"origin_country"`
+	OriginCountry  []string `json:"origin_country"`
+	EpisodeRunTime []int    `json:"episode_run_time"`
+	LastEpisode    *struct {
+		Runtime int `json:"runtime"`
+	} `json:"last_episode_to_air"`
+	ExternalIDs struct {
+		ImdbID string `json:"imdb_id"`
+		TvdbID int    `json:"tvdb_id"`
+	} `json:"external_ids"`
+	ContentRatings struct {
+		Results []struct {
+			Country string `json:"iso_3166_1"`
+			Rating  string `json:"rating"`
+		} `json:"results"`
+	} `json:"content_ratings"`
+	Similar struct {
+		Results []series `json:"results"`
+	} `json:"similar"`
+	extras
+}
+
+func (s series) details() provider.Details {
+	d := s.extras.details("tv/"+strconv.Itoa(s.ID), s.ExternalIDs.ImdbID)
+	if s.ExternalIDs.TvdbID != 0 {
+		d.Links = append(d.Links, provider.Link{Name: "TheTVDB", URL: "https://thetvdb.com/dereferrer/series/" + strconv.Itoa(s.ExternalIDs.TvdbID)})
+	}
+	// TMDB leaves episode_run_time empty for most series; the latest episode's runtime stands in.
+	if len(s.EpisodeRunTime) > 0 {
+		d.Runtime = s.EpisodeRunTime[0]
+	} else if s.LastEpisode != nil {
+		d.Runtime = s.LastEpisode.Runtime
+	}
+	for _, c := range s.CreatedBy {
+		d.Creators = append(d.Creators, c.Name)
+	}
+	for _, n := range s.Networks {
+		d.Networks = append(d.Networks, n.Name)
+	}
+	for _, r := range s.ContentRatings.Results {
+		if r.Rating != "" {
+			d.AgeRatings = append(d.AgeRatings, provider.AgeRating{System: r.Country, Rating: r.Rating})
+		}
+	}
+	return d
 }
 
 // seriesStatuses maps the TMDB series status values seen in recorded responses.
@@ -81,12 +124,17 @@ func (c *Client) FetchSeries(ctx context.Context, providerID, lang string, skip 
 		return provider.Item{}, fmt.Errorf("tmdb fetch %q: %w", providerID, provider.ErrNotFound)
 	}
 	var s series
-	if err := c.get(ctx, "/3/tv/"+id, url.Values{"language": {lang}}, &s); err != nil {
+	if err := c.get(ctx, "/3/tv/"+id, detailQuery(lang, appended+",external_ids,content_ratings"), &s); err != nil {
 		return provider.Item{}, err
 	}
 	it := s.item()
 	for _, g := range s.Genres {
 		it.Genres = append(it.Genres, g.Name)
+	}
+	it.Keywords = s.keywords()
+	it.Details = s.details()
+	for _, sim := range s.Similar.Results {
+		it.Related = append(it.Related, provider.Related{Relation: provider.Similar, Item: sim.item()})
 	}
 	for _, sn := range s.Seasons {
 		if slices.Contains(skip, sn.Number) {

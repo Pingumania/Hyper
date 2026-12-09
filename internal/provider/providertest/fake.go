@@ -90,7 +90,7 @@ func (f *Fake) Search(_ context.Context, query, lang string) ([]provider.Item, e
 	for _, it := range f.items {
 		it = f.in(it, lang)
 		if strings.Contains(strings.ToLower(it.Name), strings.ToLower(query)) {
-			it.Releases, it.Details, it.Tagline, it.Genres, it.Keywords = nil, provider.Details{}, "", nil, nil
+			it.Releases, it.Details, it.Tagline, it.Genres, it.Keywords, it.Related = nil, provider.Details{}, "", nil, nil, nil
 			out = append(out, it)
 		}
 	}
