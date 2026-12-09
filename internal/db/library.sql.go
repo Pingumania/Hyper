@@ -125,6 +125,39 @@ func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams
 	return items, nil
 }
 
+const listItemCollections = `-- name: ListItemCollections :many
+SELECT collection_id FROM collection_items WHERE user_id = ? AND item_id = ? ORDER BY collection_id
+`
+
+type ListItemCollectionsParams struct {
+	UserID int64
+	ItemID int64
+}
+
+// The ids of the user's Collections that hold an Item.
+func (q *Queries) ListItemCollections(ctx context.Context, arg ListItemCollectionsParams) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listItemCollections, arg.UserID, arg.ItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var collection_id int64
+		if err := rows.Scan(&collection_id); err != nil {
+			return nil, err
+		}
+		items = append(items, collection_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLibraryPage = `-- name: ListLibraryPage :many
 
 SELECT id, media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total

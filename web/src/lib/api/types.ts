@@ -131,6 +131,8 @@ export interface ItemDetail extends ItemSummary {
 	seriesStatus?: 'returning' | 'ended';
 	/** Series only: the first episode airing today or later. */
 	nextEpisode?: Release;
+	/** Ids of the user's Collections that hold the Item. */
+	collections: number[];
 }
 
 export type Relation = 'franchise' | 'sequel' | 'prequel' | 'dlc' | 'expansion' | 'remake' | 'remaster' | 'port' | 'similar';
