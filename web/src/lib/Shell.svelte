@@ -13,6 +13,8 @@
 	// Add a page to the navigation here.
 	const nav = [
 		{ href: '/', label: 'Home' },
+		{ href: '/library', label: 'Library' },
+		{ href: '/collections', label: 'Collections' },
 		{ href: '/preferences', label: 'Preferences' },
 		{ href: '/about', label: 'About' }
 	];
