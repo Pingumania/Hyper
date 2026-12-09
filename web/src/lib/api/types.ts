@@ -109,6 +109,8 @@ export interface ChangeGroup {
 
 /** GET /api/items/{id}. Empty fields are absent. */
 export interface ItemDetail extends ItemSummary {
+	/** Set only when it differs from `name`. */
+	originalName?: string;
 	summary?: string;
 	tagline?: string;
 	/** In the user's Language, else the instance Language. */

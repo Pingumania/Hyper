@@ -22,7 +22,7 @@ func (q *Queries) DeleteReleases(ctx context.Context, itemID int64) error {
 
 const getItem = `-- name: GetItem :one
 
-SELECT i.id, i.media_type, i.depth, i.cover,
+SELECT i.id, i.media_type, i.depth, i.cover, i.original_name,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     CAST(COALESCE(NULLIF(t.summary, ''), f.summary, '') AS TEXT) AS summary,
     CAST(COALESCE(NULLIF(t.tagline, ''), f.tagline, '') AS TEXT) AS tagline,
@@ -54,6 +54,7 @@ type GetItemRow struct {
 	MediaType        string
 	Depth            string
 	Cover            string
+	OriginalName     string
 	Name             string
 	Summary          string
 	Tagline          string
@@ -81,6 +82,7 @@ func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (GetItemRow, e
 		&i.MediaType,
 		&i.Depth,
 		&i.Cover,
+		&i.OriginalName,
 		&i.Name,
 		&i.Summary,
 		&i.Tagline,
