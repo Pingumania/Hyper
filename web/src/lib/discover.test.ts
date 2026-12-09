@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MutationObserver, QueryClient } from '@tanstack/svelte-query';
+import { QueryClient } from '@tanstack/svelte-query';
 import { createClient } from './api/client.ts';
 import type { ItemSummary } from './api/types.ts';
-import { discoverQuery, releaseLabel, trackOptions } from './discover.ts';
+import { discoverQuery } from './discover.ts';
+import { libraryActions } from './library.ts';
 
 const item = (id: number): ItemSummary => ({
 	id,
@@ -23,7 +24,7 @@ function setup(res: () => Promise<Response>) {
 	const trending = discoverQuery(api, 'trending', 'movie').queryKey;
 	client.setQueryData(popular, [item(1), item(2)]);
 	client.setQueryData(trending, [item(2)]);
-	const track = new MutationObserver(client, trackOptions(api, client));
+	const track = (id: number) => libraryActions(client, api).track(id);
 	const tracked = (key: typeof popular) => client.getQueryData<ItemSummary[]>(key)!.map((i) => i.tracked);
 	return { fetch, track, tracked, popular, trending };
 }
@@ -38,12 +39,12 @@ describe('discoverQuery', () => {
 	});
 });
 
-describe('trackOptions', () => {
+describe('track from Discover', () => {
 	it('marks the Item tracked in every Discover list before the server answers', async () => {
 		let answer!: (r: Response) => void;
 		const s = setup(() => new Promise((r) => (answer = r)));
 
-		const done = s.track.mutate(2);
+		const done = s.track(2);
 		await vi.waitFor(() => expect(s.fetch).toHaveBeenCalled());
 
 		expect(s.tracked(s.popular)).toEqual([false, true]);
@@ -57,19 +58,9 @@ describe('trackOptions', () => {
 	it('rolls back when tracking fails', async () => {
 		const s = setup(async () => new Response('provider unavailable', { status: 502 }));
 
-		await expect(s.track.mutate(2)).rejects.toThrow('provider unavailable');
+		await expect(s.track(2)).rejects.toThrow('provider unavailable');
 
 		expect(s.tracked(s.popular)).toEqual([false, false]);
 		expect(s.tracked(s.trending)).toEqual([false]);
-	});
-});
-
-describe('releaseLabel', () => {
-	it('shows only the part of the date its Date precision knows', () => {
-		expect(releaseLabel('2026-09-14', 'day')).toBe('2026-09-14');
-		expect(releaseLabel('2026-09-01', 'month')).toBe('2026-09');
-		expect(releaseLabel('2026-07-01', 'quarter')).toBe('Q3 2026');
-		expect(releaseLabel('2026-01-01', 'year')).toBe('2026');
-		expect(releaseLabel('', 'tba')).toBe('TBA');
 	});
 });

@@ -2,18 +2,7 @@ import { QueryClient, type InfiniteData } from '@tanstack/svelte-query';
 import { describe, expect, it, vi } from 'vitest';
 import { createClient } from './api/client.ts';
 import type { ItemSummary, Page } from './api/types.ts';
-import { dateLabel, libraryActions, libraryKey } from './library.ts';
-
-describe('dateLabel', () => {
-	it('shows a date only as precisely as it is known, without time-zone shifts', () => {
-		expect(dateLabel('2026-01-01', 'day')).toBe('2026-01-01');
-		expect(dateLabel('2026-07-01', 'month')).toBe('2026-07');
-		expect(dateLabel('2026-07-01', 'quarter')).toBe('Q3 2026');
-		expect(dateLabel('2026-01-01', 'year')).toBe('2026');
-		expect(dateLabel('', 'tba')).toBe('TBA');
-		expect(dateLabel('', 'day')).toBe('TBA');
-	});
-});
+import { libraryActions, libraryKey } from './library.ts';
 
 function item(id: number, name: string, tracked = true): ItemSummary {
 	return { id, mediaType: 'movie', name, cover: '', coverBlurhash: '', primaryReleaseDate: '', primaryReleasePrecision: 'tba', tracked };

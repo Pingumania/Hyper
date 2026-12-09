@@ -2,7 +2,8 @@
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Agenda, CalendarEntry, Feed, MediaType } from '#lib/api/types.ts';
-	import { dateLabel, entryLabel, feedUrl, monthGrid, shiftMonth, today } from '#lib/calendar.ts';
+	import { entryLabel, feedUrl, monthGrid, shiftMonth, today } from '#lib/calendar.ts';
+	import { formatDate } from '#lib/dates.ts';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
@@ -69,7 +70,7 @@
 
 {#snippet entryLink(e: CalendarEntry, showDate: boolean)}
 	<a href="/items/{e.itemId}" class="block truncate hover:text-white" title={entryLabel(e)}>
-		{#if showDate}<span class="text-zinc-500 tabular-nums">{dateLabel(e.date, e.precision)}</span>{/if}
+		{#if showDate}<span class="text-zinc-500 tabular-nums">{formatDate(e.date, e.precision)}</span>{/if}
 		{entryLabel(e)}
 	</a>
 {/snippet}

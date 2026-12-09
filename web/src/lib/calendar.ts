@@ -1,4 +1,4 @@
-import type { CalendarEntry, DatePrecision, MediaType } from './api/types.ts';
+import type { CalendarEntry, MediaType } from './api/types.ts';
 
 export interface GridDay {
 	date: string;
@@ -45,26 +45,10 @@ export function shiftMonth(month: string, delta: number): string {
 	return isoUTC(Date.UTC(y, m - 1 + delta, 1)).slice(0, 7);
 }
 
-/** A YYYY-MM-DD date shown only as precisely as it is known; imprecise dates hold the period's first day. */
-export function dateLabel(date: string, precision: DatePrecision): string {
-	const [y, m] = date.split('-');
-	switch (precision) {
-		case 'day':
-			return date;
-		case 'month':
-			return `${y}-${m}`;
-		case 'quarter':
-			return `Q${Math.floor((Number(m) - 1) / 3) + 1} ${y}`;
-		case 'year':
-			return y;
-		default:
-			return 'TBA';
-	}
-}
-
 export function entryLabel(e: CalendarEntry): string {
 	if (e.episode != null) return `${e.name} S${pad(e.season ?? 0)}E${pad(e.episode)}`;
 	if (e.releaseType) return `${e.name} (${e.releaseType}, ${e.country})`;
+	if (e.platform) return `${e.name} (${e.platform}, ${e.region})`;
 	return e.name;
 }
 

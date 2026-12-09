@@ -2,7 +2,8 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { api } from '#lib/api/index.ts';
 	import type { ChangeGroup } from '#lib/api/types.ts';
-	import { byDay, dateLabel, releaseLabel } from '#lib/changes.ts';
+	import { byDay, releaseLabel } from '#lib/changes.ts';
+	import { formatDate } from '#lib/dates.ts';
 
 	const changes = createQuery(() => ({ queryKey: ['changes'], queryFn: () => api.get<ChangeGroup[]>('/api/changes') }));
 	const days = $derived(byDay(changes.data ?? []));
@@ -44,10 +45,10 @@
 								{#each g.changes as c, i (i)}
 									<li class="flex gap-2">
 										<span class="w-40 shrink-0 text-zinc-400">{releaseLabel(c)}</span>
-										<span class="text-zinc-500 line-through">{dateLabel(c.oldDate, c.oldPrecision)}</span>
+										<span class="text-zinc-500 line-through">{formatDate(c.oldDate, c.oldPrecision)}</span>
 										<span aria-hidden="true">→</span>
 										<span class="sr-only">to</span>
-										<span class={c.newPrecision === '' ? 'text-amber-400' : ''}>{dateLabel(c.newDate, c.newPrecision)}</span>
+										<span class={c.newPrecision === '' ? 'text-amber-400' : ''}>{formatDate(c.newDate, c.newPrecision)}</span>
 									</li>
 								{/each}
 							</ul>

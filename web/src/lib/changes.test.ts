@@ -1,22 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Change, ChangeGroup } from './api/types.ts';
-import { byDay, dateLabel, releaseLabel } from './changes.ts';
+import { byDay, releaseLabel } from './changes.ts';
 
 const base: Change = { country: '', releaseType: '', oldDate: '', oldPrecision: 'day', newDate: '', newPrecision: 'day', changedAt: 0 };
-
-describe('dateLabel', () => {
-	it('renders each Date precision without shifting the day', () => {
-		expect(dateLabel('2026-01-01', 'day')).toBe('2026-01-01');
-		expect(dateLabel('2026-07-01', 'month')).toBe('2026-07');
-		expect(dateLabel('2026-10-01', 'quarter')).toBe('Q4 2026');
-		expect(dateLabel('2026-01-01', 'year')).toBe('2026');
-		expect(dateLabel('', 'tba')).toBe('TBA');
-	});
-
-	it('shows a dropped Release as no date', () => {
-		expect(dateLabel('', '')).toBe('no date');
-	});
-});
 
 describe('releaseLabel', () => {
 	it('names movie, game and episode Releases', () => {
