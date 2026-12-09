@@ -127,9 +127,9 @@ func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams
 
 const listLibraryPage = `-- name: ListLibraryPage :many
 
-SELECT id, media_type, cover, name, primary_date, primary_precision, COUNT(*) OVER () AS total
+SELECT id, media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
 FROM (
-    SELECT i.id, i.media_type, i.cover, l.added_at,
+    SELECT i.id, i.media_type, i.cover, l.added_at, i.removed_at IS NOT NULL AS removed,
         CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
         CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
             ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
@@ -177,6 +177,7 @@ type ListLibraryPageRow struct {
 	Name             string
 	PrimaryDate      string
 	PrimaryPrecision string
+	Removed          bool
 	Total            int64
 }
 
@@ -208,6 +209,7 @@ func (q *Queries) ListLibraryPage(ctx context.Context, arg ListLibraryPageParams
 			&i.Name,
 			&i.PrimaryDate,
 			&i.PrimaryPrecision,
+			&i.Removed,
 			&i.Total,
 		); err != nil {
 			return nil, err

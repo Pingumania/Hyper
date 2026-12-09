@@ -54,9 +54,11 @@ export interface ItemSummary {
 	primaryReleaseDate: string;
 	primaryReleasePrecision: DatePrecision;
 	tracked: boolean;
+	/** Set on Library pages for an Item its provider no longer has. */
+	removed?: boolean;
 }
 
-/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, one per platform for the user's Region; episodes carry season (0 = specials) and episode. */
+/** Movie Releases carry country and releaseType; game Releases carry platform and IGDB region, every region listed; episodes carry season (0 = specials) and episode. */
 export interface Release {
 	country?: string;
 	releaseType?: 'theatrical' | 'digital' | 'physical';
