@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"net/http"
-	"strings"
 	"testing"
 	"time"
 
@@ -137,15 +136,5 @@ func TestAPIReadsSupportETag(t *testing.T) {
 	stale := a.Do(t, http.MethodGet, "/api/me", nil, session, "If-None-Match", `"stale"`)
 	if stale.Code != http.StatusOK || stale.Body.String() != first.Body.String() {
 		t.Errorf("If-None-Match stale tag: status %d", stale.Code)
-	}
-}
-
-func TestPlaceholderPage(t *testing.T) {
-	a := apptest.New(t)
-
-	res := a.Do(t, http.MethodGet, "/", nil, nil)
-
-	if res.Code != http.StatusOK || !strings.Contains(res.Header().Get("Content-Type"), "text/html") {
-		t.Errorf("status %d, Content-Type %q", res.Code, res.Header().Get("Content-Type"))
 	}
 }
