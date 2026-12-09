@@ -28,9 +28,9 @@ var Migrations, _ = fs.Sub(embedded, "migrations")
 // KeepBackups is how many pre-migration backups stay on disk.
 const KeepBackups = 3
 
-// Open opens the SQLite file at path in WAL mode with foreign keys on.
+// Open opens the SQLite file at path in WAL mode with foreign keys on; transactions take the write lock at BEGIN so concurrent writers wait instead of failing with SQLITE_BUSY.
 func Open(path string) (*sql.DB, error) {
-	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
+	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)&_txlock=immediate"
 	sqlDB, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", path, err)

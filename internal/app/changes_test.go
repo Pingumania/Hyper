@@ -227,6 +227,22 @@ func TestSyncTiers(t *testing.T) {
 	}
 }
 
+func TestWorkerSyncsDueItemsInParallel(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	for i := range 4 {
+		it := duneThree
+		it.ProviderID, it.Name = fmt.Sprintf("movie/%d", 10+i), fmt.Sprintf("Parallel %d", i)
+		trackOne(t, a, c, it)
+	}
+	a.Provider.SetFetchDelay(50 * time.Millisecond)
+	a.Clock.Advance(24 * time.Hour)
+	runWorker(t, a)
+	if n := a.Provider.MaxConcurrentFetches(); n < 2 {
+		t.Fatalf("max concurrent fetches = %d, want a pool", n)
+	}
+}
+
 func TestSyncSkipsUntrackedItems(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)

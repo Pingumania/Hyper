@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"hyper/internal/provider"
 )
@@ -21,6 +22,9 @@ type Fake struct {
 	skipped map[string][]int
 	texts   map[[2]string]provider.Item
 	lists   map[[2]string][]string
+
+	delay              time.Duration
+	inFlight, maxFetch int
 }
 
 func (f *Fake) Name() string { return "fake" }
@@ -106,9 +110,30 @@ func (f *Fake) Fetch(ctx context.Context, providerID, lang string) (provider.Ite
 	return f.FetchSeries(ctx, providerID, lang, nil)
 }
 
-func (f *Fake) FetchSeries(_ context.Context, providerID, lang string, skip []int) (provider.Item, error) {
+// SetFetchDelay makes every Fetch take d, so overlapping fetches show in MaxConcurrentFetches.
+func (f *Fake) SetFetchDelay(d time.Duration) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.delay = d
+}
+
+// MaxConcurrentFetches is the most Fetch calls that ran at once.
+func (f *Fake) MaxConcurrentFetches() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.maxFetch
+}
+
+func (f *Fake) FetchSeries(_ context.Context, providerID, lang string, skip []int) (provider.Item, error) {
+	f.mu.Lock()
+	f.inFlight++
+	f.maxFetch = max(f.maxFetch, f.inFlight)
+	delay := f.delay
+	f.mu.Unlock()
+	time.Sleep(delay)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.inFlight--
 	if f.fetches == nil {
 		f.fetches, f.skipped = map[string]int{}, map[string][]int{}
 	}
