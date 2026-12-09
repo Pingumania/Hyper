@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -230,6 +231,11 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ids, err := a.Catalog.Search(r.Context(), q, v.lang)
+	if err != nil && len(out) > 0 {
+		slog.Error("search providers", "err", err)
+		writeJSON(w, out)
+		return
+	}
 	if err != nil {
 		catalogError(w, err)
 		return
