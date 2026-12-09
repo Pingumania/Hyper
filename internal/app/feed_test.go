@@ -87,14 +87,28 @@ func TestFeedHasDayPrecisionReleasesWithStableUIDs(t *testing.T) {
 	}
 }
 
-func TestFeedUsesShallowDateWithoutReleases(t *testing.T) {
+func TestFeedLeavesOutShallowDateWithoutReleases(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)
 	noReleases := undated
 	noReleases.Date, noReleases.Precision = "2027-05-01", "day"
 	trackAll(t, a, c, noReleases)
 
-	assertEvents(t, ics(t, a, newFeed(t, a, c)), `fake:movie/999@hyper 20270501 The Matrix 5`)
+	assertEvents(t, ics(t, a, newFeed(t, a, c)))
+}
+
+func TestFeedGameUIDsCarryPlatformAndRegion(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	trackAll(t, a, c, hollow)
+	if res := a.Do(t, "PATCH", "/api/me", map[string]string{"region": "DE"}, c); res.Code != http.StatusOK {
+		t.Fatalf("region: status %d", res.Code)
+	}
+
+	assertEvents(t, ics(t, a, newFeed(t, a, c)),
+		`fake:1234:Nintendo Switch:japan@hyper 20250901 Hollow Game (Nintendo Switch\, japan)`,
+		`fake:1234:PC:europe@hyper 20251114 Hollow Game (PC\, europe)`,
+	)
 }
 
 func TestRegeneratingFeedRevokesOldURL(t *testing.T) {

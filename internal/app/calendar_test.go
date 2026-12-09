@@ -180,3 +180,36 @@ func TestCalendarShowsOnlyOwnLibrary(t *testing.T) {
 
 	assertEntries(t, decode[[]httpapi.CalendarEntry](t, a.Do(t, "GET", "/api/calendar/month?month=2026-06", nil, bob)))
 }
+
+func gameEntries(es []httpapi.CalendarEntry) []string {
+	out := []string{}
+	for _, e := range es {
+		out = append(out, fmt.Sprintf("%s %s %s %s", e.Platform, e.Region, e.Date, e.Precision))
+	}
+	return out
+}
+
+func TestCalendarShowsOneGameReleasePerPlatformForRegion(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	trackAll(t, a, c, hollow)
+	for region, want := range map[string][]string{
+		// Mapped region first.
+		"DE": {"Nintendo Switch japan 2025-09-01 day", "PC europe 2025-11-14 day"},
+		"US": {"PC north_america 2025-11-07 day", "Nintendo Switch north_america 2025-12-01 month"},
+		// Unmapped country: worldwide, else earliest.
+		"ZA": {"Nintendo Switch japan 2025-09-01 day", "PC worldwide 2025-11-10 day"},
+	} {
+		if res := a.Do(t, "PATCH", "/api/me", map[string]string{"region": region}, c); res.Code != http.StatusOK {
+			t.Fatalf("region %s: status %d", region, res.Code)
+		}
+		got := gameEntries(decode[[]httpapi.CalendarEntry](t, a.Do(t, "GET", "/api/calendar/year?year=2025", nil, c)))
+		if fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Errorf("%s: entries %q, want %q", region, got, want)
+		}
+		later := gameEntries(decode[httpapi.Agenda](t, a.Do(t, "GET", "/api/calendar/agenda", nil, c)).Later)
+		if fmt.Sprint(later) != "[PlayStation 5 worldwide  tba]" {
+			t.Errorf("%s: later %q", region, later)
+		}
+	}
+}

@@ -212,6 +212,9 @@ export interface CalendarEntry {
 	/** Empty when the Item has no Releases and shows its Primary release date. */
 	country: string;
 	releaseType: '' | 'theatrical' | 'digital' | 'physical';
+	/** Set for games: the Release picked per platform for the user's Region. */
+	platform?: string;
+	region?: string;
 	/** Set for episodes. */
 	season?: number;
 	episode?: number;
