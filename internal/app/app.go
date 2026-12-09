@@ -4,8 +4,11 @@ package app
 import (
 	"context"
 	"database/sql"
+	"io/fs"
+	"log/slog"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"hyper/internal/auth"
@@ -20,6 +23,7 @@ import (
 	"hyper/internal/provider/tmdb"
 	"hyper/internal/settings"
 	"hyper/internal/syncer"
+	"hyper/web"
 )
 
 type Config struct {
@@ -34,6 +38,8 @@ type Config struct {
 	PublicURL string
 	// DataDir is the data directory; cached images live in its images subdirectory.
 	DataDir string
+	// SPA is the built front end; nil means the one embedded in the binary.
+	SPA fs.FS
 }
 
 func (cfg Config) images() *images.Cache {
@@ -70,7 +76,11 @@ func New(cfg Config) http.Handler {
 	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, Images: imgs, PublicURL: cfg.PublicURL}.Handler())
 	mux.Handle("GET /feed/{token}", feed.Feed{Q: q, Calendar: cal})
 	mux.Handle("GET /images/{item}/{key}", sessions.Require(imgs))
-	mux.HandleFunc("GET /{$}", placeholder)
+	spa := cfg.SPA
+	if spa == nil {
+		spa = web.FS
+	}
+	mux.Handle("/", spaHandler(spa))
 	return mux
 }
 
@@ -85,7 +95,42 @@ func igdbCredentials(store settings.Store) func(context.Context) (string, string
 	}
 }
 
-func placeholder(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<!doctype html><title>Hyper</title><p>Hyper is running.</p>\n"))
+// spaHandler serves the SPA's files and answers every other client route with index.html.
+func spaHandler(fsys fs.FS) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		name := strings.TrimPrefix(r.URL.Path, "/")
+		top, _, _ := strings.Cut(name, "/")
+		if top == "api" || top == "feed" || top == "images" {
+			http.NotFound(w, r)
+			return
+		}
+		if st, err := fs.Stat(fsys, name); err == nil && !st.IsDir() && name != "index.html" {
+			if strings.HasPrefix(name, "_app/immutable/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+			http.ServeFileFS(w, r, fsys, name)
+			return
+		}
+		// A missing hashed asset is a stale chunk; HTML in its place would break the page.
+		if top == "_app" {
+			http.NotFound(w, r)
+			return
+		}
+		index, err := fs.ReadFile(fsys, "index.html")
+		if err != nil {
+			slog.Error("spa: read index.html", "err", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(index)
+	})
 }
