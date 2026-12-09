@@ -20,6 +20,7 @@ type Fake struct {
 	fetches map[string]int
 	skipped map[string][]int
 	texts   map[[2]string]provider.Item
+	lists   map[[2]string][]string
 }
 
 func (f *Fake) Name() string { return "fake" }
@@ -122,6 +123,35 @@ func (f *Fake) FetchSeries(_ context.Context, providerID, lang string, skip []in
 	return provider.Item{}, fmt.Errorf("fake %s: %w", providerID, provider.ErrNotFound)
 }
 
-func (f *Fake) List(context.Context, string, string, string) ([]provider.Item, error) {
-	return nil, errors.ErrUnsupported
+// SetList sets the Items a Discover list of one media type holds, in order; List of an unset list is ErrUnsupported.
+func (f *Fake) SetList(list, mediaType string, providerIDs ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.lists == nil {
+		f.lists = map[[2]string][]string{}
+	}
+	f.lists[[2]string{list, mediaType}] = providerIDs
+}
+
+func (f *Fake) List(_ context.Context, list, mediaType, lang string) ([]provider.Item, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return nil, f.err
+	}
+	ids, ok := f.lists[[2]string{list, mediaType}]
+	if !ok {
+		return nil, errors.ErrUnsupported
+	}
+	var out []provider.Item
+	for _, id := range ids {
+		for _, it := range f.items {
+			if it.ProviderID == id {
+				it = f.in(it, lang)
+				it.Releases, it.Details, it.Tagline, it.Genres, it.Keywords = nil, provider.Details{}, "", nil, nil
+				out = append(out, it)
+			}
+		}
+	}
+	return out, nil
 }

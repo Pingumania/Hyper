@@ -148,6 +148,48 @@ func TestSearchHandmadeFixture(t *testing.T) {
 	}
 }
 
+// The handmade list fixtures follow the documented TMDB response shape; no list responses were recorded.
+func TestListHandmadeFixtures(t *testing.T) {
+	c := replay(t, "testdata/handmade")
+	for _, tc := range []struct{ list, mediaType, want string }{
+		{"upcoming", provider.Movie, "movie/1001 movie/1002"},
+		{"popular", provider.Movie, "movie/1011"},
+		{"trending", provider.Movie, "movie/1021"},
+		{"upcoming", provider.Series, "tv/2001"},
+		{"popular", provider.Series, "tv/2011"},
+		{"trending", provider.Series, "tv/2021"},
+	} {
+		items, err := c.List(context.Background(), tc.list, tc.mediaType, "en")
+		if err != nil {
+			t.Fatalf("%s %s: %v", tc.list, tc.mediaType, err)
+		}
+		var ids []string
+		for _, it := range items {
+			if it.MediaType != tc.mediaType || it.Releases != nil {
+				t.Errorf("%s %s: %+v", tc.list, tc.mediaType, it)
+			}
+			ids = append(ids, it.ProviderID)
+		}
+		if got := strings.Join(ids, " "); got != tc.want {
+			t.Errorf("%s %s: got %q, want %q", tc.list, tc.mediaType, got, tc.want)
+		}
+	}
+	items, _ := c.List(context.Background(), "upcoming", provider.Movie, "en")
+	if m := items[0]; m.Name != "Upcoming One" || m.Date != "2026-06-19" || m.Precision != provider.Day || m.Cover != "https://image.tmdb.org/t/p/original/upPoster1.jpg" || m.Popularity != 310.5 {
+		t.Errorf("dated: %+v", m)
+	}
+	if m := items[1]; m.Name != "The Next One" || m.OriginalName != "Le Prochain" || m.Date != "" || m.Precision != provider.TBA || m.Cover != "" {
+		t.Errorf("undated: %+v", m)
+	}
+	series, _ := c.List(context.Background(), "popular", provider.Series, "en")
+	if s := series[0]; s.Name != "Popular Show" || s.OriginalName != "人気番組" || s.Date != "2023-01-05" {
+		t.Errorf("series: %+v", s)
+	}
+	if _, err := c.List(context.Background(), "popular", provider.Game, "en"); !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("games: %v", err)
+	}
+}
+
 func TestTokenNeverInErrors(t *testing.T) {
 	c := &tmdb.Client{BaseURL: "http://127.0.0.1:1", Token: func(context.Context) (string, error) { return "secret-token-value", nil }}
 	_, err := c.Fetch(context.Background(), "movie/603", "en")

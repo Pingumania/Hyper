@@ -212,6 +212,9 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, out)
 }
 
+// StaleAfter is the age at which opening an untracked Item asks the worker to refresh it; the page itself never waits for a provider.
+const StaleAfter = 24 * time.Hour
+
 func (a API) item(w http.ResponseWriter, r *http.Request) {
 	id, ok := itemID(w, r)
 	if !ok {
@@ -224,6 +227,11 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := a.Catalog.EnsureFull(r.Context(), id); err != nil {
 		catalogError(w, err)
+		return
+	}
+	now := a.Catalog.Now()
+	if err := a.Q.ViewItem(r.Context(), db.ViewItemParams{Now: now.Unix(), StaleBefore: now.Add(-StaleAfter).Unix(), ID: id}); err != nil {
+		internalError(w, err)
 		return
 	}
 	row, err := a.Q.GetItem(r.Context(), db.GetItemParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, ID: id})

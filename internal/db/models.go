@@ -36,6 +36,14 @@ type DateChange struct {
 	Episode      sql.NullInt64
 }
 
+type DiscoverEntry struct {
+	List      string
+	MediaType string
+	Position  int64
+	ItemID    int64
+	ExpiresAt int64
+}
+
 type Image struct {
 	Path       string
 	ItemID     int64
@@ -67,6 +75,8 @@ type Item struct {
 	RemovedAt        sql.NullInt64
 	AirZone          string
 	AirClock         string
+	ViewedAt         sql.NullInt64
+	RefreshRequested int64
 }
 
 type ItemRelation struct {

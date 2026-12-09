@@ -182,9 +182,41 @@ func detailQuery(lang, appended string) url.Values {
 	return url.Values{"language": {lang}, "append_to_response": {appended}, "include_image_language": {"null"}}
 }
 
-// shortcut: Discover lists are not wired yet, add the TMDB list endpoints with the Discover ticket.
+// listPaths maps a Discover list and media type to its TMDB endpoint; upcoming series are those with an episode airing in the next 7 days.
+var listPaths = map[[2]string]string{
+	{"upcoming", provider.Movie}:  "/3/movie/upcoming",
+	{"popular", provider.Movie}:   "/3/movie/popular",
+	{"trending", provider.Movie}:  "/3/trending/movie/week",
+	{"upcoming", provider.Series}: "/3/tv/on_the_air",
+	{"popular", provider.Series}:  "/3/tv/popular",
+	{"trending", provider.Series}: "/3/trending/tv/week",
+}
+
+// List returns the first page (20 Items) of a Discover list.
 func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
-	return nil, fmt.Errorf("tmdb list %s: %w", list, errors.ErrUnsupported)
+	path, ok := listPaths[[2]string{list, mediaType}]
+	if !ok {
+		return nil, fmt.Errorf("tmdb list %s %s: %w", list, mediaType, errors.ErrUnsupported)
+	}
+	var items []provider.Item
+	if mediaType == provider.Series {
+		var res struct{ Results []series }
+		if err := c.get(ctx, path, url.Values{"language": {lang}}, &res); err != nil {
+			return nil, err
+		}
+		for _, s := range res.Results {
+			items = append(items, s.item())
+		}
+		return items, nil
+	}
+	var res struct{ Results []movie }
+	if err := c.get(ctx, path, url.Values{"language": {lang}}, &res); err != nil {
+		return nil, err
+	}
+	for _, m := range res.Results {
+		items = append(items, m.item())
+	}
+	return items, nil
 }
 
 type releaseDates struct {
