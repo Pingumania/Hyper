@@ -2,14 +2,14 @@
 	import { page } from '$app/state';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
-	import type { Page, Setting, User } from '#lib/api/types.ts';
+	import { getAll } from '#lib/api/client.ts';
+	import type { Setting, User } from '#lib/api/types.ts';
 	import { saveSettings } from '#lib/admin.ts';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
 	const settings = createQuery(() => ({ queryKey: ['settings'], queryFn: () => api.get<Setting[]>('/api/settings') }));
-	// shortcut: shows the first 200 users only, add paging when an instance outgrows that.
-	const users = createQuery(() => ({ queryKey: ['users'], queryFn: () => api.get<Page<User>>('/api/users?limit=200') }));
+	const users = createQuery(() => ({ queryKey: ['users'], queryFn: () => getAll<User>(api, '/api/users') }));
 
 	const groups: { title: string; note?: string; fields: [key: string, label: string][] }[] = [
 		{
