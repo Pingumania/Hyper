@@ -6,6 +6,7 @@
 	import { todayIn } from '#lib/dates.ts';
 	import { libraryActions } from '#lib/library.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
@@ -39,14 +40,14 @@
 </div>
 
 {#if track.error}
-	<p role="alert" class="mb-4 {ui.alert}">Could not track: {track.error.message}</p>
+	<Alert class="mb-4">Could not track: {track.error.message}</Alert>
 {/if}
 
 {#each lists as { list, q } (list)}
 	<section class="mb-10" aria-labelledby="list-{list}">
 		<h2 id="list-{list}" class="mb-4 {ui.h2}">{titles[list]}</h2>
 		{#if q.error}
-			<p role="alert" class={ui.alert}>{q.error.message}</p>
+			<Alert>{q.error.message}</Alert>
 		{:else if q.data?.length === 0}
 			<p class={ui.muted}>Nothing here yet; Discover lists refresh every 6 hours.</p>
 		{:else if q.data}
