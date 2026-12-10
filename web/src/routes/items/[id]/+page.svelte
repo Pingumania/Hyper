@@ -5,8 +5,15 @@
 	import type { Relation, Release } from '#lib/api/types.ts';
 	import { collectionsKey, collectionsQuery, libraryActions } from '#lib/library.ts';
 	import BlurImage from '#lib/BlurImage.svelte';
-	import { formatDate, todayIn } from '#lib/dates.ts';
-	import { episodeName, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
+	import { countdown, formatDate, todayIn } from '#lib/dates.ts';
+	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
+	import { ui } from '#lib/style.ts';
+	import Countdown from '#lib/ui/Countdown.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import MediaBadge from '#lib/ui/MediaBadge.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import type { IconName } from '#lib/ui/icons.ts';
 
 	const client = useQueryClient();
 	const id = $derived(Number(page.params.id));
@@ -19,7 +26,6 @@
 	const today = $derived(todayIn(me.data?.timeZone || undefined));
 	const status = $derived(item ? headerStatus(item, today) : '');
 	const backdrop = $derived(d?.artwork?.[0]);
-	const typeLabel = { movie: 'Movie', series: 'Series', game: 'Game' };
 	const relationLabel: Record<Relation, string> = {
 		franchise: 'Franchise',
 		sequel: 'Sequels',
@@ -77,24 +83,54 @@
 			.join(', ');
 	const unixDate = (s: number) => new Date(s * 1000).toLocaleString();
 	const prefetch = (rid: number) => client.prefetchQuery(itemQuery(api, rid));
-</script>
 
-{#snippet list(label: string, values?: string[])}
-	{#if values?.length}
-		<dt class="text-zinc-400">{label}</dt>
-		<dd>{values.join(', ')}</dd>
-	{/if}
-{/snippet}
+	const releaseTypeLabel = { theatrical: 'Theatrical', digital: 'Digital', physical: 'Physical' };
+	const people = (ps?: { name: string; role?: string }[]) => ps?.map((c) => (c.role ? `${c.name} (${c.role})` : c.name));
+	const join = (v?: (string | false | 0 | undefined)[]) => v?.filter(Boolean).join(', ') ?? '';
+	type Fact = [icon: IconName, label: string, value: string];
+	const facts = $derived(
+		(
+			[
+				['crew', 'Crew', join(people(d?.crew))],
+				['user', 'Creators', join(d?.creators)],
+				['studio', 'Developers', join(d?.developers)],
+				['studio', 'Publishers', join(d?.publishers)],
+				['studio', 'Studios', join(d?.studios)],
+				['studio', 'Networks', join(d?.networks)],
+				['clock', item?.mediaType === 'series' ? 'Episode length' : 'Runtime', d?.runtime ? runtime(d.runtime) : ''],
+				[
+					'hourglass',
+					'Time to beat',
+					join([
+						d?.timeToBeat?.hastily && `hastily ${duration(d.timeToBeat.hastily)}`,
+						d?.timeToBeat?.normally && `normally ${duration(d.timeToBeat.normally)}`,
+						d?.timeToBeat?.completely && `completely ${duration(d.timeToBeat.completely)}`
+					])
+				],
+				['rating', 'Age ratings', join(d?.ageRatings?.map((a) => `${a.system} ${a.rating}`))],
+				['genre', 'Genres', join(item?.genres)],
+				['genre', 'Themes', join(d?.themes)],
+				['genre', 'Keywords', join(item?.keywords)],
+				['game', 'Game modes', join(d?.gameModes)],
+				['discover', 'Perspectives', join(d?.perspectives)],
+				['cast', 'Multiplayer', d?.multiplayer?.map(multiplayer).join('; ') ?? ''],
+				['language', 'Languages', join(d?.languages)],
+				['studio', 'Engine', join(d?.engines)],
+				...(d?.ratings ?? []).map((r): Fact => ['star', `${r.source} rating`, `${Math.round(r.score)}/100${r.count ? ` (${r.count.toLocaleString()} votes)` : ''}`])
+			] as Fact[]
+		).filter(([, , v]) => v)
+	);
+</script>
 
 {#snippet history(r: Release)}
 	{#if r.history.length}
-		<details class="text-xs text-zinc-400">
+		<details class="mt-1 text-xs text-muted">
 			<summary class="cursor-pointer">{r.history.length === 1 ? '1 Date change' : `${r.history.length} Date changes`}</summary>
 			<ul class="mt-1 space-y-0.5">
 				{#each r.history as c (c.changedAt)}
 					<li>
 						{formatDate(c.oldDate, c.oldPrecision)} → {formatDate(c.newDate, c.newPrecision)}
-						<span class="text-zinc-500">({unixDate(c.changedAt)})</span>
+						<span>({unixDate(c.changedAt)})</span>
 					</li>
 				{/each}
 			</ul>
@@ -102,202 +138,211 @@
 	{/if}
 {/snippet}
 
-{#snippet releaseTable(rows: Release[], name: (r: Release) => string)}
-	<table class="w-full text-sm">
-		<tbody>
-			{#each rows as r, i (i)}
-				<tr class="border-b border-zinc-800 align-top">
-					<td class="py-1.5 pr-4">{name(r)}</td>
-					<td class="py-1.5 pr-4 whitespace-nowrap">
-						{formatDate(r.localDay || r.date, r.precision)}
-						{#if r.precision !== 'day' && r.precision !== 'tba'}<span class="text-xs text-zinc-500">({r.precision})</span>{/if}
-					</td>
-					<td class="py-1.5">{@render history(r)}</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+{#snippet releaseRows(rows: Release[])}
+	<ul class="flex flex-col gap-1.5">
+		{#each rows as r, i (i)}
+			{@const day = r.localDay || r.date}
+			{@const tone = countdown(day, r.precision, today).tone}
+			<li class="px-4 py-2.5 {ui.row}">
+				<div class="flex min-h-8 items-center gap-3.5">
+					{#if r.episode !== undefined}
+						<span class="{ui.tag} bg-raised tabular-nums">{episodeCode(r)}</span>
+						<span class="min-w-0 flex-1 truncate text-sm text-soft">{r.name ?? ''}</span>
+					{:else if r.country}
+						<span class="{ui.tag} w-[38px] justify-center bg-raised tracking-wide">{r.country}</span>
+						{#if r.releaseType}
+							<span class="text-soft"><Icon name={r.releaseType} label={releaseTypeLabel[r.releaseType]} /></span>
+						{/if}
+						<span class="flex-1"></span>
+					{:else}
+						<span class="min-w-0 flex-1 truncate text-sm text-soft">{releaseName(r)}</span>
+					{/if}
+					<span class="text-right text-[15px] font-medium tabular-nums {tone === 'soon' ? 'text-action' : tone === 'unknown' ? 'text-muted' : 'text-ink'}">
+						{r.precision === 'tba' ? '—' : formatDate(day, r.precision)}
+					</span>
+					<StatusBadge status={dateStatus(r)} />
+				</div>
+				{@render history(r)}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#snippet heading(icon: IconName, text: string)}
+	<h2 class="mb-3 flex items-center gap-2.5 {ui.h2}"><span class="text-action"><Icon name={icon} /></span>{text}</h2>
 {/snippet}
 
 {#if q.error}
-	<p role="alert" class="text-red-400">Hyper could not load this Item: {q.error.message}</p>
+	<p role="alert" class={ui.alert}>Hyper could not load this Item: {q.error.message}</p>
 {:else if item}
-	<header class="relative -mx-4 -mt-6 mb-6 overflow-hidden">
+	<section class="relative flex min-h-[440px] items-end overflow-hidden rounded-hero bg-raised">
 		{#if backdrop}
-			<BlurImage src={backdrop.url} blurhash={backdrop.blurhash} class="absolute inset-0 h-full w-full opacity-30" />
+			<div class="absolute inset-0"><BlurImage src={backdrop.url} blurhash={backdrop.blurhash} class="h-full w-full" /></div>
 		{/if}
-		<div class="relative flex flex-col gap-6 bg-gradient-to-t from-zinc-950 to-zinc-950/40 px-4 py-8 sm:flex-row">
+		<div class="absolute inset-0 bg-on-accent/60"></div>
+		<div class="relative flex w-full flex-wrap items-end gap-7 p-6 md:p-8">
 			{#if item.cover}
-				<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="aspect-[2/3] w-40 shrink-0 rounded shadow-lg" />
+				<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="aspect-[2/3] w-[170px] shrink-0 rounded-cover" />
 			{/if}
-			<div class="flex flex-col gap-2">
-				<p class="text-sm text-zinc-400">
-					{typeLabel[item.mediaType]}{#if item.primaryReleaseDate} · {item.primaryReleaseDate.slice(0, 4)}{/if}
-				</p>
-				<h1 class="text-3xl font-semibold text-white">{item.name}</h1>
-				{#if item.originalName}<p class="text-zinc-400">{item.originalName}</p>{/if}
-				{#if item.tagline}<p class="text-zinc-300 italic">{item.tagline}</p>{/if}
-				<p class="text-lg">
-					{formatDate(item.primaryReleaseDate, item.primaryReleasePrecision)}
-					{#if status}<span class="ml-2 rounded bg-zinc-800 px-2 py-0.5 text-sm">{status}</span>{/if}
-				</p>
-				<div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
-					<button
+			<div class="flex min-w-0 flex-[1_1_380px] flex-col gap-3.5">
+				<MediaBadge type={item.mediaType} size={40} />
+				<h1 class="font-display text-4xl leading-none font-bold md:text-[56px]">{item.name}</h1>
+				{#if item.originalName}<p class="text-soft">{item.originalName}</p>{/if}
+				{#if item.tagline}<p class="text-soft italic">{item.tagline}</p>{/if}
+				<div class="flex flex-wrap items-center gap-2 text-sm text-soft">
+					<span>{formatDate(item.primaryReleaseDate, item.primaryReleasePrecision)}</span>
+					{#if d?.runtime}<span aria-hidden="true">·</span><span>{runtime(d.runtime)}</span>{/if}
+					{#if d?.ageRatings?.[0]}
+						<span class="rounded-[6px] border border-white/25 px-2 py-0.5 text-xs" title="{d.ageRatings[0].system} age rating">{d.ageRatings[0].rating}</span>
+					{/if}
+					{#each item.genres ?? [] as g (g)}
+						<span class="rounded-full bg-white/8 px-2.5 py-1">{g}</span>
+					{/each}
+				</div>
+			</div>
+			<div class="flex flex-col items-start gap-3.5 md:items-end">
+				{#if item.mediaType === 'series' && item.nextEpisode?.localDay}
+					<span class="text-sm text-soft">Next: {episodeCode(item.nextEpisode)}</span>
+					<Countdown date={item.nextEpisode.localDay} precision={item.nextEpisode.precision} {today} hero />
+				{:else if item.mediaType === 'series'}
+					{#if status}<span class="rounded-full bg-white/8 px-4 py-2 text-sm font-medium">{status}</span>{/if}
+				{:else}
+					<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} hero />
+				{/if}
+				<div class="flex gap-2.5">
+					<IconButton
+						name="check"
+						label={item.tracked ? 'Tracked' : 'Track'}
+						aria-pressed={item.tracked}
+						solid={item.tracked}
 						onclick={() => toggleTracked(item.name, item.tracked)}
 						disabled={track.isPending}
-						class="rounded px-3 py-1.5 {item.tracked ? 'bg-zinc-800 hover:bg-zinc-700' : 'bg-emerald-600 text-white hover:bg-emerald-500'}"
-					>
-						{item.tracked ? 'Untrack' : 'Track'}
-					</button>
+					/>
 					{#if collections.data?.items.length}
-						<select
-							aria-label="Add to Collection"
-							class="rounded bg-zinc-800 px-3 py-1.5"
-							onchange={(e) => {
-								const s = e.currentTarget;
-								if (s.value) addTo.mutate(Number(s.value));
-								s.value = '';
-							}}
+						<span
+							class="relative inline-flex size-12 items-center justify-center rounded-full bg-white/12 text-ink focus-within:outline-2 focus-within:outline-action hover:bg-white/20"
+							title="Add to Collection"
 						>
-							<option value="">Add to Collection…</option>
-							{#each collections.data.items.filter((c) => !item.collections.includes(c.id)) as c (c.id)}
-								<option value={c.id}>{c.name}</option>
-							{/each}
-						</select>
+							<Icon name="collectionAdd" stroke={2} />
+							<select
+								aria-label="Add to Collection"
+								class="absolute inset-0 cursor-pointer opacity-0"
+								onchange={(e) => {
+									const s = e.currentTarget;
+									if (s.value) addTo.mutate(Number(s.value));
+									s.value = '';
+								}}
+							>
+								<option value="">Add to Collection…</option>
+								{#each collections.data.items.filter((c) => !item.collections.includes(c.id)) as c (c.id)}
+									<option value={c.id}>{c.name}</option>
+								{/each}
+							</select>
+						</span>
 					{/if}
-					<a href="/api/items/{item.id}/calendar.ics" download class="rounded bg-zinc-800 px-3 py-1.5 hover:bg-zinc-700">Add to calendar</a>
-					{#if addTo.isSuccess}<span role="status" class="text-emerald-400">Added.</span>{/if}
-					{#if track.error || addTo.error || removeFrom.error}<span role="alert" class="text-red-400"
-							>{(track.error ?? addTo.error ?? removeFrom.error)?.message}</span
-						>{/if}
+					<IconButton name="calendarAdd" label="Add to calendar" href="/api/items/{item.id}/calendar.ics" download />
 				</div>
+				{#if addTo.isSuccess}<span role="status" class={ui.ok}>Added.</span>{/if}
+				{#if track.error || addTo.error || removeFrom.error}<span role="alert" class={ui.alert}
+						>{(track.error ?? addTo.error ?? removeFrom.error)?.message}</span
+					>{/if}
 				{#if inCollections.length}
 					<ul class="flex flex-wrap gap-2 text-sm" aria-label="Collections">
 						{#each inCollections as c (c.id)}
-							<li class="flex items-center gap-1 rounded bg-zinc-800 py-0.5 pr-1 pl-2">
+							<li class="flex items-center gap-1.5 rounded-full bg-white/8 py-1 pr-1 pl-3">
+								<Icon name="collection" size={14} />
 								<a href="/collections/{c.id}" class="hover:underline">{c.name}</a>
-								<button onclick={() => removeFrom.mutate(c.id)} aria-label="Remove from {c.name}" class="rounded px-1 text-zinc-400 hover:text-red-400"
-									>×</button
-								>
+								<button onclick={() => removeFrom.mutate(c.id)} aria-label="Remove from {c.name}" title="Remove from {c.name}" class="rounded-full p-1 text-muted hover:text-ink">
+									<Icon name="close" size={14} />
+								</button>
 							</li>
 						{/each}
 					</ul>
 				{/if}
 			</div>
 		</div>
-	</header>
+	</section>
 
 	{#if item.removedAt}
-		<p role="alert" class="mb-6 rounded border border-amber-700 bg-amber-950 px-4 py-2 text-amber-200">
-			Removed at provider since {unixDate(item.removedAt)}. Its data is no longer updated.
+		<p role="alert" class="mt-6 flex items-center gap-3 rounded-row bg-delayed/15 px-4 py-3 text-sm text-delayed">
+			<Icon name="delayed" />Removed at provider since {unixDate(item.removedAt)}. Its data is no longer updated.
 		</p>
 	{/if}
 
-	<div class="grid gap-8 lg:grid-cols-[1fr_18rem]">
-		<div class="flex min-w-0 flex-col gap-8">
+	<div class="mt-8 flex flex-wrap items-start gap-8">
+		<div class="flex min-w-0 flex-[999_1_520px] flex-col gap-8">
+			{#if item.summary}<p class="max-w-[680px] leading-relaxed whitespace-pre-line text-soft">{item.summary}</p>{/if}
+
 			{#if item.releases.length}
 				<section>
-					<h2 class="mb-2 text-xl font-semibold">Release</h2>
+					{@render heading('calendar', 'Release')}
 					{#if item.mediaType === 'series'}
 						{#each seasons(item.releases) as s (s.name)}
-							<details open={s.episodes[0].season === item.nextEpisode?.season} class="mb-2">
-								<summary class="cursor-pointer font-medium">{s.name} <span class="text-sm text-zinc-400">({s.episodes.length} episodes)</span></summary>
-								{@render releaseTable(s.episodes, episodeName)}
+							<details open={s.episodes[0].season === item.nextEpisode?.season} class="mb-3">
+								<summary class="mb-2 cursor-pointer font-display font-semibold"
+									>{s.name} <span class="font-sans text-sm font-normal text-muted">({s.episodes.length} episodes)</span></summary
+								>
+								{@render releaseRows(s.episodes)}
 							</details>
 						{/each}
 					{:else}
-						{@render releaseTable(item.releases, releaseName)}
+						{@render releaseRows(item.releases)}
 					{/if}
 				</section>
 			{/if}
 
-			{#if item.summary || item.genres?.length || item.keywords?.length || d?.themes?.length || d?.runtime || d?.timeToBeat || d?.ageRatings?.length || d?.gameModes?.length || d?.perspectives?.length || d?.multiplayer?.length || d?.languages?.length || d?.engines?.length}
+			{#if d?.videos?.some((v) => isWebUrl(v.url)) || d?.screenshots?.length || (d?.artwork?.length ?? 0) > 1}
 				<section>
-					<h2 class="mb-2 text-xl font-semibold">About</h2>
-					{#if item.summary}<p class="mb-4 leading-relaxed whitespace-pre-line text-zinc-300">{item.summary}</p>{/if}
-					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-						{@render list('Genres', item.genres)}
-						{@render list('Themes', d?.themes)}
-						{@render list('Keywords', item.keywords)}
-						{#if d?.runtime}
-							<dt class="text-zinc-400">{item.mediaType === 'series' ? 'Episode length' : 'Runtime'}</dt>
-							<dd>{runtime(d.runtime)}</dd>
-						{/if}
-						{#if d?.timeToBeat}
-							<dt class="text-zinc-400">Time to beat</dt>
-							<dd>
-								{[
-									d.timeToBeat.hastily && `hastily ${duration(d.timeToBeat.hastily)}`,
-									d.timeToBeat.normally && `normally ${duration(d.timeToBeat.normally)}`,
-									d.timeToBeat.completely && `completely ${duration(d.timeToBeat.completely)}`
-								]
-									.filter(Boolean)
-									.join(', ')}
-							</dd>
-						{/if}
-						{@render list('Age ratings', d?.ageRatings?.map((a) => `${a.system} ${a.rating}`))}
-						{@render list('Game modes', d?.gameModes)}
-						{@render list('Perspectives', d?.perspectives)}
-						{#if d?.multiplayer?.length}
-							<dt class="text-zinc-400">Multiplayer</dt>
-							<dd>{#each d.multiplayer as m, i (i)}<div>{multiplayer(m)}</div>{/each}</dd>
-						{/if}
-						{@render list('Languages', d?.languages)}
-						{@render list('Engine', d?.engines)}
-					</dl>
-				</section>
-			{/if}
-
-			{#if d?.cast?.length || d?.crew?.length || d?.creators?.length || d?.developers?.length || d?.publishers?.length || d?.studios?.length || d?.networks?.length}
-				<section>
-					<h2 class="mb-2 text-xl font-semibold">People and companies</h2>
-					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-						{@render list('Creators', d.creators)}
-						{@render list('Cast', d.cast?.map((c) => (c.role ? `${c.name} (${c.role})` : c.name)))}
-						{@render list('Crew', d.crew?.map((c) => (c.role ? `${c.name} (${c.role})` : c.name)))}
-						{@render list('Developers', d.developers)}
-						{@render list('Publishers', d.publishers)}
-						{@render list('Studios', d.studios)}
-						{@render list('Networks', d.networks)}
-					</dl>
-				</section>
-			{/if}
-
-			{#if d?.videos?.length || d?.screenshots?.length || (d?.artwork?.length ?? 0) > 1}
-				<section>
-					<h2 class="mb-2 text-xl font-semibold">Media</h2>
-					<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+					{@render heading('play', 'Media')}
+					<div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
 						{#each d?.videos?.filter((v) => isWebUrl(v.url)) ?? [] as v (v.url)}
-							<a href={v.url} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-1 text-sm hover:text-white">
-								{#if v.thumbnail}<BlurImage src={v.thumbnail.url} blurhash={v.thumbnail.blurhash} alt="" class="aspect-video rounded" />{/if}
-								<span>{v.name}{#if v.type}<span class="text-zinc-500"> · {v.type}</span>{/if}</span>
+							<a href={v.url} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-1.5 text-sm">
+								<span class="relative flex aspect-video items-center justify-center overflow-hidden rounded-cover bg-raised">
+									{#if v.thumbnail}<span class="absolute inset-0"><BlurImage src={v.thumbnail.url} blurhash={v.thumbnail.blurhash} alt="" class="h-full w-full" /></span>{/if}
+									<span class="relative flex size-12 items-center justify-center rounded-full bg-on-accent/80"><Icon name="play" /></span>
+								</span>
+								<span>{v.name}{#if v.type}<span class="text-muted"> · {v.type}</span>{/if}</span>
 							</a>
 						{/each}
 						{#each [...(d?.screenshots ?? []), ...(d?.artwork?.slice(1) ?? [])] as img (img.url)}
-							<a href={img.url} target="_blank" rel="noopener noreferrer">
-								<BlurImage src={img.url} blurhash={img.blurhash} alt="" class="aspect-video rounded" />
+							<a href={img.url} target="_blank" rel="noopener noreferrer" aria-label="Open image" title="Open image">
+								<BlurImage src={img.url} blurhash={img.blurhash} alt="" class="aspect-video rounded-cover" />
 							</a>
 						{/each}
 					</div>
 				</section>
 			{/if}
 
+			{#if d?.cast?.length}
+				<section>
+					{@render heading('cast', 'Cast')}
+					<ul class="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-4">
+						{#each d.cast as c, i (i)}
+							<li class="flex flex-col items-center gap-2 text-center">
+								<span class="flex size-[72px] items-center justify-center rounded-full bg-raised text-muted"><Icon name="user" size={26} /></span>
+								<span class="text-[13px] font-medium">{c.name}</span>
+								{#if c.role}<span class="text-xs text-muted">{c.role}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
 			{#if related.length}
 				<section>
-					<h2 class="mb-2 text-xl font-semibold">Related</h2>
+					{@render heading('library', 'Related')}
 					{#each related as [relation, items] (relation)}
-						<h3 class="mt-3 mb-2 text-sm text-zinc-400">{relationLabel[relation]}</h3>
-						<ul class="grid grid-cols-3 gap-3 sm:grid-cols-5">
+						<h3 class="mt-4 mb-3 text-sm text-muted">{relationLabel[relation]}</h3>
+						<ul class="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-5">
 							{#each items ?? [] as r (r.id)}
 								<li>
-									<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="flex flex-col gap-1 text-sm hover:text-white">
-										{#if r.cover}
-											<BlurImage src={r.cover} blurhash={r.coverBlurhash} alt="" class="aspect-[2/3] rounded" />
-										{:else}
-											<div class="aspect-[2/3] rounded bg-zinc-800"></div>
-										{/if}
-										<span>{r.name}</span>
-										<span class="text-xs text-zinc-500">{formatDate(r.primaryReleaseDate, r.primaryReleasePrecision)}</span>
+									<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="group flex flex-col gap-2 text-sm">
+										<span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
+											{#if r.cover}<BlurImage src={r.cover} blurhash={r.coverBlurhash} alt="" class="h-full w-full" />{/if}
+											<span class="absolute top-2 left-2"><MediaBadge type={r.mediaType} /></span>
+											<span class="absolute bottom-2 left-2"><Countdown date={r.primaryReleaseDate} precision={r.primaryReleasePrecision} {today} overlay /></span>
+										</span>
+										<span class="font-medium group-hover:underline">{r.name}</span>
 									</a>
 								</li>
 							{/each}
@@ -307,28 +352,29 @@
 			{/if}
 		</div>
 
-		<aside class="flex flex-col gap-6 text-sm">
-			{#if d?.ratings?.length}
-				<section>
-					<h2 class="mb-2 font-semibold">Ratings</h2>
-					<ul>
-						{#each d.ratings as r (r.source)}
-							<li>{r.source}: {Math.round(r.score)}/100{#if r.count}<span class="text-zinc-500"> ({r.count.toLocaleString()} votes)</span>{/if}</li>
-						{/each}
-					</ul>
-				</section>
+		<aside aria-label="Facts" class="flex w-full flex-[1_1_280px] flex-col gap-1.5 md:max-w-[340px] {ui.panel}">
+			{#if facts.length}
+				<dl class="flex flex-col gap-1">
+					{#each facts as [icon, label, value] (label)}
+						<div class="flex min-h-11 items-center gap-3">
+							<dt title={label} class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-raised text-soft">
+								<span class="sr-only">{label}</span><Icon name={icon} size={18} />
+							</dt>
+							<dd class="text-sm">{value}</dd>
+						</div>
+					{/each}
+				</dl>
 			{/if}
 			{#if d?.links?.some((l) => isWebUrl(l.url))}
-				<section>
-					<h2 class="mb-2 font-semibold">Links</h2>
-					<ul>
-						{#each d.links.filter((l) => isWebUrl(l.url)) as l (l.url)}
-							<li><a href={l.url} target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline">{l.name}</a></li>
-						{/each}
-					</ul>
-				</section>
+				<div class="mt-2.5 flex flex-wrap gap-2 border-t border-line pt-3.5">
+					{#each d.links.filter((l) => isWebUrl(l.url)) as l (l.url)}
+						<a href={l.url} target="_blank" rel="noopener noreferrer" class="flex min-h-10 items-center gap-1.5 rounded-full bg-raised px-3.5 text-[13px] text-soft hover:text-ink">
+							{l.name}<Icon name="external" size={13} />
+						</a>
+					{/each}
+				</div>
 			{/if}
-			<p class="text-zinc-500">
+			<p class="mt-2.5 text-xs text-muted">
 				Source: {item.source.toUpperCase()}{#if item.refreshedAt}<br />Refreshed {unixDate(item.refreshedAt)}{/if}
 			</p>
 		</aside>
