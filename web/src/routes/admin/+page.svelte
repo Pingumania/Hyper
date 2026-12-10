@@ -6,6 +6,7 @@
 	import type { Setting, User } from '#lib/api/types.ts';
 	import { saveSettings } from '#lib/admin.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 
 	const client = useQueryClient();
@@ -90,7 +91,7 @@
 <h1 class="mb-6 {ui.h1}">Admin</h1>
 
 {#if me.data && me.data.role !== 'admin'}
-	<p role="alert" class={ui.alert}>This page is for admins only.</p>
+	<Alert>This page is for admins only.</Alert>
 {:else}
 	<section class="mb-10">
 		<h2 class="mb-4 {ui.h2}">Settings</h2>
@@ -98,7 +99,7 @@
 			<p role="status" class="mb-4 {ui.ok}">Test login succeeded; the OIDC settings are saved.</p>
 		{/if}
 		{#if settings.error}
-			<p role="alert" class={ui.alert}>{settings.error.message}</p>
+			<Alert>{settings.error.message}</Alert>
 		{:else if settings.data}
 			<form onsubmit={submit} class="flex max-w-xl flex-col gap-6">
 				{#each groups as group (group.title)}
@@ -131,7 +132,7 @@
 					</fieldset>
 				{/each}
 				{#if save.error}
-					<p role="alert" class={ui.alert}>{save.error.message}</p>
+					<Alert>{save.error.message}</Alert>
 				{:else if save.isSuccess && !save.data?.testLogin}
 					<p role="status" class={ui.ok}>Saved.</p>
 				{/if}
@@ -143,10 +144,10 @@
 	<section>
 		<h2 class="mb-4 {ui.h2}">Users</h2>
 		{#if updateUser.error ?? deleteUser.error}
-			<p role="alert" class="mb-4 {ui.alert}">{(updateUser.error ?? deleteUser.error)?.message}</p>
+			<Alert class="mb-4">{(updateUser.error ?? deleteUser.error)?.message}</Alert>
 		{/if}
 		{#if users.error}
-			<p role="alert" class={ui.alert}>{users.error.message}</p>
+			<Alert>{users.error.message}</Alert>
 		{:else if users.data}
 			<table class="w-full max-w-3xl border-separate border-spacing-y-1.5 text-left text-sm">
 				<thead class="text-muted">

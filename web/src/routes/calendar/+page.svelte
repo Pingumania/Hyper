@@ -5,6 +5,7 @@
 	import { entryLabel, feedUrl, monthGrid, shiftMonth, today } from '#lib/calendar.ts';
 	import { formatDate } from '#lib/dates.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
@@ -113,7 +114,7 @@
 </div>
 
 {#if current.error}
-	<p role="alert" class={ui.alert}>{current.error.message}</p>
+	<Alert>{current.error.message}</Alert>
 {:else if view === 'month' && monthQ.data}
 	{#each grid.banners as e (e.itemId + entryLabel(e))}
 		<div class="mb-1.5 rounded-row bg-surface px-2 py-1.5 text-sm">{@render entryLink(e, false)}</div>
@@ -178,7 +179,7 @@
 		</div>
 	{/if}
 	{#if newFeed.error}
-		<p role="alert" class="mb-2 {ui.alert}">{newFeed.error.message}</p>
+		<Alert class="mb-2">{newFeed.error.message}</Alert>
 	{/if}
 	<button
 		onclick={() => (!hasFeed || confirm('Regenerate the Feed URL? Calendar apps using the current URL stop updating.')) && newFeed.mutate()}

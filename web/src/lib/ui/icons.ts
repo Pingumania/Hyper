@@ -48,6 +48,7 @@ export const icons = {
 	copy: '<rect x="8" y="8" width="12" height="12" rx="2"/>' + line('M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'),
 	feed: line('M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14') + '<circle cx="6" cy="18" r="1.5"/>',
 	image: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/>' + line('m21 16-5-5-8 8'),
+	error: '<circle cx="12" cy="12" r="9"/>' + line('M12 7v6M12 16.5h.01'),
 	removed: '<circle cx="12" cy="12" r="9"/>' + line('M8 12h8')
 };
 

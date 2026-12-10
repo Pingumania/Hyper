@@ -6,6 +6,7 @@
 	import { formatDate } from '#lib/dates.ts';
 	import { dateStatus } from '#lib/item.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
@@ -20,7 +21,7 @@
 <p class="mb-8 text-[15px] text-muted">Date changes in your Library over the last 30 days, newest first.</p>
 
 {#if changes.error}
-	<p role="alert" class={ui.alert}>{changes.error.message}</p>
+	<Alert>{changes.error.message}</Alert>
 {:else if changes.data && days.length === 0}
 	<p class={ui.muted}>No changes in the last 30 days.</p>
 {/if}
@@ -41,7 +42,7 @@
 							<MediaBadge type={g.mediaType} />
 							<span class="min-w-0 flex-1 truncate font-medium">{g.name}</span>
 							{#if g.removed}
-								<Badge name="removed" label="Removed" tone="bg-delayed/15 text-delayed" />
+								<Badge name="removed" label="Removed" tone={ui.error} />
 							{/if}
 							<span class="text-sm text-muted">
 								{g.changes.length} {g.changes.length === 1 ? 'change' : 'changes'}
@@ -58,7 +59,7 @@
 										<span class="text-muted line-through">{formatDate(c.oldDate, c.oldPrecision)}</span>
 										<span aria-hidden="true" class="text-muted"><Icon name="next" size={14} /></span>
 										<span class="sr-only">to</span>
-										<span class="tabular-nums {c.newPrecision === '' ? 'text-delayed' : 'text-ink'}">{formatDate(c.newDate, c.newPrecision)}</span>
+										<span class="tabular-nums {c.newPrecision === '' ? 'text-error' : 'text-ink'}">{formatDate(c.newDate, c.newPrecision)}</span>
 										<StatusBadge status={status(c)} />
 									</li>
 								{/each}

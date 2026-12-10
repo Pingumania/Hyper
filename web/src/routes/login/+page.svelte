@@ -4,6 +4,7 @@
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { ApiError, api } from '#lib/api/index.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	const client = useQueryClient();
@@ -48,7 +49,7 @@
 				<input bind:value={password} name="password" type="password" autocomplete="current-password" required class={ui.field} />
 			</label>
 			{#if error}
-				<p role="alert" class={ui.alert}>{error}</p>
+				<Alert>{error}</Alert>
 			{/if}
 			<button disabled={busy} class={ui.primary}>Sign in</button>
 		</form>

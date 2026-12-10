@@ -3,6 +3,7 @@
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Me } from '#lib/api/types.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
@@ -56,7 +57,7 @@
 		</select>
 	</label>
 	{#if save.error}
-		<p role="alert" class={ui.alert}>{save.error.message}</p>
+		<Alert>{save.error.message}</Alert>
 	{:else if save.isSuccess}
 		<p role="status" class={ui.ok}>Saved.</p>
 	{/if}

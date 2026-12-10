@@ -5,6 +5,7 @@
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { ApiError, api, meQuery } from '#lib/api/index.ts';
 	import Search from '#lib/Search.svelte';
+	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
@@ -69,5 +70,5 @@
 		</div>
 	</div>
 {:else if me.error && !(me.error instanceof ApiError && me.error.status === 401)}
-	<p role="alert" class="p-6 text-delayed">Hyper could not load your account: {me.error.message}</p>
+	<div class="p-6"><Alert>Hyper could not load your account: {me.error.message}</Alert></div>
 {/if}
