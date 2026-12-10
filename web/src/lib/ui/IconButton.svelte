@@ -10,11 +10,13 @@
 		solid = false,
 		size = 48,
 		href,
+		tone = 'bg-white/12 text-ink hover:bg-white/20',
 		class: cls = '',
 		...rest
-	}: { name: IconName; label: string; solid?: boolean; size?: number; href?: string; class?: string } & HTMLButtonAttributes & HTMLAnchorAttributes = $props();
+	}: { name: IconName; label: string; solid?: boolean; size?: number; href?: string; tone?: string; class?: string } & HTMLButtonAttributes &
+		HTMLAnchorAttributes = $props();
 	const classes = $derived(
-		`inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${solid ? 'bg-action text-on-accent hover:bg-action/90' : 'bg-white/12 text-ink hover:bg-white/20'} ${cls}`
+		`inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${solid ? 'bg-action text-on-accent hover:bg-action/90' : tone} ${cls}`
 	);
 </script>
 
