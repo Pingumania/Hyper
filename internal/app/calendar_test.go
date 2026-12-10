@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"hyper/internal/apptest"
@@ -211,5 +212,27 @@ func TestCalendarShowsOneGameReleasePerPlatformForRegion(t *testing.T) {
 		if fmt.Sprint(later) != "[PlayStation 5 worldwide  tba]" {
 			t.Errorf("%s: later %q", region, later)
 		}
+	}
+}
+
+func TestCalendarEntriesCarryTheItemCover(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	o := newOrigin(t, 8)
+	trackAll(t, a, c, withCover(dune, o.URL+"/dune.png"), abroad)
+
+	got := decode[httpapi.Agenda](t, a.Do(t, "GET", "/api/calendar/agenda", nil, c)).Entries
+	summary := search(t, a, c, "Dune")[0]
+	if got[0].Name != "Dune: Part Three" || got[0].Cover != summary.Cover || !strings.HasPrefix(got[0].Cover, "/images/") {
+		t.Fatalf("dune cover %q, summary %q", got[0].Cover, summary.Cover)
+	}
+	if got[1].Name != "Abroad" || got[1].Cover != "" {
+		t.Fatalf("abroad cover %q", got[1].Cover)
+	}
+
+	get(t, a, c, summary.Cover)
+	got = decode[httpapi.Agenda](t, a.Do(t, "GET", "/api/calendar/agenda", nil, c)).Entries
+	if got[0].CoverBlurhash == "" || got[2].CoverBlurhash != got[0].CoverBlurhash {
+		t.Fatalf("blurhash %q %q", got[0].CoverBlurhash, got[2].CoverBlurhash)
 	}
 }

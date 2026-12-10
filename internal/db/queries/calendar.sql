@@ -13,7 +13,7 @@ SELECT i.id, i.provider, i.provider_id, i.media_type,
     CAST(COALESCE(r.region, '') AS TEXT) AS region,
     r.season, r.episode,
     CAST(COALESCE(r.date, '') AS TEXT) AS date,
-    r.precision, i.air_zone, i.air_clock
+    r.precision, i.air_zone, i.air_clock, i.cover
 FROM items i
 CROSS JOIN (SELECT CAST(sqlc.arg(region) AS TEXT) AS region, CAST(sqlc.arg(game_region) AS TEXT) AS game_region) p
 JOIN releases r ON r.item_id = i.id
@@ -33,7 +33,7 @@ SELECT i.id, i.provider, i.provider_id, i.media_type,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     '' AS country, '' AS release_type, '' AS platform, '' AS platform_name, '' AS region, NULL AS season, NULL AS episode,
     CAST(COALESCE(i.shallow_date, '') AS TEXT) AS date,
-    i.shallow_precision AS precision, i.air_zone, i.air_clock
+    i.shallow_precision AS precision, i.air_zone, i.air_clock, i.cover
 FROM items i
 LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = sqlc.arg(lang)
 LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = sqlc.arg(instance_lang)

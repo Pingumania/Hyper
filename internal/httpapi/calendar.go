@@ -42,6 +42,16 @@ func (a API) calendarEntries(w http.ResponseWriter, r *http.Request, param strin
 		internalError(w, err)
 		return nil, "", false
 	}
+	refs := map[int64][2]string{}
+	for i := range es {
+		e := &es[i]
+		ref, ok := refs[e.ItemID]
+		if !ok {
+			ref[0], ref[1] = a.Images.Ref(r.Context(), e.ItemID, e.Cover)
+			refs[e.ItemID] = ref
+		}
+		e.Cover, e.CoverBlurhash = ref[0], ref[1]
+	}
 	return es, value, true
 }
 
