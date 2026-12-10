@@ -14,7 +14,7 @@
 	}
 </script>
 
-<div class="relative overflow-hidden bg-zinc-800 {className}">
+<div class="relative overflow-hidden bg-raised {className}">
 	{#if blurhash && !loaded}
 		<canvas width="32" height="32" class="absolute inset-0 h-full w-full" aria-hidden="true" {@attach (c) => paint(c, blurhash)}></canvas>
 	{/if}

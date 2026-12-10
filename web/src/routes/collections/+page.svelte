@@ -3,6 +3,9 @@
 	import { api } from '#lib/api/index.ts';
 	import type { Collection } from '#lib/api/types.ts';
 	import { collectionsKey, collectionsQuery } from '#lib/library.ts';
+	import { ui } from '#lib/style.ts';
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 
 	const client = useQueryClient();
 	const collections = createQuery(() => collectionsQuery(api));
@@ -55,36 +58,37 @@
 	}
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">Collections</h1>
+<h1 class="mb-5 {ui.h1}">Collections</h1>
 
 <form onsubmit={submit} class="mb-6 flex max-w-md gap-2">
-	<input bind:value={name} required maxlength="100" placeholder="New Collection name" aria-label="New Collection name" class="flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-2" />
-	<button disabled={create.isPending} class="rounded bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-500 disabled:opacity-50">Create</button>
+	<input bind:value={name} required maxlength="100" placeholder="New Collection name" aria-label="New Collection name" class="min-w-0 flex-1 {ui.field}" />
+	<button disabled={create.isPending} class={ui.primary}><Icon name="plus" size={18} stroke={2.2} />Create</button>
 </form>
 
 {#if error}
-	<p role="alert" class="mb-3 text-sm text-red-400">{error.message}</p>
+	<p role="alert" class="mb-3 {ui.alert}">{error.message}</p>
 {/if}
 
 {#if collections.error}
-	<p role="alert" class="text-red-400">Could not load your Collections: {collections.error.message}</p>
+	<p role="alert" class={ui.alert}>Could not load your Collections: {collections.error.message}</p>
 {:else if collections.data && collections.data.items.length === 0}
-	<p class="text-zinc-400">No Collections yet. Create one to group Items from your Library.</p>
+	<p class={ui.muted}>No Collections yet. Create one to group Items from your Library.</p>
 {:else if collections.data}
-	<ul class="max-w-2xl divide-y divide-zinc-800">
+	<ul class="flex max-w-2xl flex-col gap-1.5">
 		{#each collections.data.items as c (c.id)}
-			<li class="flex items-center gap-2 py-2">
+			<li class="flex min-h-14 items-center gap-3 px-3 {ui.row}">
 				{#if editing === c.id}
-					<form onsubmit={(e) => submitRename(e, c)} class="flex flex-1 gap-2">
+					<form onsubmit={(e) => submitRename(e, c)} class="flex flex-1 items-center gap-2 py-1.5">
 						<!-- svelte-ignore a11y_autofocus -->
-						<input bind:value={newName} required maxlength="100" autofocus aria-label="Collection name" class="flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5" />
-						<button disabled={rename.isPending} class="rounded bg-sky-600 px-3 py-1.5 text-sm text-white hover:bg-sky-500 disabled:opacity-50">Save</button>
-						<button type="button" onclick={() => (editing = undefined)} class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800">Cancel</button>
+						<input bind:value={newName} required maxlength="100" autofocus aria-label="Collection name" class="min-w-0 flex-1 {ui.field}" />
+						<button disabled={rename.isPending} class={ui.primary}>Save</button>
+						<button type="button" onclick={() => (editing = undefined)} class={ui.quiet}>Cancel</button>
 					</form>
 				{:else}
-					<a href="/collections/{c.id}" class="flex-1 truncate text-white hover:underline">{c.name}</a>
-					<button onclick={() => startRename(c)} class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white">Rename</button>
-					<button onclick={() => confirmDelete(c)} class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-red-400">Delete</button>
+					<span class="flex size-9 items-center justify-center rounded-row bg-raised text-soft"><Icon name="collection" size={18} /></span>
+					<a href="/collections/{c.id}" class="flex-1 truncate font-medium text-ink hover:underline">{c.name}</a>
+					<IconButton name="edit" label="Rename {c.name}" size={40} onclick={() => startRename(c)} />
+					<IconButton name="trash" label="Delete {c.name}" size={40} onclick={() => confirmDelete(c)} />
 				{/if}
 			</li>
 		{/each}

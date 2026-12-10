@@ -1,10 +1,16 @@
 <script lang="ts">
 	import { createInfiniteQuery, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
-	import { api } from '#lib/api/index.ts';
+	import { api, meQuery } from '#lib/api/index.ts';
 	import type { ItemSummary, Page } from '#lib/api/types.ts';
 	import { collectionsQuery, libraryActions } from '#lib/library.ts';
-	import { formatDate } from '#lib/dates.ts';
+	import { todayIn } from '#lib/dates.ts';
+	import { ui } from '#lib/style.ts';
+	import BlurImage from '#lib/BlurImage.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Countdown from '#lib/ui/Countdown.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 
 	let {
 		queryKey,
@@ -20,11 +26,17 @@
 		empty: string;
 	} = $props();
 
-	const rowHeight = 72;
 	const pageSize = 100;
+	const minCard = 150;
+	const gapX = 20;
+	const gapY = 28;
+	// Title line, actions row and their gaps under each cover, in px.
+	const below = 74;
 
 	const client = useQueryClient();
 	const actions = libraryActions(client, api);
+	const me = createQuery(() => meQuery);
+	const today = $derived(todayIn(me.data?.timeZone || undefined));
 
 	const list = createInfiniteQuery(() => ({
 		queryKey,
@@ -41,13 +53,20 @@
 	const total = $derived(list.data?.pages.at(-1)?.total ?? 0);
 
 	let listEl = $state<HTMLElement>();
-	const virtualizer = createWindowVirtualizer<HTMLElement>({ count: 0, estimateSize: () => rowHeight, overscan: 10 });
+	let width = $state(0);
+	const cols = $derived(Math.max(2, Math.floor((width + gapX) / (minCard + gapX))));
+	const rowHeight = $derived(((width - gapX * (cols - 1)) / cols) * 1.5 + below + gapY);
+	const rows = $derived(Math.ceil(items.length / cols));
+
+	const virtualizer = createWindowVirtualizer<HTMLElement>({ count: 0, estimateSize: () => 300, overscan: 4 });
 	$effect(() => {
-		$virtualizer.setOptions({ count: items.length, scrollMargin: listEl?.offsetTop ?? 0 });
+		const size = rowHeight;
+		$virtualizer.setOptions({ count: rows, estimateSize: () => size, scrollMargin: listEl?.offsetTop ?? 0 });
+		$virtualizer.measure();
 	});
 	$effect(() => {
 		const last = $virtualizer.getVirtualItems().at(-1);
-		if (last && last.index >= items.length - 1 - pageSize / 4 && list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
+		if (last && (last.index + 1) * cols >= items.length - pageSize / 4 && list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
 	});
 
 	let failed = $state('');
@@ -73,59 +92,66 @@
 </script>
 
 {#if failed}
-	<p role="alert" class="mb-3 text-sm text-red-400">{failed}</p>
+	<p role="alert" class="mb-3 {ui.alert}">{failed}</p>
 {/if}
 
 {#if list.error}
-	<p role="alert" class="text-red-400">Could not load the list: {list.error.message}</p>
+	<p role="alert" class={ui.alert}>Could not load the list: {list.error.message}</p>
 {:else if list.isPending}
-	<p class="text-zinc-400">Loading…</p>
+	<p class={ui.muted}>Loading…</p>
 {:else if items.length === 0}
-	<p class="text-zinc-400">{empty}</p>
+	<p class={ui.muted}>{empty}</p>
 {:else}
-	<p class="mb-2 text-sm text-zinc-400">{total} {total === 1 ? 'Item' : 'Items'}</p>
-	<ul bind:this={listEl} class="relative" style:height="{$virtualizer.getTotalSize()}px">
-		{#each $virtualizer.getVirtualItems() as row (items[row.index]?.id ?? row.key)}
-			{@const item = items[row.index]}
-			{#if item}
-				<li
-					class="absolute inset-x-0 flex items-center gap-3 border-b border-zinc-800 px-1"
-					style:height="{rowHeight}px"
-					style:transform="translateY({row.start - $virtualizer.options.scrollMargin}px)"
-				>
-					{#if item.cover}
-						<img src={item.cover} alt="" loading="lazy" class="h-14 w-10 shrink-0 rounded bg-zinc-800 object-cover" />
-					{:else}
-						<div class="h-14 w-10 shrink-0 rounded bg-zinc-800"></div>
-					{/if}
-					<div class="min-w-0 flex-1">
-						<a href="/items/{item.id}" class="block truncate font-medium text-white hover:underline">{item.name}</a>
-						<span class="text-sm text-zinc-400">{formatDate(item.primaryReleaseDate, item.primaryReleasePrecision)} · {item.mediaType}</span>
-						{#if item.removed}<span class="ml-1 rounded bg-red-900/60 px-1.5 text-xs text-red-200">Removed</span>{/if}
-					</div>
-					{#if collections.data?.items.length}
-						<select
-							aria-label="Add {item.name} to a Collection"
-							onchange={(e) => addTo(item, e)}
-							class="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm"
-						>
-							<option value="">Add to Collection…</option>
-							{#each collections.data.items as c (c.id)}
-								{#if c.id !== collectionId}
-									<option value={c.id}>{c.name}</option>
-								{/if}
-							{/each}
-						</select>
-					{/if}
-					{#if collectionId}
-						<button
-							onclick={() => run(actions.removeFromCollection(collectionId, item.id))}
-							class="rounded px-2 py-1 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white">Remove from Collection</button
-						>
-					{/if}
-					<button onclick={() => untrack(item)} class="rounded px-2 py-1 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-red-400">Untrack</button>
-				</li>
-			{/if}
+	<p class="mb-4 {ui.muted}">{total} {total === 1 ? 'Item' : 'Items'}</p>
+	<div bind:this={listEl} bind:clientWidth={width} class="relative" style:height="{$virtualizer.getTotalSize()}px">
+		{#each $virtualizer.getVirtualItems() as row (row.key)}
+			<ul
+				class="absolute inset-x-0 grid"
+				style:grid-template-columns="repeat({cols}, minmax(0, 1fr))"
+				style:column-gap="{gapX}px"
+				style:transform="translateY({row.start - $virtualizer.options.scrollMargin}px)"
+			>
+				{#each items.slice(row.index * cols, row.index * cols + cols) as item (item.id)}
+					<li class="flex min-w-0 flex-col gap-2.5">
+						<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
+							<span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
+							{#if item.cover}
+								<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />
+							{/if}
+							<span class="absolute top-2.5 left-2.5"><MediaBadge type={item.mediaType} /></span>
+							{#if item.removed}<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-soft" /></span>{/if}
+							<span class="absolute bottom-2.5 left-2.5">
+								<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} overlay />
+							</span>
+							</span>
+							<span class="block h-5 truncate text-sm font-medium text-ink group-hover:underline" title={item.name}>{item.name}</span>
+						</a>
+						<div class="flex h-9 items-center gap-1.5">
+							{#if collections.data?.items.length}
+								<select
+									aria-label="Add {item.name} to a Collection"
+									title="Add to Collection"
+									onchange={(e) => addTo(item, e)}
+									class="h-9 min-w-0 flex-1 rounded-full bg-raised px-3 text-xs text-soft"
+								>
+									<option value="">Add to Collection…</option>
+									{#each collections.data.items as c (c.id)}
+										{#if c.id !== collectionId}
+											<option value={c.id}>{c.name}</option>
+										{/if}
+									{/each}
+								</select>
+							{:else}
+								<span class="flex-1"></span>
+							{/if}
+							{#if collectionId}
+								<IconButton name="close" label="Remove {item.name} from Collection" size={36} onclick={() => run(actions.removeFromCollection(collectionId, item.id))} />
+							{/if}
+							<IconButton name="trash" label="Untrack {item.name}" size={36} onclick={() => untrack(item)} />
+						</div>
+					</li>
+				{/each}
+			</ul>
 		{/each}
-	</ul>
+	</div>
 {/if}
