@@ -227,6 +227,10 @@ export interface CalendarEntry {
 	/** Local day as YYYY-MM-DD, empty for TBA. */
 	date: string;
 	precision: DatePrecision;
+	/** Image route URL (/images/...) of the Item's cover, empty when it has none. */
+	cover: string;
+	/** BlurHash of the cover, empty until the cover is first loaded. */
+	coverBlurhash: string;
 }
 
 /** GET /api/calendar/agenda: upcoming day and month precision entries, then the Later group (quarter, year, TBA). */

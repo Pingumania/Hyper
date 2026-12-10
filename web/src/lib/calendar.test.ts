@@ -3,7 +3,7 @@ import type { CalendarEntry } from './api/types.ts';
 import { entryLabel, feedUrl, monthGrid, shiftMonth, today } from './calendar.ts';
 
 function entry(name: string, date: string, precision: CalendarEntry['precision'] = 'day'): CalendarEntry {
-	return { itemId: 1, mediaType: 'movie', name, country: '', releaseType: '', date, precision };
+	return { itemId: 1, mediaType: 'movie', name, country: '', releaseType: '', date, precision, cover: '', coverBlurhash: '' };
 }
 
 describe('monthGrid', () => {

@@ -32,6 +32,9 @@ type Entry struct {
 	// Date is the Local day as YYYY-MM-DD, empty for TBA.
 	Date      string `json:"date"`
 	Precision string `json:"precision"`
+	// Cover is the stored provider URL here; httpapi swaps it for the image route.
+	Cover         string `json:"cover"`
+	CoverBlurhash string `json:"coverBlurhash"`
 }
 
 // Filter narrows Entries; zero values mean every media type and the whole Library.
@@ -79,7 +82,7 @@ func (c Calendar) Entries(ctx context.Context, u db.User, f Filter) ([]Entry, er
 	out := make([]Entry, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Entry{r.ID, r.Provider, r.ProviderID, r.MediaType, r.Name, r.Country, r.ReleaseType, r.PlatformName, r.Platform, r.Region, IntPtr(r.Season), IntPtr(r.Episode),
-			LocalDay(r.Date, r.Precision, AirTime{r.AirZone, r.AirClock}, loc), r.Precision})
+			LocalDay(r.Date, r.Precision, AirTime{r.AirZone, r.AirClock}, loc), r.Precision, r.Cover, ""})
 	}
 	slices.SortFunc(out, func(a, b Entry) int {
 		return cmp.Or(compareBool(a.Date == "", b.Date == ""), cmp.Compare(a.Date, b.Date), cmp.Compare(a.Name, b.Name),
