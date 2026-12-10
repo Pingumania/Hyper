@@ -33,7 +33,7 @@ function periodEnd(date: string, precision: DatePrecision): string {
 	return new Date(Date.UTC(y, lastMonth, 0)).toISOString().slice(0, 10);
 }
 
-function daysBetween(from: string, to: string): number {
+export function daysBetween(from: string, to: string): number {
 	const [fy, fm, fd] = parts(from);
 	const [ty, tm, td] = parts(to);
 	return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
