@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { ApiError, api } from '#lib/api/index.ts';
+	import { ui } from '#lib/style.ts';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	const client = useQueryClient();
 	let username = $state('');
@@ -33,23 +35,24 @@
 </script>
 
 <main class="flex min-h-screen items-center justify-center p-4">
-	<div class="w-full max-w-sm rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-		<h1 class="mb-6 text-2xl font-semibold">Sign in to Hyper</h1>
+	<div class="w-full max-w-sm rounded-hero bg-surface p-8">
+		<div class="mb-5 flex size-10 items-center justify-center rounded-[12px] bg-action text-on-accent"><Icon name="hourglass" size={22} stroke={2.2} /></div>
+		<h1 class="mb-6 {ui.h1}">Sign in to Hyper</h1>
 		<form onsubmit={login} class="flex flex-col gap-4">
 			<label class="flex flex-col gap-1 text-sm">
 				Username
-				<input bind:value={username} name="username" autocomplete="username" required class="rounded border border-zinc-700 bg-zinc-950 px-3 py-2" />
+				<input bind:value={username} name="username" autocomplete="username" required class={ui.field} />
 			</label>
 			<label class="flex flex-col gap-1 text-sm">
 				Password
-				<input bind:value={password} name="password" type="password" autocomplete="current-password" required class="rounded border border-zinc-700 bg-zinc-950 px-3 py-2" />
+				<input bind:value={password} name="password" type="password" autocomplete="current-password" required class={ui.field} />
 			</label>
 			{#if error}
-				<p role="alert" class="text-sm text-red-400">{error}</p>
+				<p role="alert" class={ui.alert}>{error}</p>
 			{/if}
-			<button disabled={busy} class="rounded bg-sky-600 px-3 py-2 font-medium text-white hover:bg-sky-500 disabled:opacity-50">Sign in</button>
+			<button disabled={busy} class={ui.primary}>Sign in</button>
 		</form>
-		<div class="my-4 text-center text-xs text-zinc-500">or</div>
-		<a href="/api/auth/oidc/login" data-sveltekit-reload class="block rounded border border-zinc-700 px-3 py-2 text-center hover:bg-zinc-800">Sign in with single sign-on</a>
+		<div class="my-4 text-center text-xs text-muted">or</div>
+		<a href="/api/auth/oidc/login" data-sveltekit-reload class="w-full {ui.quiet}">Sign in with single sign-on</a>
 	</div>
 </main>

@@ -5,6 +5,8 @@
 	import { getAll } from '#lib/api/client.ts';
 	import type { Setting, User } from '#lib/api/types.ts';
 	import { saveSettings } from '#lib/admin.ts';
+	import { ui } from '#lib/style.ts';
+	import IconButton from '#lib/ui/IconButton.svelte';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
@@ -83,47 +85,45 @@
 		if (confirm(`Delete ${u.username}? Their Library, Collections and Feed are deleted too. This cannot be undone.`)) deleteUser.mutate(u.id);
 	}
 
-	const input = 'rounded border border-zinc-700 bg-zinc-900 px-3 py-2 read-only:text-zinc-500';
-	const button = 'rounded px-3 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-50';
 </script>
 
-<h1 class="mb-6 text-2xl font-semibold">Admin</h1>
+<h1 class="mb-6 {ui.h1}">Admin</h1>
 
 {#if me.data && me.data.role !== 'admin'}
-	<p role="alert" class="text-red-400">This page is for admins only.</p>
+	<p role="alert" class={ui.alert}>This page is for admins only.</p>
 {:else}
 	<section class="mb-10">
-		<h2 class="mb-4 text-xl font-semibold">Settings</h2>
+		<h2 class="mb-4 {ui.h2}">Settings</h2>
 		{#if page.url.searchParams.get('oidc') === 'saved'}
-			<p role="status" class="mb-4 text-sm text-emerald-400">Test login succeeded; the OIDC settings are saved.</p>
+			<p role="status" class="mb-4 {ui.ok}">Test login succeeded; the OIDC settings are saved.</p>
 		{/if}
 		{#if settings.error}
-			<p role="alert" class="text-red-400">{settings.error.message}</p>
+			<p role="alert" class={ui.alert}>{settings.error.message}</p>
 		{:else if settings.data}
 			<form onsubmit={submit} class="flex max-w-xl flex-col gap-6">
 				{#each groups as group (group.title)}
-					<fieldset class="flex flex-col gap-4">
-						<legend class="mb-2 font-medium">{group.title}</legend>
-						{#if group.note}<p class="text-sm text-zinc-400">{group.note}</p>{/if}
+					<fieldset class="flex flex-col gap-4 {ui.panel}">
+						<legend class="mb-1 font-display text-lg font-semibold">{group.title}</legend>
+						{#if group.note}<p class={ui.muted}>{group.note}</p>{/if}
 						{#each group.fields as [key, label] (key)}
 							{@const s = byKey.get(key)}
 							{#if s}
 								<label class="flex flex-col gap-1 text-sm">
 									{label}
 									{#if s.locked}
-										<span class="text-amber-400">Set by environment ({s.env})</span>
+										<span class="text-muted">Set by environment ({s.env})</span>
 									{:else if s.secret}
-										<span class="text-zinc-400">{s.set ? 'A value is saved and cannot be shown; type to replace it.' : 'Not set.'}</span>
+										<span class="text-muted">{s.set ? 'A value is saved and cannot be shown; type to replace it.' : 'Not set.'}</span>
 									{/if}
 									{#if s.secret}
-										<input type="password" autocomplete="off" bind:value={form[key]} readonly={s.locked} placeholder={s.set ? '••••••••' : ''} class={input} />
+										<input type="password" autocomplete="off" bind:value={form[key]} readonly={s.locked} placeholder={s.set ? '••••••••' : ''} class={ui.field} />
 										{#if s.set && !s.locked}
-											<span class="flex items-center gap-2 text-zinc-400"
+											<span class="flex items-center gap-2 text-muted"
 												><input type="checkbox" bind:group={clear} value={key} aria-label="Clear the saved {label}" /> Clear the saved value</span
 											>
 										{/if}
 									{:else}
-										<input bind:value={form[key]} readonly={s.locked} class={input} />
+										<input bind:value={form[key]} readonly={s.locked} class={ui.field} />
 									{/if}
 								</label>
 							{/if}
@@ -131,31 +131,31 @@
 					</fieldset>
 				{/each}
 				{#if save.error}
-					<p role="alert" class="text-sm text-red-400">{save.error.message}</p>
+					<p role="alert" class={ui.alert}>{save.error.message}</p>
 				{:else if save.isSuccess && !save.data?.testLogin}
-					<p role="status" class="text-sm text-emerald-400">Saved.</p>
+					<p role="status" class={ui.ok}>Saved.</p>
 				{/if}
-				<button disabled={save.isPending} class="self-start rounded bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-500 disabled:opacity-50">Save</button>
+				<button disabled={save.isPending} class="self-start {ui.primary}">Save</button>
 			</form>
 		{/if}
 	</section>
 
 	<section>
-		<h2 class="mb-4 text-xl font-semibold">Users</h2>
+		<h2 class="mb-4 {ui.h2}">Users</h2>
 		{#if updateUser.error ?? deleteUser.error}
-			<p role="alert" class="mb-4 text-sm text-red-400">{(updateUser.error ?? deleteUser.error)?.message}</p>
+			<p role="alert" class="mb-4 {ui.alert}">{(updateUser.error ?? deleteUser.error)?.message}</p>
 		{/if}
 		{#if users.error}
-			<p role="alert" class="text-red-400">{users.error.message}</p>
+			<p role="alert" class={ui.alert}>{users.error.message}</p>
 		{:else if users.data}
-			<table class="w-full max-w-3xl text-left text-sm">
-				<thead class="text-zinc-400">
-					<tr><th class="py-2">User</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+			<table class="w-full max-w-3xl border-separate border-spacing-y-1.5 text-left text-sm">
+				<thead class="text-muted">
+					<tr><th class="px-4 py-1 font-medium">User</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
 				</thead>
 				<tbody>
 					{#each users.data.items as u (u.id)}
-						<tr class="border-t border-zinc-800">
-							<td class="py-2">{u.username}</td>
+						<tr class="bg-surface">
+							<td class="rounded-l-row px-4 py-2 font-medium">{u.username}</td>
 							<td>
 								<select
 									aria-label="Role of {u.username}"
@@ -165,25 +165,25 @@
 										const el = e.currentTarget;
 										updateUser.mutate({ id: u.id, role: el.value as User['role'] }, { onError: () => (el.value = u.role) });
 									}}
-									class="rounded border border-zinc-700 bg-zinc-900 px-2 py-1"
+									class="h-9 rounded-full bg-raised px-3"
 								>
 									<option value="user">User</option>
 									<option value="admin">Admin</option>
 								</select>
 							</td>
-							<td class={u.disabled ? 'text-amber-400' : 'text-zinc-300'}>{u.disabled ? 'Disabled' : 'Active'}</td>
-							<td class="text-right">
-								<button disabled={updateUser.isPending} onclick={() => updateUser.mutate({ id: u.id, disabled: !u.disabled })} class="{button} text-zinc-300">
+							<td class={u.disabled ? 'text-muted' : 'text-soft'}>{u.disabled ? 'Disabled' : 'Active'}</td>
+							<td class="rounded-r-row px-2 py-2"><span class="flex justify-end gap-2">
+								<button disabled={updateUser.isPending} onclick={() => updateUser.mutate({ id: u.id, disabled: !u.disabled })} class={ui.quiet}>
 									{u.disabled ? 'Enable' : 'Disable'}
 								</button>
-								<button disabled={deleteUser.isPending} onclick={() => remove(u)} class="{button} text-red-400">Delete</button>
-							</td>
+								<IconButton name="trash" label="Delete {u.username}" size={40} disabled={deleteUser.isPending} onclick={() => remove(u)} />
+							</span></td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
 			{#if users.data.total > users.data.items.length}
-				<p class="mt-2 text-sm text-zinc-400">Showing {users.data.items.length} of {users.data.total} users.</p>
+				<p class="mt-2 {ui.muted}">Showing {users.data.items.length} of {users.data.total} users.</p>
 			{/if}
 		{/if}
 	</section>
