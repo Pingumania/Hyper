@@ -5,6 +5,9 @@
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { ApiError, api, meQuery } from '#lib/api/index.ts';
 	import Search from '#lib/Search.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import type { IconName } from '#lib/ui/icons.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -12,16 +15,16 @@
 	const me = createQuery(() => meQuery);
 
 	// Add a page to the navigation here.
-	const nav = [
-		{ href: '/', label: 'Home' },
-		{ href: '/changes', label: 'Changes' },
-		{ href: '/calendar', label: 'Calendar' },
-		{ href: '/discover', label: 'Discover' },
-		{ href: '/library', label: 'Library' },
-		{ href: '/collections', label: 'Collections' },
-		{ href: '/preferences', label: 'Preferences' },
-		{ href: '/about', label: 'About' },
-		{ href: '/admin', label: 'Admin', admin: true }
+	const nav: { href: string; label: string; icon: IconName; admin?: boolean }[] = [
+		{ href: '/', label: 'Home', icon: 'home' },
+		{ href: '/changes', label: 'Changes', icon: 'changes' },
+		{ href: '/calendar', label: 'Calendar', icon: 'calendar' },
+		{ href: '/discover', label: 'Discover', icon: 'discover' },
+		{ href: '/library', label: 'Library', icon: 'library' },
+		{ href: '/collections', label: 'Collections', icon: 'collection' },
+		{ href: '/preferences', label: 'Preferences', icon: 'preferences' },
+		{ href: '/about', label: 'About', icon: 'about' },
+		{ href: '/admin', label: 'Admin', icon: 'admin', admin: true }
 	];
 
 	async function logout() {
@@ -32,28 +35,39 @@
 </script>
 
 {#if me.data}
-	<div class="flex min-h-screen flex-col">
-		<header class="border-b border-zinc-800 bg-zinc-900">
-			<nav class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2" aria-label="Main">
-				<a href="/" class="mr-4 text-lg font-semibold text-white">Hyper</a>
-				{#each nav.filter((i) => !i.admin || me.data.role === 'admin') as item (item.href)}
-					<a
-						href={item.href}
-						aria-current={page.url.pathname === item.href ? 'page' : undefined}
-						class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white aria-[current=page]:bg-zinc-800 aria-[current=page]:text-white"
-					>
-						{item.label}
-					</a>
-				{/each}
+	<div class="flex min-h-screen flex-col md:flex-row">
+		<nav
+			class="flex shrink-0 items-center gap-2.5 overflow-x-auto border-b border-raised px-4 py-3 md:sticky md:top-0 md:h-screen md:w-20 md:flex-col md:border-r md:border-b-0 md:py-5"
+			aria-label="Main"
+		>
+			<a href="/" aria-label="Hyper" title="Hyper" class="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-action text-on-accent md:mb-4.5">
+				<Icon name="hourglass" size={22} stroke={2.2} />
+			</a>
+			{#each nav.filter((i) => !i.admin || me.data.role === 'admin') as item (item.href)}
+				<a
+					href={item.href}
+					aria-label={item.label}
+					title={item.label}
+					aria-current={page.url.pathname === item.href ? 'page' : undefined}
+					class="flex size-12 shrink-0 items-center justify-center rounded-row text-muted hover:bg-raised hover:text-ink aria-[current=page]:bg-action/15 aria-[current=page]:text-action"
+				>
+					<Icon name={item.icon} size={22} />
+				</a>
+			{/each}
+			<span class="ml-auto md:mt-auto md:ml-0"><Badge name="user" label="Signed in as {me.data.username}" size={40} /></span>
+			<button onclick={logout} aria-label="Log out" title="Log out" class="flex size-12 shrink-0 items-center justify-center rounded-row text-muted hover:bg-raised hover:text-ink">
+				<Icon name="logout" size={22} />
+			</button>
+		</nav>
+		<div class="flex min-w-0 flex-1 flex-col">
+			<header class="px-4 pt-6 md:px-9">
 				<Search />
-				<span class="ml-auto text-sm text-zinc-400">{me.data.username}</span>
-				<button onclick={logout} class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white">Log out</button>
-			</nav>
-		</header>
-		<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-			{@render children()}
-		</main>
+			</header>
+			<main class="w-full max-w-7xl flex-1 px-4 py-7 md:px-9">
+				{@render children()}
+			</main>
+		</div>
 	</div>
 {:else if me.error && !(me.error instanceof ApiError && me.error.status === 401)}
-	<p role="alert" class="p-6 text-red-400">Hyper could not load your account: {me.error.message}</p>
+	<p role="alert" class="p-6 text-delayed">Hyper could not load your account: {me.error.message}</p>
 {/if}
