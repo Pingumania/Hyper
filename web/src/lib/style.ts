@@ -24,7 +24,7 @@ export const ui = {
 	segmented: 'inline-flex flex-wrap gap-0.5 rounded-full bg-surface p-1',
 	segment:
 		'inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium text-soft hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink aria-selected:bg-raised aria-selected:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink',
-	tag: 'inline-flex items-center rounded-tag bg-raised px-2 py-0.5 text-xs font-semibold',
+	tag: 'inline-flex items-center rounded-tag px-2 py-0.5 text-xs font-semibold',
 	muted: 'text-sm text-muted',
 	alert: 'text-sm text-delayed',
 	ok: 'text-sm text-action'

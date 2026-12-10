@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import ItemList from '#lib/ItemList.svelte';
 	import { libraryKey } from '#lib/library.ts';
+	import { ui } from '#lib/style.ts';
 
 	const list = $derived(page.url.searchParams.get('list') === 'released' ? 'released' : 'upcoming');
 	const views = [
@@ -10,14 +11,14 @@
 	];
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">Library</h1>
+<h1 class="mb-5 {ui.h1}">Library</h1>
 
-<nav class="mb-4 flex gap-1" aria-label="Library views">
+<nav class="mb-6 {ui.segmented}" aria-label="Library views">
 	{#each views as v (v.list)}
 		<a
 			href="/library?list={v.list}"
 			aria-current={list === v.list ? 'page' : undefined}
-			class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white aria-[current=page]:bg-zinc-800 aria-[current=page]:text-white">{v.label}</a
+			class={ui.segment}>{v.label}</a
 		>
 	{/each}
 </nav>
