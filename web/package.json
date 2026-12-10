@@ -24,6 +24,8 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"@fontsource/inter": "^5.3.1",
+		"@fontsource/space-grotesk": "^5.3.1",
 		"@tanstack/svelte-query": "^6.4.10",
 		"@tanstack/svelte-virtual": "^3.13.58",
 		"blurhash": "^2.0.5"
