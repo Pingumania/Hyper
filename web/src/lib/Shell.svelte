@@ -61,9 +61,12 @@
 			</button>
 		</nav>
 		<div class="flex min-w-0 flex-1 flex-col">
-			<header class="px-4 pt-6 md:px-9">
-				<Search />
-			</header>
+			<!-- The Library page has its own Library search in its header. -->
+			{#if page.url.pathname !== '/library'}
+				<header class="px-4 pt-6 md:px-9">
+					<Search />
+				</header>
+			{/if}
 			<main class="w-full max-w-7xl flex-1 px-4 py-7 md:px-9">
 				{@render children()}
 			</main>

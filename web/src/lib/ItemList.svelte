@@ -20,7 +20,7 @@
 		empty
 	}: {
 		queryKey: readonly unknown[];
-		/** List endpoint; ?offset= and ?limit= are appended. */
+		/** List endpoint; ?offset= and ?limit= are appended. An endpoint answering an array is one page. */
 		path: string;
 		/** Set on a Collection page to offer removing Items from it. */
 		collectionId?: number;
@@ -41,7 +41,11 @@
 
 	const list = createInfiniteQuery(() => ({
 		queryKey,
-		queryFn: ({ pageParam }) => api.get<Page<ItemSummary>>(`${path}${path.includes('?') ? '&' : '?'}offset=${pageParam}&limit=${pageSize}`),
+		queryFn: async ({ pageParam }) => {
+			const res = await api.get<Page<ItemSummary> | ItemSummary[]>(`${path}${path.includes('?') ? '&' : '?'}offset=${pageParam}&limit=${pageSize}`);
+			// Search answers one unpaged array.
+			return Array.isArray(res) ? { items: res, total: res.length } : res;
+		},
 		initialPageParam: 0,
 		getNextPageParam: (last: Page<ItemSummary>, all: Page<ItemSummary>[]) => {
 			const loaded = all.reduce((n, p) => n + p.items.length, 0);
