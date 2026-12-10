@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemDetail, Release } from './api/types.ts';
-import { episodeCode, episodeName, headerStatus, isWebUrl, releaseName, seasons } from './item.ts';
+import { dateStatus, episodeCode, episodeName, headerStatus, isWebUrl, releaseName, seasons } from './item.ts';
 
 const item: ItemDetail = {
 	id: 1,
@@ -77,5 +77,25 @@ describe('isWebUrl', () => {
 		expect(isWebUrl('http://example.com')).toBe(true);
 		expect(isWebUrl('javascript:alert(1)')).toBe(false);
 		expect(isWebUrl('//evil.example')).toBe(false);
+	});
+});
+
+describe('dateStatus', () => {
+	const rel = (date: string, precision: Release['precision'], history: Release['history'] = []): Release => ({ date, precision, history });
+	const change = (oldDate: string, newDate: string) => ({ oldDate, oldPrecision: 'day' as const, newDate, newPrecision: 'day' as const, changedAt: 1 });
+
+	it('calls an exact day confirmed and a rough one estimated', () => {
+		expect(dateStatus(rel('2026-12-18', 'day'))).toBe('confirmed');
+		expect(dateStatus(rel('2027-02-01', 'month'))).toBe('estimated');
+	});
+
+	it('calls a TBA Release not announced', () => {
+		expect(dateStatus(rel('', 'tba'))).toBe('unannounced');
+	});
+
+	it('calls a Release delayed when its last Date change moved it later', () => {
+		expect(dateStatus(rel('2026-12-24', 'day', [change('2026-12-18', '2026-12-24')]))).toBe('delayed');
+		expect(dateStatus(rel('2026-12-11', 'day', [change('2026-12-18', '2026-12-11')]))).toBe('confirmed');
+		expect(dateStatus(rel('2026-12-24', 'day', [change('2026-12-18', '2026-12-24'), change('2026-12-24', '2026-12-20')]))).toBe('confirmed');
 	});
 });

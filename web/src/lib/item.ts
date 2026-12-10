@@ -45,3 +45,13 @@ export function seasons(releases: Release[]): { name: string; episodes: Release[
 		.sort((a, b) => (a || Infinity) - (b || Infinity))
 		.map((n) => ({ name: n ? `Season ${n}` : 'Specials', episodes: by.get(n)! }));
 }
+
+export type DateStatus = 'confirmed' | 'delayed' | 'estimated' | 'unannounced';
+
+/** A Release is delayed while its last Date change moved it later; dates compare as YYYY-MM-DD strings. */
+export function dateStatus(r: Release): DateStatus {
+	if (!r.date || r.precision === 'tba') return 'unannounced';
+	const last = r.history.at(-1);
+	if (last?.oldDate && last.newDate > last.oldDate) return 'delayed';
+	return r.precision === 'day' ? 'confirmed' : 'estimated';
+}

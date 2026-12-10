@@ -49,6 +49,25 @@ export function releaseStatus(date: string, precision: DatePrecision, today: str
 	return days === 1 ? 'tomorrow' : `in ${days} days`;
 }
 
+export interface Countdown {
+	label: string;
+	/** soon: an exact day within 14 days; later: further or only roughly known; unknown: TBA; out: released. */
+	tone: 'soon' | 'later' | 'unknown' | 'out';
+}
+
+/** The short countdown chip of a Release date. */
+export function countdown(date: string, precision: DatePrecision, today: string): Countdown {
+	if (!date || precision === 'tba') return { label: 'TBA', tone: 'unknown' };
+	if (releaseStatus(date, precision, today) === 'Released') return { label: 'Out', tone: 'out' };
+	const days = daysBetween(today, date);
+	if (precision === 'day' && days <= 14) return { label: days === 0 ? 'Today' : `${days}d`, tone: 'soon' };
+	const [y, m] = parts(date);
+	const year = String(y) === today.slice(0, 4) ? '' : ` ${y}`;
+	if (precision === 'year') return { label: String(y), tone: 'later' };
+	if (precision === 'quarter') return { label: `Q${Math.ceil(m / 3)} ${y}`, tone: 'later' };
+	return { label: months[m - 1].slice(0, 3) + year, tone: 'later' };
+}
+
 /** Today's calendar day in an IANA Time zone. */
 export function todayIn(zone: string | undefined, now = new Date()): string {
 	return new Intl.DateTimeFormat('en-CA', { timeZone: zone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

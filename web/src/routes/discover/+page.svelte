@@ -1,12 +1,20 @@
 <script lang="ts">
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-	import { api } from '#lib/api/index.ts';
+	import { api, meQuery } from '#lib/api/index.ts';
 	import type { MediaType } from '#lib/api/types.ts';
 	import { type DiscoverList, discoverLists, discoverQuery } from '#lib/discover.ts';
-	import { formatDate } from '#lib/dates.ts';
+	import { todayIn } from '#lib/dates.ts';
 	import { libraryActions } from '#lib/library.ts';
+	import { ui } from '#lib/style.ts';
+	import BlurImage from '#lib/BlurImage.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Countdown from '#lib/ui/Countdown.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 
 	const client = useQueryClient();
+	const me = createQuery(() => meQuery);
+	const today = $derived(todayIn(me.data?.timeZone || undefined));
 	const types: { type: MediaType; label: string }[] = [
 		{ type: 'movie', label: 'Movies' },
 		{ type: 'series', label: 'Series' },
@@ -20,61 +28,55 @@
 	const track = createMutation(() => ({ mutationFn: (id: number) => actions.track(id) }));
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">Discover</h1>
+<h1 class="mb-5 {ui.h1}">Discover</h1>
 
-<div role="tablist" aria-label="Media type" class="mb-6 flex gap-1">
+<div role="tablist" aria-label="Media type" class="mb-8 {ui.segmented}">
 	{#each types as t (t.type)}
-		<button
-			role="tab"
-			aria-selected={type === t.type}
-			onclick={() => (type = t.type)}
-			class="rounded px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 aria-selected:bg-zinc-800 aria-selected:text-white"
-		>
+		<button role="tab" aria-selected={type === t.type} onclick={() => (type = t.type)} class={ui.segment}>
 			{t.label}
 		</button>
 	{/each}
 </div>
 
 {#if track.error}
-	<p role="alert" class="mb-4 text-sm text-red-400">Could not track: {track.error.message}</p>
+	<p role="alert" class="mb-4 {ui.alert}">Could not track: {track.error.message}</p>
 {/if}
 
 {#each lists as { list, q } (list)}
-	<section class="mb-8" aria-labelledby="list-{list}">
-		<h2 id="list-{list}" class="mb-3 text-lg font-semibold">{titles[list]}</h2>
+	<section class="mb-10" aria-labelledby="list-{list}">
+		<h2 id="list-{list}" class="mb-4 {ui.h2}">{titles[list]}</h2>
 		{#if q.error}
-			<p role="alert" class="text-sm text-red-400">{q.error.message}</p>
+			<p role="alert" class={ui.alert}>{q.error.message}</p>
 		{:else if q.data?.length === 0}
-			<p class="text-sm text-zinc-400">Nothing here yet; Discover lists refresh every 6 hours.</p>
+			<p class={ui.muted}>Nothing here yet; Discover lists refresh every 6 hours.</p>
 		{:else if q.data}
-			<ul class="flex gap-4 overflow-x-auto pb-2">
+			<ul class="flex gap-5 overflow-x-auto pb-2">
 				{#each q.data as item (item.id)}
-					<li class="flex w-36 shrink-0 flex-col gap-1">
-						<a href="/items/{item.id}" class="group flex flex-col gap-1">
-							<div class="aspect-[2/3] overflow-hidden rounded bg-zinc-800">
-								{#if item.cover}
-									<img src={item.cover} alt="" loading="lazy" class="h-full w-full object-cover group-hover:opacity-80" />
+					<li class="flex w-[150px] shrink-0 flex-col gap-2.5">
+						<div class="relative">
+							<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
+								<span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
+									{#if item.cover}<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />{/if}
+									<span class="absolute top-2.5 left-2.5"><MediaBadge type={item.mediaType} /></span>
+									<span class="absolute bottom-2.5 left-2.5">
+										<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} overlay />
+									</span>
+								</span>
+								<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
+							</a>
+							<span class="absolute top-2.5 right-2.5">
+								{#if item.tracked}
+									<Badge name="check" label="Tracked" tone="bg-action text-on-accent" size={36} />
+								{:else}
+									<IconButton name="plus" label="Track {item.name}" size={36} tone="bg-on-accent/80 text-ink hover:bg-on-accent" onclick={() => track.mutate(item.id)} />
 								{/if}
-							</div>
-							<span class="truncate text-sm group-hover:underline" title={item.name}>{item.name}</span>
-						</a>
-						<span class="text-xs text-zinc-400">{formatDate(item.primaryReleaseDate, item.primaryReleasePrecision)}</span>
-						{#if item.tracked}
-							<span class="text-xs text-emerald-400">Tracked</span>
-						{:else}
-							<button
-								onclick={() => track.mutate(item.id)}
-								class="rounded bg-zinc-800 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-700"
-								aria-label="Track {item.name}"
-							>
-								Track
-							</button>
-						{/if}
+							</span>
+						</div>
 					</li>
 				{/each}
 			</ul>
 		{:else}
-			<p class="text-sm text-zinc-400">Loading…</p>
+			<p class={ui.muted}>Loading…</p>
 		{/if}
 	</section>
 {/each}
