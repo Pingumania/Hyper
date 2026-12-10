@@ -5,6 +5,7 @@
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { ApiError, api, meQuery } from '#lib/api/index.ts';
 	import Search from '#lib/Search.svelte';
+	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
@@ -60,14 +61,17 @@
 			</button>
 		</nav>
 		<div class="flex min-w-0 flex-1 flex-col">
-			<header class="px-4 pt-6 md:px-9">
-				<Search />
-			</header>
+			<!-- The Library page has its own Library search in its header. -->
+			{#if page.url.pathname !== '/library'}
+				<header class="px-4 pt-6 md:px-9">
+					<Search />
+				</header>
+			{/if}
 			<main class="w-full max-w-7xl flex-1 px-4 py-7 md:px-9">
 				{@render children()}
 			</main>
 		</div>
 	</div>
 {:else if me.error && !(me.error instanceof ApiError && me.error.status === 401)}
-	<p role="alert" class="p-6 text-delayed">Hyper could not load your account: {me.error.message}</p>
+	<div class="p-6"><Alert>Hyper could not load your account: {me.error.message}</Alert></div>
 {/if}

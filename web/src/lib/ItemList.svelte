@@ -6,6 +6,7 @@
 	import { collectionsQuery, libraryActions } from '#lib/library.ts';
 	import { todayIn } from '#lib/dates.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
@@ -19,7 +20,7 @@
 		empty
 	}: {
 		queryKey: readonly unknown[];
-		/** List endpoint; ?offset= and ?limit= are appended. */
+		/** List endpoint; ?offset= and ?limit= are appended. An endpoint answering an array is one page. */
 		path: string;
 		/** Set on a Collection page to offer removing Items from it. */
 		collectionId?: number;
@@ -40,7 +41,11 @@
 
 	const list = createInfiniteQuery(() => ({
 		queryKey,
-		queryFn: ({ pageParam }) => api.get<Page<ItemSummary>>(`${path}${path.includes('?') ? '&' : '?'}offset=${pageParam}&limit=${pageSize}`),
+		queryFn: async ({ pageParam }) => {
+			const res = await api.get<Page<ItemSummary> | ItemSummary[]>(`${path}${path.includes('?') ? '&' : '?'}offset=${pageParam}&limit=${pageSize}`);
+			// Search answers one unpaged array.
+			return Array.isArray(res) ? { items: res, total: res.length } : res;
+		},
 		initialPageParam: 0,
 		getNextPageParam: (last: Page<ItemSummary>, all: Page<ItemSummary>[]) => {
 			const loaded = all.reduce((n, p) => n + p.items.length, 0);
@@ -92,11 +97,11 @@
 </script>
 
 {#if failed}
-	<p role="alert" class="mb-3 {ui.alert}">{failed}</p>
+	<Alert class="mb-3">{failed}</Alert>
 {/if}
 
 {#if list.error}
-	<p role="alert" class={ui.alert}>Could not load the list: {list.error.message}</p>
+	<Alert>Could not load the list: {list.error.message}</Alert>
 {:else if list.isPending}
 	<p class={ui.muted}>Loading…</p>
 {:else if items.length === 0}
@@ -119,7 +124,7 @@
 								<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />
 							{/if}
 							<span class="absolute top-2.5 left-2.5"><MediaBadge type={item.mediaType} /></span>
-							{#if item.removed}<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-soft" /></span>{/if}
+							{#if item.removed}<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-error" /></span>{/if}
 							<span class="absolute bottom-2.5 left-2.5">
 								<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} overlay />
 							</span>

@@ -1,12 +1,12 @@
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/space-grotesk/500.css';
-@import '@fontsource/space-grotesk/600.css';
-@import '@fontsource/space-grotesk/700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-600.css';
+@import '@fontsource/space-grotesk/latin-700.css';
 @import 'tailwindcss';
 
-/* Style 4 tokens. Colour means something: action/soon, movie, series, game, delayed. */
+/* Style 4 tokens. Colour means something: action/soon, movie, series, game, delayed, error. */
 @theme {
 	--color-ground: #121318;
 	--color-surface: #171a20;
@@ -19,6 +19,7 @@
 
 	--color-action: #8ab4ff;
 	--color-delayed: #f5b65a;
+	--color-error: #ff5f6d;
 	--color-movie: #ff9e7a;
 	--color-series: #b9a3ff;
 	--color-game: #7adbb0;

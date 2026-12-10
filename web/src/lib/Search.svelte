@@ -87,7 +87,7 @@
 				<li class="px-3 py-2 text-sm text-muted">No Items found</li>
 			{/each}
 			{#if scope.scope === 'everywhere' && everywhere.isFetching}<li class="px-3 py-2 text-sm text-muted">Searching providers…</li>{/if}
-			{#if everywhere.error ?? local.error}<li role="alert" class="px-3 py-2 text-sm text-delayed">{(everywhere.error ?? local.error)?.message}</li>{/if}
+			{#if everywhere.error ?? local.error}<li role="alert" class="flex items-center gap-2 px-3 py-2 text-sm text-error"><Icon name="error" size={16} />{(everywhere.error ?? local.error)?.message}</li>{/if}
 		</ul>
 	{/if}
 </search>

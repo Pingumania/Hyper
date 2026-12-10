@@ -4,6 +4,7 @@
 	import type { Collection } from '#lib/api/types.ts';
 	import { collectionsKey, collectionsQuery } from '#lib/library.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 
@@ -66,11 +67,11 @@
 </form>
 
 {#if error}
-	<p role="alert" class="mb-3 {ui.alert}">{error.message}</p>
+	<Alert class="mb-3">{error.message}</Alert>
 {/if}
 
 {#if collections.error}
-	<p role="alert" class={ui.alert}>Could not load your Collections: {collections.error.message}</p>
+	<Alert>Could not load your Collections: {collections.error.message}</Alert>
 {:else if collections.data && collections.data.items.length === 0}
 	<p class={ui.muted}>No Collections yet. Create one to group Items from your Library.</p>
 {:else if collections.data}

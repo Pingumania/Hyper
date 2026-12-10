@@ -8,6 +8,7 @@
 	import { countdown, formatDate, todayIn } from '#lib/dates.ts';
 	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
 	import { ui } from '#lib/style.ts';
+	import Alert from '#lib/ui/Alert.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -173,7 +174,7 @@
 {/snippet}
 
 {#if q.error}
-	<p role="alert" class={ui.alert}>Hyper could not load this Item: {q.error.message}</p>
+	<Alert>Hyper could not load this Item: {q.error.message}</Alert>
 {:else if item}
 	<section class="relative flex min-h-[440px] items-end overflow-hidden rounded-hero bg-raised">
 		{#if backdrop}
@@ -243,8 +244,8 @@
 					<IconButton name="calendarAdd" label="Add to calendar" href="/api/items/{item.id}/calendar.ics" download />
 				</div>
 				{#if addTo.isSuccess}<span role="status" class={ui.ok}>Added.</span>{/if}
-				{#if track.error || addTo.error || removeFrom.error}<span role="alert" class={ui.alert}
-						>{(track.error ?? addTo.error ?? removeFrom.error)?.message}</span
+				{#if track.error || addTo.error || removeFrom.error}<span role="alert" class="inline-flex items-center gap-1.5 text-sm text-error"
+						><Icon name="error" size={16} />{(track.error ?? addTo.error ?? removeFrom.error)?.message}</span
 					>{/if}
 				{#if inCollections.length}
 					<ul class="flex flex-wrap gap-2 text-sm" aria-label="Collections">
@@ -264,8 +265,8 @@
 	</section>
 
 	{#if item.removedAt}
-		<p role="alert" class="mt-6 flex items-center gap-3 rounded-row bg-delayed/15 px-4 py-3 text-sm text-delayed">
-			<Icon name="delayed" />Removed at provider since {unixDate(item.removedAt)}. Its data is no longer updated.
+		<p role="alert" class="mt-6 flex items-center gap-3 rounded-row bg-error/15 px-4 py-3 text-sm text-error">
+			<Icon name="removed" />Removed at provider since {unixDate(item.removedAt)}. Its data is no longer updated.
 		</p>
 	{/if}
 
