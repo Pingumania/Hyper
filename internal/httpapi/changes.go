@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"hyper/internal/auth"
 	"hyper/internal/calendar"
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 )
 
 // ChangesWindow is how far back GET /api/changes reaches.
@@ -45,7 +47,7 @@ func (a API) refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.Catalog.Refresh(r.Context(), id); err != nil {
-		catalogError(w, err)
+		catalogError(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -54,18 +56,18 @@ func (a API) refresh(w http.ResponseWriter, r *http.Request) {
 func (a API) changes(w http.ResponseWriter, r *http.Request) {
 	v, err := a.view(r.Context())
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	since := a.Catalog.Now().Add(-ChangesWindow).Unix()
 	rows, err := a.Q.ListChanges(r.Context(), db.ListChangesParams{UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Region: v.region, GameRegion: a.Catalog.GameRegion(v.region), Since: since})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list changes: %w", err))
 		return
 	}
 	removed, err := a.Q.ListRemovedChanges(r.Context(), db.ListRemovedChangesParams{UserID: v.userID, Lang: v.lang, InstanceLang: v.instanceLang, Since: since})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list removed changes: %w", err))
 		return
 	}
 	loc := a.Calendar.Location(auth.User(r.Context()))

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 	"hyper/internal/provider"
 )
 
@@ -163,14 +163,14 @@ func itemID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, err == nil
 }
 
-func catalogError(w http.ResponseWriter, err error) {
+func catalogError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, catalog.ErrNotFound):
 		http.Error(w, "item not found", http.StatusNotFound)
 	case errors.Is(err, catalog.ErrProvider), errors.Is(err, context.DeadlineExceeded):
 		http.Error(w, "provider unavailable", http.StatusBadGateway)
 	default:
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 	}
 }
 
@@ -217,13 +217,13 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	}
 	v, err := a.view(r.Context())
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	p.UserID, p.Region, p.Lang, p.InstanceLang = v.userID, v.region, v.lang, v.instanceLang
 	rows, err := a.Q.SearchItems(r.Context(), p)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("search items: %w", err))
 		return
 	}
 	out := make([]ItemSummary, 0, len(rows))
@@ -238,17 +238,17 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 	}
 	ids, err := a.Catalog.Search(r.Context(), q, v.lang)
 	if err != nil && len(out) > 0 {
-		slog.Error("search providers", "err", err)
+		httperr.Log(r, fmt.Errorf("search providers: %w", err))
 		writeJSON(w, out)
 		return
 	}
 	if err != nil {
-		catalogError(w, err)
+		catalogError(w, r, err)
 		return
 	}
 	summaries, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list item summaries: %w", err))
 		return
 	}
 	byID := map[int64]ItemSummary{}
@@ -274,16 +274,16 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	}
 	v, err := a.view(r.Context())
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	if err := a.Catalog.EnsureFull(r.Context(), id); err != nil {
-		catalogError(w, err)
+		catalogError(w, r, err)
 		return
 	}
 	now := a.Catalog.Now()
 	if err := a.Q.ViewItem(r.Context(), db.ViewItemParams{Now: now.Unix(), StaleBefore: now.Add(-StaleAfter).Unix(), ID: id}); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("mark item %d viewed: %w", id, err))
 		return
 	}
 	row, err := a.Q.GetItem(r.Context(), db.GetItemParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, ID: id})
@@ -292,7 +292,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get item %d: %w", id, err))
 		return
 	}
 	d := ItemDetail{
@@ -304,27 +304,27 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 		d.OriginalName = row.OriginalName
 	}
 	if d.Details, err = a.details(r.Context(), id, row.Details); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get item %d details: %w", id, err))
 		return
 	}
 	src, err := a.Q.GetItemSource(r.Context(), id)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get item %d source: %w", id, err))
 		return
 	}
 	d.Source, d.RefreshedAt = src.Provider, src.SyncedAt.Int64
 	if d.Related, err = a.related(r.Context(), v, id); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list item %d related items: %w", id, err))
 		return
 	}
 	removedAt, err := a.Q.GetItemRemovedAt(r.Context(), id)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get item %d removed state: %w", id, err))
 		return
 	}
 	d.RemovedAt = removedAt.Int64
 	if d.Collections, err = a.Q.ListItemCollections(r.Context(), db.ListItemCollectionsParams{UserID: v.userID, ItemID: id}); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list item %d collections: %w", id, err))
 		return
 	}
 	if d.Collections == nil {
@@ -332,7 +332,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	}
 	changes, err := a.Q.ListItemDateChanges(r.Context(), id)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list item %d date changes: %w", id, err))
 		return
 	}
 	type key struct {
@@ -346,12 +346,12 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	}
 	air, err := a.Q.GetAirTime(r.Context(), id)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get item %d air time: %w", id, err))
 		return
 	}
 	rels, err := a.Q.ListReleases(r.Context(), id)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list item %d releases: %w", id, err))
 		return
 	}
 	u := auth.User(r.Context())
@@ -371,7 +371,7 @@ func (a API) item(w http.ResponseWriter, r *http.Request) {
 	if row.MediaType == provider.Series {
 		s, err := a.Q.GetSeriesSync(r.Context(), id)
 		if err != nil {
-			internalError(w, err)
+			httperr.Internal(w, r, fmt.Errorf("get item %d series status: %w", id, err))
 			return
 		}
 		d.SeriesStatus = s.SeriesStatus
@@ -429,7 +429,7 @@ func (a API) track(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.trackItem(r.Context(), id); err != nil {
-		catalogError(w, err)
+		catalogError(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -440,7 +440,10 @@ func (a API) trackItem(ctx context.Context, id int64) error {
 	if err := a.Catalog.EnsureFull(ctx, id); err != nil {
 		return err
 	}
-	return a.Q.TrackItem(ctx, db.TrackItemParams{UserID: auth.User(ctx).ID, ItemID: id, AddedAt: a.Catalog.Now().Unix()})
+	if err := a.Q.TrackItem(ctx, db.TrackItemParams{UserID: auth.User(ctx).ID, ItemID: id, AddedAt: a.Catalog.Now().Unix()}); err != nil {
+		return fmt.Errorf("track item %d: %w", id, err)
+	}
+	return nil
 }
 
 func (a API) untrack(w http.ResponseWriter, r *http.Request) {
@@ -449,7 +452,7 @@ func (a API) untrack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.Q.UntrackItem(r.Context(), db.UntrackItemParams{UserID: auth.User(r.Context()).ID, ItemID: id}); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("untrack item %d: %w", id, err))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

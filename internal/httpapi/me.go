@@ -4,12 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"regexp"
 	"time"
 
 	"hyper/internal/auth"
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 	"hyper/internal/settings"
 )
 
@@ -26,18 +28,18 @@ type Me struct {
 }
 
 func (a API) me(w http.ResponseWriter, r *http.Request) {
-	a.writeMe(w, r.Context(), auth.User(r.Context()))
+	a.writeMe(w, r, auth.User(r.Context()))
 }
 
-func (a API) writeMe(w http.ResponseWriter, ctx context.Context, u db.User) {
-	region, err := a.region(ctx, u)
+func (a API) writeMe(w http.ResponseWriter, r *http.Request, u db.User) {
+	region, err := a.region(r.Context(), u)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
-	lang, _, err := a.Settings.Language(ctx, u)
+	lang, _, err := a.Settings.Language(r.Context(), u)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang, TimeZone: u.TimeZone.String, HasFeed: u.FeedTokenHash != nil})
@@ -72,7 +74,7 @@ func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := a.Q.SetUserRegion(r.Context(), db.SetUserRegionParams{Region: sql.NullString{String: *p.Region, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
+			httperr.Internal(w, r, fmt.Errorf("set region of user %d: %w", u.ID, err))
 			return
 		}
 		u.Region = sql.NullString{String: *p.Region, Valid: true}
@@ -83,7 +85,7 @@ func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := a.Q.SetUserLanguage(r.Context(), db.SetUserLanguageParams{Lang: sql.NullString{String: *p.Language, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
+			httperr.Internal(w, r, fmt.Errorf("set language of user %d: %w", u.ID, err))
 			return
 		}
 		u.Lang = sql.NullString{String: *p.Language, Valid: true}
@@ -95,10 +97,10 @@ func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := a.Q.SetUserTimeZone(r.Context(), db.SetUserTimeZoneParams{TimeZone: sql.NullString{String: *p.TimeZone, Valid: true}, ID: u.ID}); err != nil {
-			internalError(w, err)
+			httperr.Internal(w, r, fmt.Errorf("set time zone of user %d: %w", u.ID, err))
 			return
 		}
 		u.TimeZone = sql.NullString{String: *p.TimeZone, Valid: true}
 	}
-	a.writeMe(w, r.Context(), u)
+	a.writeMe(w, r, u)
 }
