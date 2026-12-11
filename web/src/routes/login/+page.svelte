@@ -37,7 +37,7 @@
 
 <main class="flex min-h-screen items-center justify-center p-4">
 	<div class="w-full max-w-sm rounded-hero bg-surface p-8">
-		<div class="mb-5 flex size-10 items-center justify-center rounded-[12px] bg-action text-on-accent"><Icon name="hourglass" size={22} stroke={2.2} /></div>
+		<div class="mb-5 flex size-10 items-center justify-center rounded-icon bg-action text-on-accent"><Icon name="hourglass" size={22} stroke={2.2} /></div>
 		<h1 class="mb-6 {ui.h1}">Sign in to Hyper</h1>
 		<form onsubmit={login} class="flex flex-col gap-4">
 			<label class="flex flex-col gap-1 text-sm">

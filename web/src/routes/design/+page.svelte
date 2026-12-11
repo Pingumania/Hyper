@@ -66,7 +66,7 @@
 <ul class="flex flex-wrap gap-4">
 	{#each tokens('radius') as r (r.name)}
 		<li class="flex flex-col gap-1.5 text-sm">
-			<span class="h-20 w-28 bg-raised" style:border-radius={r.value}></span>
+			<span class="size-20 bg-raised" style:border-radius={r.value}></span>
 			{r.name}
 			<code class="text-xs text-muted">{r.value}</code>
 		</li>

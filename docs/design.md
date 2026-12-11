@@ -1,6 +1,6 @@
 # Design
 
-Dark, rounded, icon-first. Colour always means something. The code calls this style 4.
+Dark, soft-cornered, icon-first. Colour always means something. The code calls this style 4.
 
 **See every element:** run `make run` and open http://localhost:8080/design. That page uses the app's own code, so it is always current.
 
@@ -16,7 +16,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 
 ## Rules
 
-1. **Round everything.** Buttons and chips are pills.
+1. **Soften corners.** The search bar (14 px) is the roundest; smaller elements get smaller corners. Only people are circles.
 2. **Give colour one meaning each:**
 
    | Colour | Means |
