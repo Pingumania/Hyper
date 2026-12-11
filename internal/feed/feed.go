@@ -15,6 +15,7 @@ import (
 
 	"hyper/internal/calendar"
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 	"hyper/internal/ical"
 	"hyper/internal/provider"
 )
@@ -48,12 +49,12 @@ func (f Feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get feed user: %w", err))
 		return
 	}
 	es, err := f.Calendar.Entries(r.Context(), u, calendar.Filter{MediaType: mediaType})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	Write(w, "Hyper", f.Calendar.Now(), es)
@@ -87,9 +88,4 @@ func Write(w http.ResponseWriter, name string, now time.Time, es []calendar.Entr
 	if _, err := w.Write(ical.Build(name, now, events)); err != nil {
 		slog.Error("write feed", "err", err)
 	}
-}
-
-func internalError(w http.ResponseWriter, err error) {
-	slog.Error("feed", "err", err)
-	http.Error(w, "internal error", http.StatusInternalServerError)
 }

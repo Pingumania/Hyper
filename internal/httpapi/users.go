@@ -4,9 +4,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 )
 
 // User is one account as admins see it in GET /api/users.
@@ -25,7 +27,7 @@ func (a API) listUsers(w http.ResponseWriter, r *http.Request) {
 	p := db.ListUsersParams{Off: off, Lim: lim}
 	rows, err := a.Q.ListUsers(r.Context(), p)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list users: %w", err))
 		return
 	}
 	out := Page[User]{Items: make([]User, 0, len(rows))}
@@ -36,7 +38,7 @@ func (a API) listUsers(w http.ResponseWriter, r *http.Request) {
 	out.Total, err = pageTotal(rows, off, func(r db.ListUsersRow) int64 { return r.Total },
 		func() ([]db.ListUsersRow, error) { return a.Q.ListUsers(r.Context(), p) })
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("count users: %w", err))
 		return
 	}
 	writeJSON(w, out)
@@ -68,7 +70,7 @@ func (a API) patchUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get user %d: %w", id, err))
 		return
 	}
 	p := db.UpdateUserAccessParams{ID: id, Role: u.Role, Disabled: u.Disabled}
@@ -87,12 +89,12 @@ func (a API) patchUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("update user %d: %w", id, err))
 		return
 	}
 	if u.Disabled != 0 {
 		if err := a.Q.DeleteUserSessions(r.Context(), id); err != nil {
-			internalError(w, err)
+			httperr.Internal(w, r, fmt.Errorf("delete sessions of user %d: %w", id, err))
 			return
 		}
 	}
@@ -108,12 +110,14 @@ func (a API) deleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := a.Q.DeleteUser(r.Context(), id)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("delete user %d: %w", id, err))
 		return
 	}
 	if n == 0 {
 		if _, err := a.Q.GetUser(r.Context(), id); errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
+		} else if err != nil {
+			httperr.Internal(w, r, fmt.Errorf("get user %d: %w", id, err))
 		} else {
 			http.Error(w, errLastAdmin, http.StatusConflict)
 		}

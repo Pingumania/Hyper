@@ -4,12 +4,14 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"hyper/internal/auth"
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 )
 
 // Page is one slice of a list endpoint; Total counts the whole list and is 0 when Offset is past its end.
@@ -104,7 +106,7 @@ func (a API) ownCollection(w http.ResponseWriter, r *http.Request) (int64, bool)
 		return 0, false
 	}
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("get collection %d: %w", id, err))
 		return 0, false
 	}
 	return id, true
@@ -118,7 +120,7 @@ func (a API) listCollections(w http.ResponseWriter, r *http.Request) {
 	p := db.ListCollectionsParams{UserID: auth.User(r.Context()).ID, Off: off, Lim: lim}
 	rows, err := a.Q.ListCollections(r.Context(), p)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list collections: %w", err))
 		return
 	}
 	out := Page[Collection]{Items: make([]Collection, 0, len(rows))}
@@ -129,7 +131,7 @@ func (a API) listCollections(w http.ResponseWriter, r *http.Request) {
 	out.Total, err = pageTotal(rows, off, func(r db.ListCollectionsRow) int64 { return r.Total },
 		func() ([]db.ListCollectionsRow, error) { return a.Q.ListCollections(r.Context(), p) })
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("count collections: %w", err))
 		return
 	}
 	writeJSON(w, out)
@@ -142,7 +144,7 @@ func (a API) createCollection(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := a.Q.CreateCollection(r.Context(), db.CreateCollectionParams{UserID: auth.User(r.Context()).ID, Name: name})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("create collection: %w", err))
 		return
 	}
 	w.WriteHeader(http.StatusCreated)
@@ -164,7 +166,7 @@ func (a API) renameCollection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("rename collection %d: %w", id, err))
 		return
 	}
 	writeJSON(w, Collection{row.ID, row.Name})
@@ -177,7 +179,7 @@ func (a API) deleteCollection(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := a.Q.DeleteCollection(r.Context(), db.DeleteCollectionParams{ID: id, UserID: auth.User(r.Context()).ID})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("delete collection %d: %w", id, err))
 		return
 	}
 	if n == 0 {
@@ -198,11 +200,11 @@ func (a API) addToCollection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.trackItem(r.Context(), id); err != nil {
-		catalogError(w, err)
+		catalogError(w, r, err)
 		return
 	}
 	if err := a.Q.AddCollectionItem(r.Context(), db.AddCollectionItemParams{CollectionID: cid, UserID: auth.User(r.Context()).ID, ItemID: id}); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("add item %d to collection %d: %w", id, cid, err))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -218,7 +220,7 @@ func (a API) removeFromCollection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.Q.RemoveCollectionItem(r.Context(), db.RemoveCollectionItemParams{CollectionID: cid, UserID: auth.User(r.Context()).ID, ItemID: id}); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("remove item %d from collection %d: %w", id, cid, err))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -247,7 +249,7 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 	}
 	v, err := a.view(r.Context())
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	p := db.ListLibraryPageParams{
@@ -256,7 +258,7 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 	}
 	rows, err := a.Q.ListLibraryPage(r.Context(), p)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list library page: %w", err))
 		return
 	}
 	out := Page[ItemSummary]{Items: make([]ItemSummary, 0, len(rows))}
@@ -267,7 +269,7 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 	out.Total, err = pageTotal(rows, off, func(r db.ListLibraryPageRow) int64 { return r.Total },
 		func() ([]db.ListLibraryPageRow, error) { return a.Q.ListLibraryPage(r.Context(), p) })
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("count library items: %w", err))
 		return
 	}
 	writeJSON(w, out)

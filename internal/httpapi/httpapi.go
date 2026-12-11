@@ -16,6 +16,7 @@ import (
 	"hyper/internal/calendar"
 	"hyper/internal/catalog"
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 	"hyper/internal/images"
 	"hyper/internal/settings"
 )
@@ -94,7 +95,7 @@ func (a API) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	http.SetCookie(w, c)
@@ -104,7 +105,7 @@ func (a API) login(w http.ResponseWriter, r *http.Request) {
 func (a API) logout(w http.ResponseWriter, r *http.Request) {
 	c, err := a.Sessions.Logout(r)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	http.SetCookie(w, c)
@@ -124,7 +125,7 @@ func requireAdmin(next http.Handler) http.Handler {
 func (a API) getSettings(w http.ResponseWriter, r *http.Request) {
 	list, err := a.Settings.List(r.Context())
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	writeJSON(w, list)
@@ -143,14 +144,14 @@ func (a API) patchSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if settingsError(w, a.Settings.Update(r.Context(), changes)) {
+	if settingsError(w, r, a.Settings.Update(r.Context(), changes)) {
 		return
 	}
 	a.getSettings(w, r)
 }
 
 // settingsError writes the response for a failed settings change and reports whether err was non-nil.
-func settingsError(w http.ResponseWriter, err error) bool {
+func settingsError(w http.ResponseWriter, r *http.Request, err error) bool {
 	switch {
 	case err == nil:
 		return false
@@ -159,7 +160,7 @@ func settingsError(w http.ResponseWriter, err error) bool {
 	case errors.Is(err, settings.ErrUnknown), errors.Is(err, settings.ErrInvalid), errors.Is(err, auth.ErrDiscovery):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	default:
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 	}
 	return true
 }
@@ -177,7 +178,7 @@ func (a API) testOIDC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	url, cookie, err := a.OIDC.TestLogin(r.Context(), changes)
-	if settingsError(w, err) {
+	if settingsError(w, r, err) {
 		return
 	}
 	http.SetCookie(w, cookie)
@@ -189,11 +190,6 @@ func writeJSON(w http.ResponseWriter, v any) {
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		slog.Error("write JSON response", "err", err)
 	}
-}
-
-func internalError(w http.ResponseWriter, err error) {
-	slog.Error("api", "err", err)
-	http.Error(w, "internal error", http.StatusInternalServerError)
 }
 
 // requireJSON rejects mutating requests whose body is not declared as JSON; with SameSite=Lax this also blocks cross-site form posts.

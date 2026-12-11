@@ -17,6 +17,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 	"hyper/internal/settings"
 )
 
@@ -154,7 +155,7 @@ func (o *OIDC) begin(ctx context.Context, c oidcConfig) (url string, cookie *htt
 func (o *OIDC) Login(w http.ResponseWriter, r *http.Request) {
 	c, err := o.config(r.Context())
 	if err != nil {
-		serverError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	if c.Issuer == "" {
@@ -163,7 +164,7 @@ func (o *OIDC) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	url, cookie, _, err := o.begin(r.Context(), c)
 	if err != nil {
-		slog.Error("oidc login", "err", err)
+		httperr.Log(r, fmt.Errorf("oidc login: %w", err))
 		http.Error(w, "the identity provider is unreachable", http.StatusBadGateway)
 		return
 	}
@@ -231,7 +232,7 @@ func (o *OIDC) Callback(w http.ResponseWriter, r *http.Request) {
 	c := test.config
 	if !isTest {
 		if c, err = o.config(r.Context()); err != nil {
-			serverError(w, err)
+			httperr.Internal(w, r, err)
 			return
 		}
 	}
@@ -247,7 +248,7 @@ func (o *OIDC) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 	if isTest {
 		if err := o.Settings.Update(r.Context(), test.changes); err != nil {
-			serverError(w, err)
+			httperr.Internal(w, r, err)
 			return
 		}
 		http.Redirect(w, r, "/admin?oidc=saved", http.StatusFound)
@@ -255,7 +256,7 @@ func (o *OIDC) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := o.user(r.Context(), id)
 	if err != nil {
-		serverError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	if u.Disabled != 0 {
@@ -264,7 +265,7 @@ func (o *OIDC) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 	session, err := o.Sessions.Start(r.Context(), u.ID)
 	if err != nil {
-		serverError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	http.SetCookie(w, session)
@@ -275,8 +276,11 @@ func (o *OIDC) Callback(w http.ResponseWriter, r *http.Request) {
 func (o *OIDC) user(ctx context.Context, id identity) (db.User, error) {
 	sub := sql.NullString{String: id.Subject, Valid: true}
 	u, err := o.Sessions.Q.GetUserByOIDCSub(ctx, sub)
+	if err == nil {
+		return u, nil
+	}
 	if !errors.Is(err, sql.ErrNoRows) {
-		return u, err
+		return u, fmt.Errorf("get oidc user: %w", err)
 	}
 	for _, name := range []string{id.Username, id.Email, id.Subject} {
 		if name == "" {
@@ -292,9 +296,4 @@ func (o *OIDC) user(ctx context.Context, id identity) (db.User, error) {
 		return u, fmt.Errorf("create oidc user: %w", err)
 	}
 	return u, nil
-}
-
-func serverError(w http.ResponseWriter, err error) {
-	slog.Error("auth", "err", err)
-	http.Error(w, "internal error", http.StatusInternalServerError)
 }

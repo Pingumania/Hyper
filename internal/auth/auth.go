@@ -10,7 +10,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"golang.org/x/crypto/argon2"
 
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 )
 
 const (
@@ -160,12 +160,12 @@ func (s Sessions) UseLoginLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		serverError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("use login link: %w", err))
 		return
 	}
 	c, err := s.Start(r.Context(), userID)
 	if err != nil {
-		serverError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	http.SetCookie(w, c)
@@ -204,8 +204,7 @@ func (s Sessions) Require(next http.Handler) http.Handler {
 			return
 		}
 		if err != nil {
-			slog.Error("resolve session", "err", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			httperr.Internal(w, r, fmt.Errorf("resolve session: %w", err))
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
