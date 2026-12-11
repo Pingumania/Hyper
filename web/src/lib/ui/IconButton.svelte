@@ -3,7 +3,7 @@
 	import Icon from './Icon.svelte';
 	import type { IconName } from './icons.ts';
 
-	/** Round icon button: neutral when off, solid accent when on or primary. With `href` it renders a link. */
+	/** Icon button: neutral when off, solid accent when on or primary. With `href` it renders a link. */
 	let {
 		name,
 		label,
@@ -16,7 +16,7 @@
 	}: { name: IconName; label: string; solid?: boolean; size?: number; href?: string; tone?: string; class?: string } & HTMLButtonAttributes &
 		HTMLAnchorAttributes = $props();
 	const classes = $derived(
-		`inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${solid ? 'bg-action text-on-accent hover:bg-action/90' : tone} ${cls}`
+		`inline-flex shrink-0 items-center justify-center rounded-icon transition-colors disabled:opacity-50 ${solid ? 'bg-action text-on-accent hover:bg-action/90' : tone} ${cls}`
 	);
 </script>
 
