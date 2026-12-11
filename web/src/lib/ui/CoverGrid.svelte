@@ -10,7 +10,7 @@
 	const shown = $derived(items.slice(0, layout.shown));
 </script>
 
-<ul bind:clientWidth={width} class="grid gap-y-7" style:grid-template-columns="repeat({layout.cols}, minmax(0, 1fr))" style:column-gap="{coverGap}px">
+<ul bind:clientWidth={width} class="grid gap-y-5" style:grid-template-columns="repeat({layout.cols}, minmax(0, 1fr))" style:column-gap="{coverGap}px">
 	{#each shown as item (item.id)}
 		<li class="flex min-w-0 flex-col gap-2.5">{@render children(item)}</li>
 	{/each}

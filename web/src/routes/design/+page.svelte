@@ -1,13 +1,13 @@
 <script lang="ts">
 	import appCss from '../../app.css?raw';
 	import type { DatePrecision, MediaType } from '#lib/api/types.ts';
+	import ItemCard from '#lib/ItemCard.svelte';
 	import AddTitle from '#lib/AddTitle.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { mediaLabel, ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
-	import Cover from '#lib/ui/Cover.svelte';
 	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -34,7 +34,11 @@
 		{ date: '2029-12-01', precision: 'day' }
 	];
 	const covers = (Object.keys(mediaLabel) as MediaType[]).map((mediaType, i) => ({
-		id: i,
+		// No such Item, so the buttons change nothing.
+		id: -1 - i,
+		name: mediaLabel[mediaType],
+		tracked: i === 1,
+		removed: i === 2,
 		mediaType,
 		cover: i ? '' : noImage,
 		coverBlurhash: blurhash,
@@ -114,21 +118,9 @@
 
 {@render group('Covers')}
 <CoverGrid items={covers}>
-	{#snippet children(item)}<Cover {item} {today} />{/snippet}
+	{#snippet children(item)}<ItemCard {item} {today} onfail={() => {}} />{/snippet}
 </CoverGrid>
-<ul class="mt-7 grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] gap-5">
-	<li>
-		<Cover item={covers[0]} {today}>
-			<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/90 text-error" /></span>
-		</Cover>
-	</li>
-	<li>
-		<Cover item={covers[0]} {today}>
-			<span class="absolute top-2.5 right-2.5"><IconButton name="plus" label="Track" size={36} tone="bg-on-accent/90 text-ink hover:bg-on-accent" /></span>
-		</Cover>
-	</li>
-	<li><BlurImage src={noImage} {blurhash} class="aspect-video rounded-cover" /></li>
-</ul>
+<BlurImage src={noImage} {blurhash} class="mt-5 aspect-video w-40 rounded-cover" />
 
 {@render group('Buttons')}
 <div class="flex flex-wrap items-center gap-3">

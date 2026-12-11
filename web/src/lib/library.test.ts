@@ -45,6 +45,18 @@ describe('untrack', () => {
 		await done;
 	});
 
+	it('marks a related Item untracked on the detail page of another', async () => {
+		const { client, actions, respond } = server();
+		client.setQueryData(['item', 2], { ...item(2, 'Alien'), related: [{ ...item(1, 'Dune'), relation: 'similar' }, { ...item(3, 'Arrival'), relation: 'similar' }] });
+
+		const done = actions.untrack(1);
+		const tracked = () => client.getQueryData<{ tracked: boolean; related: ItemSummary[] }>(['item', 2]);
+		await vi.waitFor(() => expect(tracked()?.related.map((i) => i.tracked)).toEqual([false, true]));
+		expect(tracked()?.tracked).toBe(true);
+		respond();
+		await done;
+	});
+
 	it('marks the Item untracked in other cached lists, such as search results', async () => {
 		const { client, actions, respond } = server();
 		client.setQueryData(['search', 'dune'], [item(1, 'Dune'), item(3, 'Dune Part Two')]);

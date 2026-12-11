@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Agenda, ChangeGroup, MediaType } from '#lib/api/types.ts';
-	import Cover from '#lib/ui/Cover.svelte';
 	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { releaseLabel } from '#lib/changes.ts';
@@ -10,7 +9,7 @@
 	import { discoverQuery } from '#lib/discover.ts';
 	import { calendarGroups, discoverUpcoming, headline, nextUp } from '#lib/home.ts';
 	import { dateStatus } from '#lib/item.ts';
-	import { libraryActions } from '#lib/library.ts';
+	import ItemCard from '#lib/ItemCard.svelte';
 	import { mediaLabel, ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
@@ -19,7 +18,6 @@
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
 	const today = $derived(todayIn(me.data?.timeZone || undefined));
 
@@ -40,11 +38,7 @@
 	const recent = $derived((changes.data ?? []).slice(0, 5));
 	const suggestions = $derived(discoverUpcoming(discover.map((q) => q.data ?? []), today));
 
-	const actions = libraryActions(client, api);
-	const track = createMutation(() => ({
-		mutationFn: (id: number) => actions.track(id),
-		onSuccess: () => client.invalidateQueries({ queryKey: ['calendar'] })
-	}));
+	let failed = $state('');
 
 	const filters: { type: MediaType | ''; label: string }[] = [
 		{ type: '', label: 'All' },
@@ -183,19 +177,13 @@
 			<h2 id="discover-upcoming" class={ui.h2}>Discover upcoming</h2>
 			<p class="text-[13px] text-muted">Not tracked yet, releasing in the next 3 months</p>
 		</div>
-		{#if track.error}<Alert>Could not track: {track.error.message}</Alert>{/if}
+		{#if failed}<Alert>{failed}</Alert>{/if}
 		{#if discover.every((q) => q.data) && suggestions.length === 0}
 			<p class={ui.muted}>Nothing new in the upcoming Discover lists; they refresh every 6 hours.</p>
 		{/if}
 		<CoverGrid items={suggestions} target={12}>
 			{#snippet children(item)}
-				<a href="/items/{item.id}" class="group flex flex-col gap-2">
-					<Cover {item} {today} />
-					<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
-				</a>
-				<button type="button" class={ui.quiet} disabled={track.isPending} onclick={() => track.mutate(item.id)}>
-					<Icon name="plus" size={16} />Track
-				</button>
+				<ItemCard {item} {today} onfail={(message) => (failed = message)} />
 			{/snippet}
 		</CoverGrid>
 	</section>

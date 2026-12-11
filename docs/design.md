@@ -25,14 +25,16 @@ Reuse these before adding anything new. Show each new shared component or style 
    | Coral | Movie |
    | Lavender | Series |
    | Mint | Game |
+   | Green | Tracked |
+   | Peach | Add to Collection |
    | Amber | Delayed, nothing else |
-   | Red | Error, Removed Item or dropped Release |
+   | Red | Error, untrack, Removed Item or dropped Release |
 
-3. **Tint, don't fill.** Put a full-colour icon on a 15–20% tint. Only primary actions, switched-on buttons and countdowns within 14 days are solid. On a cover, everything gets a dark backing.
+3. **Tint, don't fill.** Put a full-colour icon on a 15–20% tint. Only primary actions, switched-on buttons and countdowns within 14 days are solid.
 4. **Icons before words.** Use an icon with a tooltip and `aria-label`; use text where an icon would be unclear.
-5. **Icons are duotone:** 24 px grid, 1.9 px rounded stroke, 28% fill of the same colour.
+5. **Icons are duotone:** 24 px grid, 1.9 px rounded stroke, 28% fill of the same colour. The add-to-Collection folder is solid.
 6. **Space Grotesk** for titles and big numbers, **Inter** for the rest. Both ship with the app.
-7. **Depth comes from tint, surfaces and film grain.** No shadows or glows.
+7. **Depth comes from tint, surfaces and film grain.** No shadows or glows, except behind an Item card's title, to keep it readable.
 8. **Show each fact once.**
 9. **Fill the width.** Pages use all the space beside the rail. What does not fit wraps to a new line; nothing scrolls sideways. Cover grids (`CoverGrid`) adjust the size of covers (150–250 px) and their number to fill whole rows. Library and Collections adjust only the size and list every Item.
 
@@ -40,7 +42,8 @@ Reuse these before adding anything new. Show each new shared component or style 
 
 - **Every page:** icon rail on the left, a top bar on phones. Search sits above the page, except on Library, which has its own.
 - **Home:** Next up, then the release calendar beside date changes, then Discover.
-- **Library and Collections:** grid of covers, each with its Media type and countdown.
+- **Library and Collections:** grid of Item cards.
+- **Item card:** a clear cover in an outlined card, blurring into the footer, with the title, a badge for Media type and countdown, and buttons below it. Pointing at it adds a frame in the colours of the cover. The same Track button is used everywhere.
 - **Item page:** wide backdrop header, main column, facts sidebar.
 
 The style began as [these mockups](https://claude.ai/artifact/WuWuiHW8sUyEiPvK4GGqhT). Where they differ, the app and this page win.
