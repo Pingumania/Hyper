@@ -1,8 +1,9 @@
 # Hyper
 
-- Spec: `Req.md`.
+- Overview: `README.md`.
 - Domain terms: `GLOSSARY.md`. Use its terms in code, API and UI.
 - Decisions: `docs/adr/`. Read the matching ADR before changing settings, Removed Item handling, or the columns-vs-details storage split.
+- Design: `docs/design.md`. Read it before changing the look of the UI.
 
 ## Code
 
