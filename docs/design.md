@@ -34,6 +34,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 6. **Space Grotesk** for titles and big numbers, **Inter** for the rest. Both ship with the app.
 7. **Depth comes from tint, surfaces and film grain.** No shadows or glows.
 8. **Show each fact once.**
+9. **Fill the width.** Pages use all the space beside the rail. What does not fit wraps to a new line; nothing scrolls sideways. Cover grids (`CoverGrid`) adjust the size of covers (150–250 px) and their number to fill whole rows. Library and Collections adjust only the size and list every Item.
 
 ## Layouts
 

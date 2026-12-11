@@ -8,6 +8,7 @@
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
+	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 
@@ -49,25 +50,23 @@
 		{:else if q.data?.length === 0}
 			<p class={ui.muted}>Nothing here yet; Discover lists refresh every 6 hours.</p>
 		{:else if q.data}
-			<ul class="flex gap-5 overflow-x-auto pb-2">
-				{#each q.data as item (item.id)}
-					<li class="flex w-[150px] shrink-0 flex-col gap-2.5">
-						<div class="relative">
-							<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
-								<Cover {item} {today} />
-								<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
-							</a>
-							<span class="absolute top-2.5 right-2.5">
-								{#if item.tracked}
-									<Badge name="check" label="Tracked" tone="bg-action text-on-accent" size={36} />
-								{:else}
-									<IconButton name="plus" label="Track {item.name}" size={36} tone="bg-on-accent/80 text-ink hover:bg-on-accent" onclick={() => track.mutate(item.id)} />
-								{/if}
-							</span>
-						</div>
-					</li>
-				{/each}
-			</ul>
+			<CoverGrid items={q.data}>
+				{#snippet children(item)}
+					<div class="relative">
+						<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
+							<Cover {item} {today} />
+							<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
+						</a>
+						<span class="absolute top-2.5 right-2.5">
+							{#if item.tracked}
+								<Badge name="check" label="Tracked" tone="bg-action text-on-accent" size={36} />
+							{:else}
+								<IconButton name="plus" label="Track {item.name}" size={36} tone="bg-on-accent/80 text-ink hover:bg-on-accent" onclick={() => track.mutate(item.id)} />
+							{/if}
+						</span>
+					</div>
+				{/snippet}
+			</CoverGrid>
 		{:else}
 			<p class={ui.muted}>Loading…</p>
 		{/if}

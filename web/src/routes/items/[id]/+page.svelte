@@ -5,6 +5,7 @@
 	import type { Relation, Release } from '#lib/api/types.ts';
 	import { collectionsKey, collectionsQuery, libraryActions } from '#lib/library.ts';
 	import Cover from '#lib/ui/Cover.svelte';
+	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { countdown, formatDate, todayIn } from '#lib/dates.ts';
 	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
@@ -188,7 +189,7 @@
 			{/if}
 			<div class="flex min-w-0 flex-[1_1_380px] flex-col gap-3.5">
 				<MediaBadge type={item.mediaType} size={40} />
-				<h1 class="font-display text-4xl leading-none font-bold md:text-[56px]">{item.name}</h1>
+				<h1 class="font-display text-4xl leading-none font-bold wrap-anywhere md:text-[56px]">{item.name}</h1>
 				{#if item.originalName}<p class="text-soft">{item.originalName}</p>{/if}
 				{#if item.tagline}<p class="text-soft italic">{item.tagline}</p>{/if}
 				<div class="flex flex-wrap items-center gap-2 text-sm text-soft">
@@ -273,7 +274,7 @@
 
 	<div class="mt-8 flex flex-wrap items-start gap-8">
 		<div class="flex min-w-0 flex-[999_1_520px] flex-col gap-8">
-			{#if item.summary}<p class="max-w-[680px] leading-relaxed whitespace-pre-line text-soft">{item.summary}</p>{/if}
+			{#if item.summary}<p class="leading-relaxed whitespace-pre-line text-soft">{item.summary}</p>{/if}
 
 			{#if item.releases.length}
 				<section>
@@ -335,22 +336,20 @@
 					{@render heading('library', 'Related')}
 					{#each related as [relation, items] (relation)}
 						<h3 class="mt-4 mb-3 text-sm text-muted">{relationLabel[relation]}</h3>
-						<ul class="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-5">
-							{#each items ?? [] as r (r.id)}
-								<li>
-									<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="group flex flex-col gap-2 text-sm">
-										<Cover item={r} {today} />
-										<span class="font-medium group-hover:underline">{r.name}</span>
-									</a>
-								</li>
-							{/each}
-						</ul>
+						<CoverGrid items={items ?? []}>
+							{#snippet children(r)}
+								<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="group flex flex-col gap-2 text-sm">
+									<Cover item={r} {today} />
+									<span class="font-medium group-hover:underline">{r.name}</span>
+								</a>
+							{/snippet}
+						</CoverGrid>
 					{/each}
 				</section>
 			{/if}
 		</div>
 
-		<aside aria-label="Facts" class="flex w-full flex-[1_1_280px] flex-col gap-1.5 md:max-w-[340px] {ui.panel}">
+		<aside aria-label="Facts" class="flex min-w-0 flex-[1_1_340px] flex-col gap-1.5 {ui.panel}">
 			{#if facts.length}
 				<dl class="flex flex-col gap-1">
 					{#each facts as [icon, label, value] (label)}
