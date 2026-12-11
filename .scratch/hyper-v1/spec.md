@@ -199,7 +199,7 @@ settings         key, value
 
 - Each user has a stored Time zone, detected from the browser on login and editable. It decides "today" (Released, countdown, Upcoming) and Local day in the UI and Feed alike. Server jobs without a user use the instance time zone (`TZ`, default UTC).
 - Episode Local day: the stored Release date stays TMDB's day. Local day is computed on read, in a single function, from the Air time converted to the user's Time zone. Movies and games use the provider day. Date changes compare provider days only.
-- Air time table (Go data in the TMDB adapter, modeled on TheTVDB's air time rules): networks (TMDB network ID to time zone and release time; seeded with Netflix, Disney+, HBO Max, Paramount+, AMC+, ALLBLK, BET+, Peacock at 03:00 America/New_York; Hulu and Apple TV+ at 00:00 America/New_York; Prime Video at 00:00 UTC) and countries (origin country to the capital's or most populous city's time zone and an assumed broadcast time, e.g. US America/New_York 21:00, GB Europe/London 21:00, JP Asia/Tokyo 23:00). Lookup: first network, then first origin country, else unshifted. Each entry ships only after being checked against recorded real TMDB dates.
+- Air time table (Go data in the TMDB adapter, modeled on [TheTVDB's air time rules](https://support.thetvdb.com/kb/faq.php?id=29)): networks (TMDB network ID to time zone and release time; seeded with Netflix, Disney+, HBO Max, Paramount+, AMC+, ALLBLK, BET+, Peacock at 03:00 America/New_York; Hulu and Apple TV+ at 00:00 America/New_York; Prime Video at 00:00 UTC) and countries (origin country to the capital's or most populous city's time zone and an assumed broadcast time, e.g. US America/New_York 21:00, GB Europe/London 21:00, JP Asia/Tokyo 23:00). Lookup: first network, then first origin country, else unshifted. Each entry ships only after being checked against recorded real TMDB dates.
 
 ### Sync and freshness
 
@@ -251,4 +251,5 @@ settings         key, value
 - Whether IGDB early-access or cancelled release statuses count as Releases is decided once real `status` values are recorded.
 - Air time table entries that cannot be verified against real TMDB data stay out until verified.
 - Provider date semantics are undocumented; adapter behaviour is defined by the recorded fixtures.
+- If needed later: generate the TS types with `tygo` if they drift; tune SQLite `mmap_size` and `cache_size`; add an in-memory LRU only if profiling shows a need.
 - Attribution required by provider terms (TMDB, IGDB) appears on the about page.
