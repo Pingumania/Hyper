@@ -98,7 +98,7 @@ func (s series) item() provider.Item {
 		Popularity:   s.Popularity,
 	}
 	if s.PosterPath != "" {
-		it.Cover = imageURL + s.PosterPath
+		it.Cover = coverURL + s.PosterPath
 	}
 	var networks []int
 	for _, n := range s.Networks {

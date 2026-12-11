@@ -29,7 +29,7 @@ func TestFetchSeriesGreysAnatomyRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	if item.ProviderID != "tv/1416" || item.MediaType != provider.Series || item.Name != "Grey's Anatomy" || item.OriginalLang != "en" ||
-		item.Tagline != "Begin again." || item.Cover != "https://image.tmdb.org/t/p/original/gO8Fo47KV1opiutRDdBS5jclTQB.jpg" {
+		item.Tagline != "Begin again." || item.Cover != "https://image.tmdb.org/t/p/w500/gO8Fo47KV1opiutRDdBS5jclTQB.jpg" {
 		t.Fatalf("item: %+v", item)
 	}
 	if item.SeriesStatus != provider.Returning || item.Date != "2005-03-27" || item.Precision != provider.Day {
