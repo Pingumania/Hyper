@@ -9,6 +9,7 @@
 	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import Thumb from '#lib/ui/Thumb.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
@@ -34,11 +35,7 @@
 				<li>
 					<details class={ui.row}>
 						<summary class="flex cursor-pointer items-center gap-3.5 px-3 py-2.5">
-							{#if g.cover}
-								<img src={g.cover} alt="" class="h-12 w-8 rounded-tag object-cover" loading="lazy" />
-							{:else}
-								<span class="h-12 w-8 rounded-tag bg-raised"></span>
-							{/if}
+							<Thumb src={g.cover} />
 							<MediaBadge type={g.mediaType} />
 							<span class="min-w-0 flex-1 truncate font-medium">{g.name}</span>
 							{#if g.removed}

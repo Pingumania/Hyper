@@ -1,0 +1,45 @@
+# Design
+
+Dark, rounded, icon-first. Colour always means something. The code calls this style 4.
+
+**See every element:** run `make run` and open http://localhost:8080/design. That page uses the app's own code, so it is always current.
+
+## Where it lives
+
+The app is the source of truth for exact values:
+
+- **Colours, corners, fonts, grain:** `web/src/app.css`
+- **Shared styles** (buttons, fields, panels): `web/src/lib/style.ts`
+- **Icons and components:** `web/src/lib/ui/`
+
+Reuse these before adding anything new. Show each new shared component or style on the design page (`web/src/routes/design/`); a test fails if one is missing.
+
+## Rules
+
+1. **Round everything.** Buttons and chips are pills.
+2. **Give colour one meaning each:**
+
+   | Colour | Means |
+   |---|---|
+   | Blue | Action, or coming soon |
+   | Coral | Movie |
+   | Lavender | Series |
+   | Mint | Game |
+   | Amber | Delayed, nothing else |
+   | Red | Error, Removed Item or dropped Release |
+
+3. **Tint, don't fill.** Put a full-colour icon on a 15–20% tint. Only primary actions, switched-on buttons and countdowns within 14 days are solid.
+4. **Icons before words.** Use an icon with a tooltip and `aria-label`; use text where an icon would be unclear.
+5. **Icons are duotone:** 24 px grid, 1.9 px rounded stroke, 28% fill of the same colour.
+6. **Space Grotesk** for titles and big numbers, **Inter** for the rest. Both ship with the app.
+7. **Depth comes from tint, surfaces and film grain.** No shadows or glows.
+8. **Show each fact once.**
+
+## Layouts
+
+- **Every page:** icon rail on the left, a top bar on phones. Search sits above the page, except on Library, which has its own.
+- **Home:** Next up, then the release calendar beside date changes, then Discover.
+- **Library and Collections:** grid of covers, each with its Media type and countdown.
+- **Item page:** wide backdrop header, main column, facts sidebar.
+
+The style began as [these mockups](https://claude.ai/artifact/WuWuiHW8sUyEiPvK4GGqhT). Where they differ, the app and this page win.

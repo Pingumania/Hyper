@@ -8,11 +8,9 @@
 	import { todayIn } from '#lib/dates.ts';
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
-	import BlurImage from '#lib/BlurImage.svelte';
+	import Cover from '#lib/ui/Cover.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
-	import Countdown from '#lib/ui/Countdown.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
-	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 
 	let {
 		queryKey,
@@ -124,16 +122,9 @@
 				{#each items.slice(row.index * cols, row.index * cols + cols) as item (item.id)}
 					<li class="flex min-w-0 flex-col gap-2.5">
 						<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
-							<span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
-							{#if item.cover}
-								<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />
-							{/if}
-							<span class="absolute top-2.5 left-2.5"><MediaBadge type={item.mediaType} /></span>
-							{#if item.removed}<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-error" /></span>{/if}
-							<span class="absolute bottom-2.5 left-2.5">
-								<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} overlay />
-							</span>
-							</span>
+							<Cover {item} {today}>
+								{#if item.removed}<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-error" /></span>{/if}
+							</Cover>
 							<span class="block h-5 truncate text-sm font-medium text-ink group-hover:underline" title={item.name}>{item.name}</span>
 						</a>
 						<div class="flex h-9 items-center gap-1.5">

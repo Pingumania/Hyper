@@ -4,7 +4,9 @@
 	import { api } from '#lib/api/index.ts';
 	import type { ItemSummary, MediaType } from '#lib/api/types.ts';
 	import { scopeFor, searchPath, type Scope } from '#lib/search.ts';
+	import { ui } from '#lib/style.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import Thumb from '#lib/ui/Thumb.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 
 	let q = $state('');
@@ -61,12 +63,12 @@
 			class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
 		/>
 	</label>
-	<select bind:value={choice} aria-label="Search scope" class="h-11 rounded-full bg-surface px-4 text-sm text-soft">
+	<select bind:value={choice} aria-label="Search scope" class={ui.select}>
 		<option value="everywhere">Everywhere</option>
 		<option value="library">Library</option>
 		{#if pageScope.scope === 'collection'}<option value="collection">Collection</option>{/if}
 	</select>
-	<select bind:value={type} aria-label="Media type" class="h-11 rounded-full bg-surface px-4 text-sm text-soft">
+	<select bind:value={type} aria-label="Media type" class={ui.select}>
 		<option value="">All</option>
 		<option value="movie">Movies</option>
 		<option value="series">Series</option>
@@ -77,7 +79,7 @@
 			{#each results as item (item.id)}
 				<li>
 					<a href="/items/{item.id}" onclick={close} class="flex items-center gap-3 rounded-row px-2 py-1.5 text-sm hover:bg-raised focus:bg-raised">
-						{#if item.cover}<img src={item.cover} alt="" class="h-12 w-8 rounded-tag object-cover" />{:else}<span class="h-12 w-8 rounded-tag bg-raised"></span>{/if}
+						<Thumb src={item.cover} />
 						<span class="flex-1 font-medium text-ink">{item.name}</span>
 						{#if item.primaryReleaseDate}<span class="text-muted tabular-nums">{item.primaryReleaseDate.split('-')[0]}</span>{/if}
 						<MediaBadge type={item.mediaType} />

@@ -97,7 +97,7 @@
 			<button onclick={() => (view = v)} aria-pressed={view === v} class="{ui.segment} capitalize">{v}</button>
 		{/each}
 	</div>
-	<select bind:value={type} aria-label="Media type" class="h-11 rounded-full bg-surface px-4 text-sm text-soft">
+	<select bind:value={type} aria-label="Media type" class={ui.select}>
 		{#each types as t (t.value)}
 			<option value={t.value}>{t.label}</option>
 		{/each}

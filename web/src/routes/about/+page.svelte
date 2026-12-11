@@ -24,3 +24,5 @@
 		This product is not endorsed by IGDB or Twitch.
 	</p>
 </section>
+
+<p class="mt-8 text-sm"><a href="/design" class="text-action hover:underline">Design reference</a></p>

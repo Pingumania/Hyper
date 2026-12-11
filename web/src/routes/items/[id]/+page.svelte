@@ -4,6 +4,7 @@
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Relation, Release } from '#lib/api/types.ts';
 	import { collectionsKey, collectionsQuery, libraryActions } from '#lib/library.ts';
+	import Cover from '#lib/ui/Cover.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { countdown, formatDate, todayIn } from '#lib/dates.ts';
 	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
@@ -338,11 +339,7 @@
 							{#each items ?? [] as r (r.id)}
 								<li>
 									<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="group flex flex-col gap-2 text-sm">
-										<span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
-											{#if r.cover}<BlurImage src={r.cover} blurhash={r.coverBlurhash} alt="" class="h-full w-full" />{/if}
-											<span class="absolute top-2 left-2"><MediaBadge type={r.mediaType} /></span>
-											<span class="absolute bottom-2 left-2"><Countdown date={r.primaryReleaseDate} precision={r.primaryReleasePrecision} {today} overlay /></span>
-										</span>
+										<Cover item={r} {today} />
 										<span class="font-medium group-hover:underline">{r.name}</span>
 									</a>
 								</li>
