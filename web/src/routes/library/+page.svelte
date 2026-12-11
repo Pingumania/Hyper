@@ -18,8 +18,8 @@
 
 <header class="mb-5 flex flex-wrap items-center justify-between gap-4">
 	<h1 class={ui.h1}>Library</h1>
-	<div class="flex flex-wrap items-center gap-3">
-		<label class="flex h-11 w-[340px] max-w-full items-center gap-2.5 rounded-row border border-line bg-surface px-3.5 text-muted focus-within:border-action">
+	<div class="flex flex-1 flex-wrap items-center gap-3">
+		<label class="flex h-11 min-w-56 flex-1 items-center gap-2.5 rounded-row border border-line bg-surface px-3.5 text-muted focus-within:border-action">
 			<Icon name="search" size={18} />
 			<input type="search" bind:value={q} aria-label="Search your Library" placeholder="Search your Library…" class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
 		</label>

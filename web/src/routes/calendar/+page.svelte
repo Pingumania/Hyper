@@ -104,7 +104,7 @@
 	</select>
 	{#if view !== 'agenda'}
 		{@const step = view === 'month' ? 1 : 12}
-		<div class="flex items-center gap-2 md:ml-auto">
+		<div class="flex flex-wrap items-center gap-2 md:ml-auto">
 			<IconButton name="prev" label="Previous {view}" size={40} onclick={() => (month = shiftMonth(shownMonth, -step))} />
 			<span class="min-w-36 text-center font-display text-lg font-semibold">{view === 'month' ? monthTitle(shownMonth) : year}</span>
 			<IconButton name="next" label="Next {view}" size={40} onclick={() => (month = shiftMonth(shownMonth, step))} />
@@ -133,7 +133,7 @@
 		{/each}
 	</div>
 {:else if view === 'year' && yearQ.data}
-	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4">
 		{#each monthNames as name, i (name)}
 			{@const m = `${year}-${String(i + 1).padStart(2, '0')}`}
 			{@const es = yearQ.data.filter((e) => e.date.startsWith(m))}
@@ -150,7 +150,7 @@
 {:else if view === 'agenda' && agendaQ.data}
 	{@const groups = [{ title: 'Upcoming', es: agendaQ.data.entries }, { title: 'Later', es: agendaQ.data.later }]}
 	{#each groups as g (g.title)}
-		<section class="mb-8 flex max-w-3xl flex-col gap-1.5">
+		<section class="mb-8 flex flex-col gap-1.5">
 			<h2 class="mb-1.5 {ui.h2}">{g.title}</h2>
 			{#each g.es as e (e.itemId + entryLabel(e) + e.date)}
 				{@render entryRow(e)}
@@ -161,7 +161,7 @@
 	{/each}
 {/if}
 
-<section class="mt-10 max-w-2xl {ui.panel}">
+<section class="mt-10 {ui.panel}">
 	<h2 class="mb-1.5 flex items-center gap-2.5 {ui.h2}"><span class="text-action"><Icon name="feed" /></span>Feed</h2>
 	<p class="mb-4 {ui.muted}">
 		Subscribe to your Feed in any calendar app to see the day-precision Releases of your Library. Hyper shows the URL only once; a new URL revokes

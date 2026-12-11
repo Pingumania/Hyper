@@ -101,36 +101,38 @@
 		{#if settings.error}
 			<Alert>{settings.error.message}</Alert>
 		{:else if settings.data}
-			<form onsubmit={submit} class="flex max-w-xl flex-col gap-6">
-				{#each groups as group (group.title)}
-					<fieldset class="flex flex-col gap-4 {ui.panel}">
-						<legend class="mb-1 font-display text-lg font-semibold">{group.title}</legend>
-						{#if group.note}<p class={ui.muted}>{group.note}</p>{/if}
-						{#each group.fields as [key, label] (key)}
-							{@const s = byKey.get(key)}
-							{#if s}
-								<label class="flex flex-col gap-1 text-sm">
-									{label}
-									{#if s.locked}
-										<span class="text-muted">Set by environment ({s.env})</span>
-									{:else if s.secret}
-										<span class="text-muted">{s.set ? 'A value is saved and cannot be shown; type to replace it.' : 'Not set.'}</span>
-									{/if}
-									{#if s.secret}
-										<input type="password" autocomplete="off" bind:value={form[key]} readonly={s.locked} placeholder={s.set ? '••••••••' : ''} class={ui.field} />
-										{#if s.set && !s.locked}
-											<span class="flex items-center gap-2 text-muted"
-												><input type="checkbox" bind:group={clear} value={key} aria-label="Clear the saved {label}" /> Clear the saved value</span
-											>
+			<form onsubmit={submit} class="flex flex-col gap-6">
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] items-start gap-6">
+					{#each groups as group (group.title)}
+						<fieldset class="flex flex-col gap-4 {ui.panel}">
+							<legend class="mb-1 font-display text-lg font-semibold">{group.title}</legend>
+							{#if group.note}<p class={ui.muted}>{group.note}</p>{/if}
+							{#each group.fields as [key, label] (key)}
+								{@const s = byKey.get(key)}
+								{#if s}
+									<label class="flex flex-col gap-1 text-sm">
+										{label}
+										{#if s.locked}
+											<span class="text-muted">Set by environment ({s.env})</span>
+										{:else if s.secret}
+											<span class="text-muted">{s.set ? 'A value is saved and cannot be shown; type to replace it.' : 'Not set.'}</span>
 										{/if}
-									{:else}
-										<input bind:value={form[key]} readonly={s.locked} class={ui.field} />
-									{/if}
-								</label>
-							{/if}
-						{/each}
-					</fieldset>
-				{/each}
+										{#if s.secret}
+											<input type="password" autocomplete="off" bind:value={form[key]} readonly={s.locked} placeholder={s.set ? '••••••••' : ''} class={ui.field} />
+											{#if s.set && !s.locked}
+												<span class="flex items-center gap-2 text-muted"
+													><input type="checkbox" bind:group={clear} value={key} aria-label="Clear the saved {label}" /> Clear the saved value</span
+												>
+											{/if}
+										{:else}
+											<input bind:value={form[key]} readonly={s.locked} class={ui.field} />
+										{/if}
+									</label>
+								{/if}
+							{/each}
+						</fieldset>
+					{/each}
+				</div>
 				{#if save.error}
 					<Alert>{save.error.message}</Alert>
 				{:else if save.isSuccess && !save.data?.testLogin}
@@ -149,15 +151,15 @@
 		{#if users.error}
 			<Alert>{users.error.message}</Alert>
 		{:else if users.data}
-			<table class="w-full max-w-3xl border-separate border-spacing-y-1.5 text-left text-sm">
-				<thead class="text-muted">
+			<table class="w-full max-sm:block border-separate border-spacing-y-1.5 text-left text-sm">
+				<thead class="text-muted max-sm:sr-only">
 					<tr><th class="px-4 py-1 font-medium">User</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
 				</thead>
-				<tbody>
+				<tbody class="max-sm:block">
 					{#each users.data.items as u (u.id)}
-						<tr class="bg-surface">
-							<td class="rounded-l-row px-4 py-2 font-medium">{u.username}</td>
-							<td>
+						<tr class="bg-surface max-sm:mb-1.5 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:rounded-row">
+							<td class="rounded-l-row px-4 py-2 font-medium wrap-anywhere max-sm:w-full">{u.username}</td>
+							<td class="max-sm:pl-4">
 								<select
 									aria-label="Role of {u.username}"
 									value={u.role}
@@ -173,7 +175,7 @@
 								</select>
 							</td>
 							<td class={u.disabled ? 'text-muted' : 'text-soft'}>{u.disabled ? 'Disabled' : 'Active'}</td>
-							<td class="rounded-r-row px-2 py-2"><span class="flex justify-end gap-2">
+							<td class="rounded-r-row px-2 py-2 max-sm:ml-auto"><span class="flex flex-wrap justify-end gap-2">
 								<button disabled={updateUser.isPending} onclick={() => updateUser.mutate({ id: u.id, disabled: !u.disabled })} class={ui.quiet}>
 									{u.disabled ? 'Enable' : 'Disable'}
 								</button>

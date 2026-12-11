@@ -61,7 +61,7 @@
 
 <h1 class="mb-5 {ui.h1}">Collections</h1>
 
-<form onsubmit={submit} class="mb-6 flex max-w-md gap-2">
+<form onsubmit={submit} class="mb-6 flex gap-2">
 	<input bind:value={name} required maxlength="100" placeholder="New Collection name" aria-label="New Collection name" class="min-w-0 flex-1 {ui.field}" />
 	<button disabled={create.isPending} class={ui.primary}><Icon name="plus" size={18} stroke={2.2} />Create</button>
 </form>
@@ -75,7 +75,7 @@
 {:else if collections.data && collections.data.items.length === 0}
 	<p class={ui.muted}>No Collections yet. Create one to group Items from your Library.</p>
 {:else if collections.data}
-	<ul class="flex max-w-2xl flex-col gap-1.5">
+	<ul class="flex flex-col gap-1.5">
 		{#each collections.data.items as c (c.id)}
 			<li class="flex min-h-14 items-center gap-3 px-3 {ui.row}">
 				{#if editing === c.id}
