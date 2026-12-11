@@ -52,8 +52,8 @@ describe('countdown', () => {
 
 	it('is neutral later and names the month, with the year only when it is not this year', () => {
 		expect(countdown('2026-06-16', 'day', '2026-06-01')).toEqual({ label: 'Jun', tone: 'later' });
-		expect(countdown('2027-02-01', 'month', '2026-12-10')).toEqual({ label: 'Feb 2027', tone: 'later' });
-		expect(countdown('2027-01-01', 'quarter', '2026-12-10')).toEqual({ label: 'Q1 2027', tone: 'later' });
+		expect(countdown('2027-02-01', 'month', '2026-12-10')).toEqual({ label: 'Feb ’27', tone: 'later' });
+		expect(countdown('2027-01-01', 'quarter', '2026-12-10')).toEqual({ label: 'Q1 ’27', tone: 'later' });
 		expect(countdown('2027-01-01', 'year', '2026-12-10')).toEqual({ label: '2027', tone: 'later' });
 	});
 
