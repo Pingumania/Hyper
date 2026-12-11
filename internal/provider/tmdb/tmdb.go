@@ -207,29 +207,42 @@ var listPaths = map[[2]string]string{
 	{"trending", provider.Series}: "/3/trending/tv/week",
 }
 
-// List returns the first page (20 Items) of a Discover list.
+// listPages is how many pages of 20 Items a Discover list holds.
+const listPages = 3
+
+// List returns the first listPages pages of a Discover list.
 func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
 	path, ok := listPaths[[2]string{list, mediaType}]
 	if !ok {
 		return nil, fmt.Errorf("tmdb list %s %s: %w", list, mediaType, errors.ErrUnsupported)
 	}
-	var items []provider.Item
 	if mediaType == provider.Series {
-		var res struct{ Results []series }
-		if err := c.get(ctx, path, url.Values{"language": {lang}}, &res); err != nil {
+		return listItems[series](ctx, c, path, lang)
+	}
+	return listItems[movie](ctx, c, path, lang)
+}
+
+func listItems[T interface{ item() provider.Item }](ctx context.Context, c *Client, path, lang string) ([]provider.Item, error) {
+	var items []provider.Item
+	// Entries can move to the next page between two requests.
+	seen := map[string]bool{}
+	for page := 1; page <= listPages; page++ {
+		var res struct {
+			Results    []T
+			TotalPages int `json:"total_pages"`
+		}
+		if err := c.get(ctx, path, url.Values{"language": {lang}, "page": {strconv.Itoa(page)}}, &res); err != nil {
 			return nil, err
 		}
-		for _, s := range res.Results {
-			items = append(items, s.item())
+		for _, r := range res.Results {
+			if it := r.item(); !seen[it.ProviderID] {
+				seen[it.ProviderID] = true
+				items = append(items, it)
+			}
 		}
-		return items, nil
-	}
-	var res struct{ Results []movie }
-	if err := c.get(ctx, path, url.Values{"language": {lang}}, &res); err != nil {
-		return nil, err
-	}
-	for _, m := range res.Results {
-		items = append(items, m.item())
+		if page >= res.TotalPages {
+			break
+		}
 	}
 	return items, nil
 }
