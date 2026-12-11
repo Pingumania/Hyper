@@ -70,7 +70,7 @@ func TestFetchMovieTitanicRecorded(t *testing.T) {
 	if item.ProviderID != "movie/597" || item.MediaType != provider.Movie || item.Name != "Titanic" || item.OriginalLang != "en" {
 		t.Fatalf("item: %+v", item)
 	}
-	if item.Tagline != "Nothing on earth could come between them." || item.Cover != "https://image.tmdb.org/t/p/original/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg" {
+	if item.Tagline != "Nothing on earth could come between them." || item.Cover != "https://image.tmdb.org/t/p/w500/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg" {
 		t.Fatalf("tagline/cover: %q %q", item.Tagline, item.Cover)
 	}
 	if item.Details.Runtime != 194 || !slices.Equal(item.Genres, []string{"Drama", "Romance"}) {
@@ -151,7 +151,7 @@ func TestSearchHandmadeFixture(t *testing.T) {
 	}
 	m := items[0]
 	if m.ProviderID != "movie/603" || m.MediaType != provider.Movie || m.Name != "The Matrix" || m.Date != "1999-03-31" || m.Precision != provider.Day ||
-		m.Cover != "https://image.tmdb.org/t/p/original/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg" || m.Releases != nil {
+		m.Cover != "https://image.tmdb.org/t/p/w500/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg" || m.Releases != nil {
 		t.Fatalf("first: %+v", m)
 	}
 	if m.Popularity != 45.9823 {
@@ -194,7 +194,7 @@ func TestListHandmadeFixtures(t *testing.T) {
 		}
 	}
 	items, _ := c.List(context.Background(), "upcoming", provider.Movie, "en")
-	if m := items[0]; m.Name != "Upcoming One" || m.Date != "2026-06-19" || m.Precision != provider.Day || m.Cover != "https://image.tmdb.org/t/p/original/upPoster1.jpg" || m.Popularity != 310.5 {
+	if m := items[0]; m.Name != "Upcoming One" || m.Date != "2026-06-19" || m.Precision != provider.Day || m.Cover != "https://image.tmdb.org/t/p/w500/upPoster1.jpg" || m.Popularity != 310.5 {
 		t.Errorf("dated: %+v", m)
 	}
 	if m := items[1]; m.Name != "The Next One" || m.OriginalName != "Le Prochain" || m.Date != "" || m.Precision != provider.TBA || m.Cover != "" {
