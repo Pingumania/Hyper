@@ -6,12 +6,16 @@
 @import '@fontsource/space-grotesk/latin-700.css';
 @import 'tailwindcss';
 
-/* Style 4 tokens. Colour means something: action/soon, movie, series, game, delayed, error. */
+/* Style 4 tokens. Colour means something: action/soon, movie, series, game, tracked, collection, delayed, error. */
 @theme {
 	--color-ground: #121318;
 	--color-surface: #171a20;
 	--color-raised: #1f232b;
 	--color-line: #282d36;
+	--color-card: #0c0d11;
+	--color-button: #2b3344;
+	--color-button-hover: #374157;
+	--color-edge: #2a303d;
 	--color-ink: #eceef2;
 	--color-soft: #c3c7cf;
 	--color-muted: #9aa0ab;
@@ -23,6 +27,8 @@
 	--color-movie: #ff9e7a;
 	--color-series: #b9a3ff;
 	--color-game: #7adbb0;
+	--color-tracked: #84e06a;
+	--color-collection: #ffc9a3;
 
 	--radius-tag: 8px;
 	--radius-control: 10px;

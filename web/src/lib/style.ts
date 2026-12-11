@@ -9,6 +9,8 @@ const tones: Record<MediaType, string> = {
 	game: 'bg-game/18 text-game'
 };
 
+export const mediaText: Record<MediaType, string> = { movie: 'text-movie', series: 'text-series', game: 'text-game' };
+
 /** Tint classes of a media type: an 18% fill behind a full-colour icon. */
 export const mediaTone = (type: MediaType) => tones[type];
 

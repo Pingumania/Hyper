@@ -20,7 +20,8 @@ export const icons = {
 	search: '<circle cx="11" cy="11" r="7"/>' + line('m20 20-3.5-3.5'),
 	changes: line('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5') + line('M12 7v5l3 2'),
 	collection: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-	collectionAdd: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' + line('M12 10v6M9 13h6'),
+	collectionAdd:
+		'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill-opacity="1"/><path d="M12 10v6M9 13h6" fill="none" stroke="var(--color-button)"/>',
 	preferences: line('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12') + '<circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
 	about: '<circle cx="12" cy="12" r="9"/>' + line('M12 11v5M12 8h.01'),
 	admin: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>' + line('m9 12 2 2 4-4'),
