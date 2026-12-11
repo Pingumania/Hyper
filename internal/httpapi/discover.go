@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"fmt"
 	"net/http"
 
 	"hyper/internal/calendar"
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 )
 
 // discover serves one stored Discover list (list=upcoming|popular|trending, type=movie|series|game) in list order; the worker fills it.
@@ -20,17 +22,17 @@ func (a API) discover(w http.ResponseWriter, r *http.Request) {
 	}
 	v, err := a.view(r.Context())
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	ids, err := a.Q.ListDiscoverItemIDs(r.Context(), db.ListDiscoverItemIDsParams{List: list, MediaType: mediaType})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list discover items: %w", err))
 		return
 	}
 	rows, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("list item summaries: %w", err))
 		return
 	}
 	byID := map[int64]ItemSummary{}

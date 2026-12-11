@@ -9,6 +9,7 @@ import (
 	"hyper/internal/calendar"
 	"hyper/internal/db"
 	"hyper/internal/feed"
+	"hyper/internal/httperr"
 )
 
 // CalendarEntry is one Release in the calendar views.
@@ -39,7 +40,7 @@ func (a API) calendarEntries(w http.ResponseWriter, r *http.Request, param strin
 	}
 	es, err := a.Calendar.Entries(r.Context(), auth.User(r.Context()), calendar.Filter{MediaType: mediaType})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return nil, "", false
 	}
 	refs := map[int64][2]string{}
@@ -83,7 +84,7 @@ type Feed struct {
 func (a API) newFeed(w http.ResponseWriter, r *http.Request) {
 	token, hash := feed.NewToken()
 	if err := a.Q.SetFeedTokenHash(r.Context(), db.SetFeedTokenHashParams{FeedTokenHash: hash, ID: auth.User(r.Context()).ID}); err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, fmt.Errorf("set feed token: %w", err))
 		return
 	}
 	writeJSON(w, Feed{URL: a.PublicURL + "/feed/" + token})
@@ -96,12 +97,12 @@ func (a API) itemCalendar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.Catalog.EnsureFull(r.Context(), id); err != nil {
-		catalogError(w, err)
+		catalogError(w, r, err)
 		return
 	}
 	es, err := a.Calendar.Entries(r.Context(), auth.User(r.Context()), calendar.Filter{ItemID: id})
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="item-%d.ics"`, id))

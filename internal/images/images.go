@@ -28,6 +28,7 @@ import (
 	_ "golang.org/x/image/webp"
 
 	"hyper/internal/db"
+	"hyper/internal/httperr"
 	"hyper/internal/provider"
 )
 
@@ -56,7 +57,7 @@ func (c *Cache) Ref(ctx context.Context, itemID int64, src string) (url, hash st
 	p := path(itemID, src)
 	// shortcut: one query per image reference, batch it if list pages get slow.
 	hash, err := db.New(c.DB).GetImageBlurhash(ctx, p)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, context.Canceled) {
 		slog.Error("image blurhash", "path", p, "err", err)
 	}
 	return "/images/" + p, hash
@@ -73,7 +74,7 @@ func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := r.PathValue("item") + "/" + r.PathValue("key")
 	src, err := source(r.Context(), q, itemID, p)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	if src == "" {
@@ -82,12 +83,12 @@ func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := c.load(r.Context(), q, p)
 	if err != nil {
-		internalError(w, err)
+		httperr.Internal(w, r, err)
 		return
 	}
 	if data == nil {
 		if data, err = c.fetch(r.Context(), q, itemID, src, p); err != nil {
-			slog.Error("image fetch", "item", itemID, "err", err)
+			httperr.Log(r, fmt.Errorf("fetch image of item %d: %w", itemID, err))
 			http.Error(w, "image unavailable", http.StatusBadGateway)
 			return
 		}
@@ -105,7 +106,7 @@ func source(ctx context.Context, q *db.Queries, itemID int64, p string) (string,
 		return "", nil
 	}
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("get image sources of item %d: %w", itemID, err)
 	}
 	var d provider.Details
 	if err := json.Unmarshal([]byte(row.Details), &d); err != nil {
@@ -126,8 +127,11 @@ func source(ctx context.Context, q *db.Queries, itemID int64, p string) (string,
 // load returns the cached file and marks it used, or nil when it is not cached.
 func (c *Cache) load(ctx context.Context, q *db.Queries, p string) ([]byte, error) {
 	n, err := q.TouchImage(ctx, db.TouchImageParams{LastUsedAt: c.Now().Unix(), Path: p})
-	if err != nil || n == 0 {
-		return nil, err
+	if err != nil {
+		return nil, fmt.Errorf("touch image %s: %w", p, err)
+	}
+	if n == 0 {
+		return nil, nil
 	}
 	data, err := os.ReadFile(filepath.Join(c.Dir, p))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -237,11 +241,6 @@ func (c *Cache) remove(ctx context.Context, q *db.Queries, p string) error {
 		return fmt.Errorf("delete image file: %w", err)
 	}
 	return nil
-}
-
-func internalError(w http.ResponseWriter, err error) {
-	slog.Error("image", "err", err)
-	http.Error(w, "internal error", http.StatusInternalServerError)
 }
 
 // thumbImage samples every step-th pixel, since BlurHash cost grows with the pixel count and needs only a coarse image.
