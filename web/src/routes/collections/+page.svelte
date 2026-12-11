@@ -86,7 +86,7 @@
 						<button type="button" onclick={() => (editing = undefined)} class={ui.quiet}>Cancel</button>
 					</form>
 				{:else}
-					<span class="flex size-9 items-center justify-center rounded-row bg-raised text-soft"><Icon name="collection" size={18} /></span>
+					<span class="flex size-9 items-center justify-center rounded-icon bg-raised text-soft"><Icon name="collection" size={18} /></span>
 					<a href="/collections/{c.id}" class="flex-1 truncate font-medium text-ink hover:underline">{c.name}</a>
 					<IconButton name="edit" label="Rename {c.name}" size={40} onclick={() => startRename(c)} />
 					<IconButton name="trash" label="Delete {c.name}" size={40} onclick={() => confirmDelete(c)} />

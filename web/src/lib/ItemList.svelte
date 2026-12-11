@@ -127,7 +127,7 @@
 									placeholder="Add to Collection…"
 									options={collections.data.items.filter((c) => c.id !== collectionId).map((c) => ({ value: String(c.id), label: c.name }))}
 									onchange={(cid) => run(actions.addToCollection(Number(cid), item.id))}
-									class="h-9 min-w-0 flex-1 rounded-full bg-raised px-3 text-xs text-soft"
+									class="h-9 min-w-0 flex-1 rounded-control bg-raised px-3 text-xs text-soft"
 								/>
 							{:else}
 								<span class="flex-1"></span>

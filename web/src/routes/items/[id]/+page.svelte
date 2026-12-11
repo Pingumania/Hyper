@@ -200,7 +200,7 @@
 						<span class="rounded-[6px] border border-white/25 px-2 py-0.5 text-xs" title="{d.ageRatings[0].system} age rating">{d.ageRatings[0].rating}</span>
 					{/if}
 					{#each item.genres ?? [] as g (g)}
-						<span class="rounded-full bg-white/8 px-2.5 py-1">{g}</span>
+						<span class="rounded-tag bg-white/8 px-2.5 py-1">{g}</span>
 					{/each}
 				</div>
 			</div>
@@ -209,7 +209,7 @@
 					<span class="text-sm text-soft">Next: {episodeCode(item.nextEpisode)}</span>
 					<Countdown date={item.nextEpisode.localDay} precision={item.nextEpisode.precision} {today} hero />
 				{:else if item.mediaType === 'series'}
-					{#if status}<span class="rounded-full bg-white/8 px-4 py-2 text-sm font-medium">{status}</span>{/if}
+					{#if status}<span class="rounded-control bg-white/8 px-4 py-2 text-sm font-medium">{status}</span>{/if}
 				{:else}
 					<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} hero />
 				{/if}
@@ -227,7 +227,7 @@
 							label="Add to Collection"
 							options={collections.data.items.filter((c) => !item.collections.includes(c.id)).map((c) => ({ value: String(c.id), label: c.name }))}
 							onchange={(cid) => addTo.mutate(Number(cid))}
-							class="size-12 justify-center rounded-full bg-white/12 text-ink hover:bg-white/20"
+							class="size-12 justify-center rounded-icon bg-white/12 text-ink hover:bg-white/20"
 						>
 							<Icon name="collectionAdd" stroke={2} />
 						</Select>
@@ -241,10 +241,10 @@
 				{#if inCollections.length}
 					<ul class="flex flex-wrap gap-2 text-sm" aria-label="Collections">
 						{#each inCollections as c (c.id)}
-							<li class="flex items-center gap-1.5 rounded-full bg-white/8 py-1 pr-1 pl-3">
+							<li class="flex items-center gap-1.5 rounded-control bg-white/8 py-1 pr-1 pl-3">
 								<Icon name="collection" size={14} />
 								<a href="/collections/{c.id}" class="hover:underline">{c.name}</a>
-								<button onclick={() => removeFrom.mutate(c.id)} aria-label="Remove from {c.name}" title="Remove from {c.name}" class="rounded-full p-1 text-muted hover:text-ink">
+								<button onclick={() => removeFrom.mutate(c.id)} aria-label="Remove from {c.name}" title="Remove from {c.name}" class="rounded-tag p-1 text-muted hover:text-ink">
 									<Icon name="close" size={14} />
 								</button>
 							</li>
@@ -291,7 +291,7 @@
 							<a href={v.url} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-1.5 text-sm">
 								<span class="relative flex aspect-video items-center justify-center overflow-hidden rounded-cover bg-raised">
 									{#if v.thumbnail}<span class="absolute inset-0"><BlurImage src={v.thumbnail.url} blurhash={v.thumbnail.blurhash} alt="" class="h-full w-full" /></span>{/if}
-									<span class="relative flex size-12 items-center justify-center rounded-full bg-on-accent/80"><Icon name="play" /></span>
+									<span class="relative flex size-12 items-center justify-center rounded-icon bg-on-accent/80"><Icon name="play" /></span>
 								</span>
 								<span>{v.name}{#if v.type}<span class="text-muted"> · {v.type}</span>{/if}</span>
 							</a>
@@ -343,7 +343,7 @@
 				<dl class="flex flex-col gap-1">
 					{#each facts as [icon, label, value] (label)}
 						<div class="flex min-h-11 items-center gap-3">
-							<dt title={label} class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-raised text-soft">
+							<dt title={label} class="flex size-9 shrink-0 items-center justify-center rounded-icon bg-raised text-soft">
 								<span class="sr-only">{label}</span><Icon name={icon} size={18} />
 							</dt>
 							<dd class="text-sm">{value}</dd>
@@ -354,7 +354,7 @@
 			{#if d?.links?.some((l) => isWebUrl(l.url))}
 				<div class="mt-2.5 flex flex-wrap gap-2 border-t border-line pt-3.5">
 					{#each d.links.filter((l) => isWebUrl(l.url)) as l (l.url)}
-						<a href={l.url} target="_blank" rel="noopener noreferrer" class="flex min-h-10 items-center gap-1.5 rounded-full bg-raised px-3.5 text-[13px] text-soft hover:text-ink">
+						<a href={l.url} target="_blank" rel="noopener noreferrer" class="flex min-h-10 items-center gap-1.5 rounded-control bg-raised px-3.5 text-[13px] text-soft hover:text-ink">
 							{l.name}<Icon name="external" size={13} />
 						</a>
 					{/each}

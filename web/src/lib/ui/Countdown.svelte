@@ -25,16 +25,16 @@
 		role="img"
 		aria-label={full}
 		title={full}
-		class="inline-flex items-center gap-3 rounded-full py-2.5 pr-5 pl-3 {c.tone === 'soon' ? 'bg-action/14 text-action' : 'bg-white/8 text-ink'}"
+		class="inline-flex items-center gap-3 rounded-row py-2.5 pr-5 pl-3 {c.tone === 'soon' ? 'bg-action/14 text-action' : 'bg-white/8 text-ink'}"
 	>
-		<span class="flex size-10 items-center justify-center rounded-full {c.tone === 'soon' ? 'bg-action text-on-accent' : 'bg-raised text-soft'}">
+		<span class="flex size-10 items-center justify-center rounded-icon {c.tone === 'soon' ? 'bg-action text-on-accent' : 'bg-raised text-soft'}">
 			<Icon name={icon} stroke={2.2} />
 		</span>
 		<span class="font-display text-3xl leading-none font-bold">{c.label}</span>
 		{#if c.tone === 'soon'}<span class="text-sm text-soft">{formatDate(date, precision)}</span>{/if}
 	</span>
 {:else}
-	<span role="img" aria-label={full} title={full} class="inline-flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1.5 text-[13px] font-semibold {chip}">
+	<span role="img" aria-label={full} title={full} class="inline-flex items-center gap-1.5 rounded-tag py-1 pr-2.5 pl-1.5 text-[13px] font-semibold {chip}">
 		<Icon name={icon} size={14} stroke={2.2} />{c.label}
 	</span>
 {/if}

@@ -41,7 +41,7 @@
 			class="flex shrink-0 flex-wrap items-center gap-2 border-b border-raised px-4 py-3 md:sticky md:top-0 md:h-screen md:w-20 md:flex-col md:flex-nowrap md:gap-2.5 md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 md:py-5"
 			aria-label="Main"
 		>
-			<a href="/" aria-label="Hyper" title="Hyper" class="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-action text-on-accent md:mb-4.5">
+			<a href="/" aria-label="Hyper" title="Hyper" class="flex size-10 shrink-0 items-center justify-center rounded-icon bg-action text-on-accent md:mb-4.5">
 				<Icon name="hourglass" size={22} stroke={2.2} />
 			</a>
 			{#each nav.filter((i) => !i.admin || me.data.role === 'admin') as item (item.href)}
@@ -50,13 +50,13 @@
 					aria-label={item.label}
 					title={item.label}
 					aria-current={page.url.pathname === item.href ? 'page' : undefined}
-					class="flex size-10 shrink-0 items-center justify-center rounded-row text-muted md:size-12 hover:bg-raised hover:text-ink aria-[current=page]:bg-action/15 aria-[current=page]:text-action"
+					class="flex size-10 shrink-0 items-center justify-center rounded-icon text-muted md:size-12 hover:bg-raised hover:text-ink aria-[current=page]:bg-action/15 aria-[current=page]:text-action"
 				>
 					<Icon name={item.icon} size={22} />
 				</a>
 			{/each}
 			<span class="ml-auto md:mt-auto md:ml-0"><Badge name="user" label="Signed in as {me.data.username}" size={40} /></span>
-			<button onclick={logout} aria-label="Log out" title="Log out" class="flex size-10 shrink-0 items-center justify-center rounded-row text-muted md:size-12 hover:bg-raised hover:text-ink">
+			<button onclick={logout} aria-label="Log out" title="Log out" class="flex size-10 shrink-0 items-center justify-center rounded-icon text-muted md:size-12 hover:bg-raised hover:text-ink">
 				<Icon name="logout" size={22} />
 			</button>
 		</nav>

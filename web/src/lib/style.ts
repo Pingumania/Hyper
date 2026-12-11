@@ -12,7 +12,7 @@ const tones: Record<MediaType, string> = {
 /** Tint classes of a media type: an 18% fill behind a full-colour icon. */
 export const mediaTone = (type: MediaType) => tones[type];
 
-/** Shared class strings of style 4: rounded everything, tint over solid, no shadows. */
+/** Shared class strings of style 4: soft corners, tint over solid, no shadows. */
 export const ui = {
 	h1: 'font-display text-[32px] leading-tight font-semibold',
 	h2: 'font-display text-xl font-semibold',
@@ -20,11 +20,11 @@ export const ui = {
 	row: 'rounded-row bg-surface',
 	field: 'h-11 rounded-row border border-line bg-surface px-4 text-sm text-ink outline-none placeholder:text-muted focus:border-action read-only:text-muted',
 	select: 'h-11 w-34 rounded-row border border-line bg-surface px-3.5 text-sm text-ink hover:bg-raised focus:border-action',
-	primary: 'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-action px-5 text-sm font-semibold text-on-accent hover:bg-action/90 disabled:opacity-50',
-	quiet: 'inline-flex h-10 items-center justify-center gap-2 rounded-full bg-raised px-4 text-sm font-medium text-ink hover:bg-line disabled:opacity-50',
-	segmented: 'inline-flex flex-wrap gap-0.5 rounded-full bg-surface p-1',
+	primary: 'inline-flex h-11 items-center justify-center gap-2 rounded-row bg-action px-5 text-sm font-semibold text-on-accent hover:bg-action/90 disabled:opacity-50',
+	quiet: 'inline-flex h-10 items-center justify-center gap-2 rounded-control bg-raised px-4 text-sm font-medium text-ink hover:bg-line disabled:opacity-50',
+	segmented: 'inline-flex flex-wrap gap-0.5 rounded-row bg-surface p-1',
 	segment:
-		'inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium text-soft hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink aria-selected:bg-raised aria-selected:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink',
+		'inline-flex h-9 items-center rounded-control px-4 text-[13px] font-medium text-soft hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink aria-selected:bg-raised aria-selected:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink',
 	tag: 'inline-flex items-center rounded-tag px-2 py-0.5 text-xs font-semibold',
 	muted: 'text-sm text-muted',
 	error: 'bg-error/15 text-error',

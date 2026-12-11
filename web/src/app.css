@@ -25,10 +25,12 @@
 	--color-game: #7adbb0;
 
 	--radius-tag: 8px;
+	--radius-control: 10px;
 	--radius-row: 14px;
-	--radius-cover: 16px;
-	--radius-panel: 20px;
-	--radius-hero: 24px;
+	--radius-cover: 12px;
+	--radius-panel: 14px;
+	--radius-hero: 14px;
+	--radius-icon: 30%;
 
 	--font-sans: 'Inter', system-ui, sans-serif;
 	--font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;

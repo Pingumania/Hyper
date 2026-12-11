@@ -170,7 +170,7 @@
 										{ value: 'user', label: 'User' },
 										{ value: 'admin', label: 'Admin' }
 									]}
-									class="h-9 w-24 rounded-full bg-raised px-3"
+									class="h-9 w-24 rounded-control bg-raised px-3"
 								/>
 							</td>
 							<td class={u.disabled ? 'text-muted' : 'text-soft'}>{u.disabled ? 'Disabled' : 'Active'}</td>
