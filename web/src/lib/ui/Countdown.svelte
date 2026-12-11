@@ -16,7 +16,7 @@
 	const full = $derived([releaseStatus(date, precision, today), formatDate(date, precision)].filter(Boolean).join(', '));
 	const icon = $derived(c.tone === 'unknown' ? 'unknown' : c.tone === 'out' ? 'check' : 'hourglass');
 	const chip = $derived(
-		c.tone === 'soon' ? 'bg-action text-on-accent' : overlay ? 'bg-on-accent/80 text-ink' : c.tone === 'later' ? 'bg-raised text-ink' : 'bg-raised text-muted'
+		c.tone === 'soon' ? 'bg-action text-on-accent' : overlay ? 'bg-on-accent/90 text-ink' : c.tone === 'later' ? 'bg-raised text-ink' : 'bg-raised text-muted'
 	);
 </script>
 

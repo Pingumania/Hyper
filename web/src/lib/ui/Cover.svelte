@@ -19,7 +19,7 @@
 
 <span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
 	{#if item.cover}<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />{/if}
-	<span class="absolute top-2.5 left-2.5"><MediaBadge type={item.mediaType} /></span>
+	<span class="absolute top-2.5 left-2.5 flex rounded-icon bg-on-accent/90"><MediaBadge type={item.mediaType} size={36} /></span>
 	<span class="absolute bottom-2.5 left-2.5">
 		<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} overlay />
 	</span>

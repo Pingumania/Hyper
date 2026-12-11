@@ -116,7 +116,7 @@
 					<li class="flex min-w-0 flex-col gap-2.5">
 						<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
 							<Cover {item} {today}>
-								{#if item.removed}<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-error" /></span>{/if}
+								{#if item.removed}<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/90 text-error" /></span>{/if}
 							</Cover>
 							<span class="block h-5 truncate text-sm font-medium text-ink group-hover:underline" title={item.name}>{item.name}</span>
 						</a>
