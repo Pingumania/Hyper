@@ -62,9 +62,9 @@ export function countdown(date: string, precision: DatePrecision, today: string)
 	const days = daysBetween(today, date);
 	if (precision === 'day' && days <= 14) return { label: days === 0 ? 'Today' : `${days}d`, tone: 'soon' };
 	const [y, m] = parts(date);
-	const year = String(y) === today.slice(0, 4) ? '' : ` ${y}`;
+	const year = String(y) === today.slice(0, 4) ? '' : ` ’${String(y).slice(-2)}`;
 	if (precision === 'year') return { label: String(y), tone: 'later' };
-	if (precision === 'quarter') return { label: `Q${Math.ceil(m / 3)} ${y}`, tone: 'later' };
+	if (precision === 'quarter') return { label: `Q${Math.ceil(m / 3)} ’${String(y).slice(-2)}`, tone: 'later' };
 	return { label: months[m - 1].slice(0, 3) + year, tone: 'later' };
 }
 
