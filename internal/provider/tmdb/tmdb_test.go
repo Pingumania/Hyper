@@ -3,11 +3,13 @@ package tmdb_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -204,6 +206,36 @@ func TestListHandmadeFixtures(t *testing.T) {
 	}
 	if _, err := c.List(context.Background(), "popular", provider.Game, "en"); !errors.Is(err, errors.ErrUnsupported) {
 		t.Errorf("games: %v", err)
+	}
+}
+
+func TestListPages(t *testing.T) {
+	for _, tc := range []struct {
+		total int
+		want  string
+	}{
+		{1, "movie/1 movie/2"},
+		{2, "movie/1 movie/2 movie/3"},
+		{9, "movie/1 movie/2 movie/3 movie/4"},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+			// Each page repeats the last entry of the one before.
+			fmt.Fprintf(w, `{"results": [{"id": %d}, {"id": %d}], "total_pages": %d}`, page, page+1, tc.total)
+		}))
+		defer srv.Close()
+		c := &tmdb.Client{BaseURL: srv.URL, Token: func(context.Context) (string, error) { return "token", nil }}
+		items, err := c.List(context.Background(), "popular", provider.Movie, "en")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, it := range items {
+			ids = append(ids, it.ProviderID)
+		}
+		if got := strings.Join(ids, " "); got != tc.want {
+			t.Errorf("%d pages: got %q, want %q", tc.total, got, tc.want)
+		}
 	}
 }
 

@@ -225,9 +225,9 @@ func TestListHandmadeFixture(t *testing.T) {
 	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 	c.Now = func() time.Time { return now }
 	for _, tc := range []struct{ list, where string }{
-		{"upcoming", fmt.Sprintf("where first_release_date > %d; sort hypes desc;", now.Unix())},
-		{"popular", "where total_rating_count != null; sort total_rating_count desc;"},
-		{"trending", fmt.Sprintf("where first_release_date >= %d & first_release_date <= %d; sort hypes desc;", now.AddDate(0, 0, -30).Unix(), now.Unix())},
+		{"upcoming", fmt.Sprintf("where first_release_date > %d; sort hypes desc; limit 60;", now.Unix())},
+		{"popular", "where total_rating_count != null; sort total_rating_count desc; limit 60;"},
+		{"trending", fmt.Sprintf("where first_release_date >= %d & first_release_date <= %d; sort hypes desc; limit 60;", now.AddDate(0, 0, -30).Unix(), now.Unix())},
 	} {
 		items, err := c.List(context.Background(), tc.list, provider.Game, "en")
 		if err != nil {
