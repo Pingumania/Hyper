@@ -49,9 +49,9 @@
 		{:else if q.data?.length === 0}
 			<p class={ui.muted}>Nothing here yet; Discover lists refresh every 6 hours.</p>
 		{:else if q.data}
-			<ul class="flex gap-5 overflow-x-auto pb-2">
+			<ul class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-5">
 				{#each q.data as item (item.id)}
-					<li class="flex w-[150px] shrink-0 flex-col gap-2.5">
+					<li class="flex min-w-0 flex-col gap-2.5">
 						<div class="relative">
 							<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
 								<Cover {item} {today} />

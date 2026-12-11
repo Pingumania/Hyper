@@ -71,7 +71,7 @@
 		{:else if agenda.data && next.length === 0}
 			<p class={ui.muted}>No exact release dates ahead in your Library. Track an Item to see it here.</p>
 		{/if}
-		<ul class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
+		<ul class="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
 			{#each next as n (n.entry.itemId)}
 				<li>
 					<a href="/items/{n.entry.itemId}" class="group flex gap-4 rounded-row bg-surface p-4 hover:bg-raised">
@@ -140,7 +140,7 @@
 			{/each}
 		</section>
 
-		<aside aria-labelledby="date-changes" class="flex max-w-[380px] min-w-0 flex-[1_1_300px] flex-col gap-4 {ui.panel}">
+		<aside aria-labelledby="date-changes" class="flex min-w-0 flex-[1_1_300px] flex-col gap-4 {ui.panel}">
 			<div class="flex items-baseline justify-between gap-2">
 				<h2 id="date-changes" class={ui.h2}>Date changes</h2>
 				<a href="/changes" class="text-sm text-action hover:underline">All</a>

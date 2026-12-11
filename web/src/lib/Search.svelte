@@ -48,7 +48,7 @@
 </script>
 
 <search
-	class="relative flex max-w-3xl flex-wrap items-center gap-2"
+	class="relative flex flex-wrap items-center gap-2"
 	onfocusin={() => (open = true)}
 	onfocusout={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && (open = false)}
 >

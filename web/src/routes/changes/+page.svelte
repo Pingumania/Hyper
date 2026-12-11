@@ -28,7 +28,7 @@
 {/if}
 
 {#each days as d (d.day)}
-	<section class="mb-8 max-w-3xl">
+	<section class="mb-8">
 		<h2 class="mb-3 border-b border-raised pb-2 text-xs font-semibold tracking-[0.08em] text-muted uppercase">{formatDate(d.day, 'day')}</h2>
 		<ul class="flex flex-col gap-1.5">
 			{#each d.groups as g (g.itemId)}

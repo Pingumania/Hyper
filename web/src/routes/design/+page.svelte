@@ -153,7 +153,7 @@
 </div>
 
 {@render group('Surfaces and messages')}
-<div class="flex max-w-2xl flex-col gap-3">
+<div class="flex flex-col gap-3">
 	<div class={ui.panel}>Panel</div>
 	<div class="flex items-center gap-3.5 px-3 py-2.5 {ui.row}"><Thumb src="" /><MediaBadge type="movie" /><span class="flex-1 font-medium">Row</span></div>
 	<Alert>Error message</Alert>

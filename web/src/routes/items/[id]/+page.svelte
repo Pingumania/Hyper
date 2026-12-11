@@ -188,7 +188,7 @@
 			{/if}
 			<div class="flex min-w-0 flex-[1_1_380px] flex-col gap-3.5">
 				<MediaBadge type={item.mediaType} size={40} />
-				<h1 class="font-display text-4xl leading-none font-bold md:text-[56px]">{item.name}</h1>
+				<h1 class="font-display text-4xl leading-none font-bold wrap-anywhere md:text-[56px]">{item.name}</h1>
 				{#if item.originalName}<p class="text-soft">{item.originalName}</p>{/if}
 				{#if item.tagline}<p class="text-soft italic">{item.tagline}</p>{/if}
 				<div class="flex flex-wrap items-center gap-2 text-sm text-soft">
@@ -273,7 +273,7 @@
 
 	<div class="mt-8 flex flex-wrap items-start gap-8">
 		<div class="flex min-w-0 flex-[999_1_520px] flex-col gap-8">
-			{#if item.summary}<p class="max-w-[680px] leading-relaxed whitespace-pre-line text-soft">{item.summary}</p>{/if}
+			{#if item.summary}<p class="leading-relaxed whitespace-pre-line text-soft">{item.summary}</p>{/if}
 
 			{#if item.releases.length}
 				<section>
@@ -350,7 +350,7 @@
 			{/if}
 		</div>
 
-		<aside aria-label="Facts" class="flex w-full flex-[1_1_280px] flex-col gap-1.5 md:max-w-[340px] {ui.panel}">
+		<aside aria-label="Facts" class="flex min-w-0 flex-[1_1_340px] flex-col gap-1.5 {ui.panel}">
 			{#if facts.length}
 				<dl class="flex flex-col gap-1">
 					{#each facts as [icon, label, value] (label)}
