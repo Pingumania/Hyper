@@ -5,6 +5,7 @@
 	import type { Relation, Release } from '#lib/api/types.ts';
 	import { collectionsKey, collectionsQuery, libraryActions } from '#lib/library.ts';
 	import Cover from '#lib/ui/Cover.svelte';
+	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { countdown, formatDate, todayIn } from '#lib/dates.ts';
 	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
@@ -335,16 +336,14 @@
 					{@render heading('library', 'Related')}
 					{#each related as [relation, items] (relation)}
 						<h3 class="mt-4 mb-3 text-sm text-muted">{relationLabel[relation]}</h3>
-						<ul class="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-5">
-							{#each items ?? [] as r (r.id)}
-								<li>
-									<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="group flex flex-col gap-2 text-sm">
-										<Cover item={r} {today} />
-										<span class="font-medium group-hover:underline">{r.name}</span>
-									</a>
-								</li>
-							{/each}
-						</ul>
+						<CoverGrid items={items ?? []}>
+							{#snippet children(r)}
+								<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="group flex flex-col gap-2 text-sm">
+									<Cover item={r} {today} />
+									<span class="font-medium group-hover:underline">{r.name}</span>
+								</a>
+							{/snippet}
+						</CoverGrid>
 					{/each}
 				</section>
 			{/if}

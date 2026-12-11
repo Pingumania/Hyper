@@ -3,6 +3,7 @@
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Agenda, ChangeGroup, MediaType } from '#lib/api/types.ts';
 	import Cover from '#lib/ui/Cover.svelte';
+	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { releaseLabel } from '#lib/changes.ts';
 	import { formatDate, todayIn } from '#lib/dates.ts';
@@ -186,18 +187,16 @@
 		{#if discover.every((q) => q.data) && suggestions.length === 0}
 			<p class={ui.muted}>Nothing new in the upcoming Discover lists; they refresh every 6 hours.</p>
 		{/if}
-		<ul class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-5">
-			{#each suggestions as item (item.id)}
-				<li class="flex min-w-0 flex-col gap-2">
-					<a href="/items/{item.id}" class="group flex flex-col gap-2">
-						<Cover {item} {today} />
-						<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
-					</a>
-					<button type="button" class={ui.quiet} disabled={track.isPending} onclick={() => track.mutate(item.id)}>
-						<Icon name="plus" size={16} />Track
-					</button>
-				</li>
-			{/each}
-		</ul>
+		<CoverGrid items={suggestions} target={12}>
+			{#snippet children(item)}
+				<a href="/items/{item.id}" class="group flex flex-col gap-2">
+					<Cover {item} {today} />
+					<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
+				</a>
+				<button type="button" class={ui.quiet} disabled={track.isPending} onclick={() => track.mutate(item.id)}>
+					<Icon name="plus" size={16} />Track
+				</button>
+			{/snippet}
+		</CoverGrid>
 	</section>
 </div>

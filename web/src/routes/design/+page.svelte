@@ -8,6 +8,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
+	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
@@ -32,6 +33,7 @@
 		{ date: '2029-12-01', precision: 'day' }
 	];
 	const covers = (Object.keys(mediaLabel) as MediaType[]).map((mediaType, i) => ({
+		id: i,
 		mediaType,
 		cover: i ? '' : noImage,
 		coverBlurhash: blurhash,
@@ -110,10 +112,10 @@
 </div>
 
 {@render group('Covers')}
-<ul class="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] gap-5">
-	{#each covers as item (item.mediaType)}
-		<li><Cover {item} {today} /></li>
-	{/each}
+<CoverGrid items={covers}>
+	{#snippet children(item)}<Cover {item} {today} />{/snippet}
+</CoverGrid>
+<ul class="mt-7 grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] gap-5">
 	<li>
 		<Cover item={covers[0]} {today}>
 			<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-error" /></span>

@@ -75,13 +75,12 @@ export function headline(entries: CalendarEntry[], changes: ChangeGroup[], today
 }
 
 /** Untracked Items of the upcoming Discover lists that release within 3 months, earliest first. */
-export function discoverUpcoming(lists: ItemSummary[][], today: string, n = 12): ItemSummary[] {
+export function discoverUpcoming(lists: ItemSummary[][], today: string): ItemSummary[] {
 	// YYYY-MM-DD strings compare as dates, so an end day such as 31 Feb still bounds the range.
 	const end = shiftMonth(today.slice(0, 7), 3) + today.slice(7);
 	const seen = new Set<number>();
 	return lists
 		.flat()
 		.filter((i) => !i.tracked && i.primaryReleaseDate >= today && i.primaryReleaseDate <= end && !seen.has(i.id) && seen.add(i.id))
-		.sort((a, b) => a.primaryReleaseDate.localeCompare(b.primaryReleaseDate))
-		.slice(0, n);
+		.sort((a, b) => a.primaryReleaseDate.localeCompare(b.primaryReleaseDate));
 }

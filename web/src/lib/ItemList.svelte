@@ -4,6 +4,7 @@
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { ItemSummary, Page } from '#lib/api/types.ts';
+	import { coverGap, coverLayout } from '#lib/covers.ts';
 	import { collectionsQuery, libraryActions } from '#lib/library.ts';
 	import { todayIn } from '#lib/dates.ts';
 	import { ui } from '#lib/style.ts';
@@ -27,8 +28,6 @@
 	} = $props();
 
 	const pageSize = 100;
-	const minCard = 150;
-	const gapX = 20;
 	const gapY = 28;
 	// Title line, actions row and their gaps under each cover, in px.
 	const below = 74;
@@ -58,8 +57,8 @@
 
 	let listEl = $state<HTMLElement>();
 	let width = $state(0);
-	const cols = $derived(Math.max(2, Math.floor((width + gapX) / (minCard + gapX))));
-	const rowHeight = $derived(((width - gapX * (cols - 1)) / cols) * 1.5 + below + gapY);
+	const cols = $derived(coverLayout(width, total, { all: true }).cols);
+	const rowHeight = $derived(((width - coverGap * (cols - 1)) / cols) * 1.5 + below + gapY);
 	const rows = $derived(Math.ceil(items.length / cols));
 
 	const virtualizer = createWindowVirtualizer<HTMLElement>({ count: 0, estimateSize: () => 300, overscan: 4 });
@@ -116,7 +115,7 @@
 			<ul
 				class="absolute inset-x-0 grid"
 				style:grid-template-columns="repeat({cols}, minmax(0, 1fr))"
-				style:column-gap="{gapX}px"
+				style:column-gap="{coverGap}px"
 				style:transform="translateY({row.start - $virtualizer.options.scrollMargin}px)"
 			>
 				{#each items.slice(row.index * cols, row.index * cols + cols) as item (item.id)}
