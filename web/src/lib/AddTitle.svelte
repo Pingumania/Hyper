@@ -9,6 +9,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import Thumb from '#lib/ui/Thumb.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 
 	/** "Add title": searches Hyper and the providers and tracks the picked Item. */
@@ -58,7 +59,7 @@
 		<ul class="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
 			{#each results.data as item (item.id)}
 				<li class="flex items-center gap-3 rounded-row px-2 py-1.5 hover:bg-raised">
-					{#if item.cover}<img src={item.cover} alt="" class="h-12 w-8 rounded-tag object-cover" />{:else}<span class="h-12 w-8 rounded-tag bg-raised"></span>{/if}
+					<Thumb src={item.cover} />
 					<MediaBadge type={item.mediaType} size={28} />
 					<a href="/items/{item.id}" onclick={() => dialog?.close()} class="min-w-0 flex-1 truncate text-sm font-medium hover:underline">{item.name}</a>
 					{#if item.primaryReleaseDate}<span class="text-sm text-muted tabular-nums">{item.primaryReleaseDate.split('-')[0]}</span>{/if}

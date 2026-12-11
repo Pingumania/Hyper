@@ -2,6 +2,7 @@
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Agenda, ChangeGroup, MediaType } from '#lib/api/types.ts';
+	import Cover from '#lib/ui/Cover.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { releaseLabel } from '#lib/changes.ts';
 	import { formatDate, todayIn } from '#lib/dates.ts';
@@ -189,13 +190,7 @@
 			{#each suggestions as item (item.id)}
 				<li class="flex min-w-0 flex-col gap-2">
 					<a href="/items/{item.id}" class="group flex flex-col gap-2">
-						<span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
-							{#if item.cover}<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />{/if}
-							<span class="absolute top-2.5 left-2.5"><MediaBadge type={item.mediaType} /></span>
-							<span class="absolute bottom-2.5 left-2.5">
-								<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} overlay />
-							</span>
-						</span>
+						<Cover {item} {today} />
 						<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
 					</a>
 					<button type="button" class={ui.quiet} disabled={track.isPending} onclick={() => track.mutate(item.id)}>

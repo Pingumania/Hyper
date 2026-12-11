@@ -7,11 +7,9 @@
 	import { libraryActions } from '#lib/library.ts';
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
-	import BlurImage from '#lib/BlurImage.svelte';
+	import Cover from '#lib/ui/Cover.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
-	import Countdown from '#lib/ui/Countdown.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
-	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
@@ -56,13 +54,7 @@
 					<li class="flex w-[150px] shrink-0 flex-col gap-2.5">
 						<div class="relative">
 							<a href="/items/{item.id}" class="group flex flex-col gap-2.5">
-								<span class="relative block aspect-[2/3] overflow-hidden rounded-cover bg-raised">
-									{#if item.cover}<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />{/if}
-									<span class="absolute top-2.5 left-2.5"><MediaBadge type={item.mediaType} /></span>
-									<span class="absolute bottom-2.5 left-2.5">
-										<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} overlay />
-									</span>
-								</span>
+								<Cover {item} {today} />
 								<span class="truncate text-sm font-medium group-hover:underline" title={item.name}>{item.name}</span>
 							</a>
 							<span class="absolute top-2.5 right-2.5">
