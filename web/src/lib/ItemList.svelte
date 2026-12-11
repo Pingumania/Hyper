@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack as ignoreDeps } from 'svelte';
 	import { createInfiniteQuery, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
 	import { api, meQuery } from '#lib/api/index.ts';
@@ -66,8 +67,12 @@
 	const virtualizer = createWindowVirtualizer<HTMLElement>({ count: 0, estimateSize: () => 300, overscan: 4 });
 	$effect(() => {
 		const size = rowHeight;
-		$virtualizer.setOptions({ count: rows, estimateSize: () => size, scrollMargin: listEl?.offsetTop ?? 0 });
-		$virtualizer.measure();
+		const options = { count: rows, estimateSize: () => size, scrollMargin: listEl?.offsetTop ?? 0 };
+		// Both calls update the $virtualizer store, so depending on it would rerun this effect forever.
+		ignoreDeps(() => {
+			$virtualizer.setOptions(options);
+			$virtualizer.measure();
+		});
 	});
 	$effect(() => {
 		const last = $virtualizer.getVirtualItems().at(-1);
