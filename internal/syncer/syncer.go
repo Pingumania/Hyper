@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"time"
 
@@ -27,6 +28,8 @@ const (
 	Workers = 4
 	// DiscoverEvery is how long a stored Discover list stays fresh.
 	DiscoverEvery = 6 * time.Hour
+	// PreloadTimeout bounds one run's Discover cover downloads, so a slow image host cannot hold up syncing.
+	PreloadTimeout = 2 * time.Minute
 	// UnviewedFor is how long an untracked Item stays without a view before it is purged.
 	UnviewedFor = 90 * 24 * time.Hour
 )
@@ -138,19 +141,25 @@ func (s *Syncer) RunOnce(ctx context.Context) error {
 	if err := g.Wait(); err != nil {
 		return err
 	}
-	if err := s.discover(ctx, q, now); err != nil {
+	listed, err := s.discover(ctx, q, now)
+	if err != nil {
 		return err
 	}
-	return s.purge(ctx, q, now)
+	if err := s.purge(ctx, q, now); err != nil {
+		return err
+	}
+	s.preloadCovers(ctx, listed)
+	return nil
 }
 
-// discover replaces each Discover list whose entries have expired; a list whose provider fails keeps its old entries and is retried next tick.
-func (s *Syncer) discover(ctx context.Context, q *db.Queries, now time.Time) error {
+// discover replaces each Discover list whose entries have expired and returns the Items of those lists; a list whose provider fails keeps its old entries and is retried next tick.
+func (s *Syncer) discover(ctx context.Context, q *db.Queries, now time.Time) ([]int64, error) {
+	var listed []int64
 	for _, list := range discoverLists {
 		for _, mediaType := range mediaTypes {
 			fresh, err := q.CountFreshDiscoverEntries(ctx, db.CountFreshDiscoverEntriesParams{List: list, MediaType: mediaType, ExpiresAt: now.Unix()})
 			if err != nil {
-				return fmt.Errorf("discover %s %s: %w", list, mediaType, err)
+				return nil, fmt.Errorf("discover %s %s: %w", list, mediaType, err)
 			}
 			if fresh > 0 {
 				continue
@@ -164,11 +173,33 @@ func (s *Syncer) discover(ctx context.Context, q *db.Queries, now time.Time) err
 				continue
 			}
 			if err := s.storeList(ctx, list, mediaType, ids, now.Add(DiscoverEvery)); err != nil {
-				return err
+				return nil, err
 			}
+			listed = append(listed, ids...)
 		}
 	}
-	return nil
+	return listed, nil
+}
+
+// preloadCovers caches the Items' covers; one that fails is fetched when a user first sees it.
+func (s *Syncer) preloadCovers(ctx context.Context, ids []int64) {
+	ctx, cancel := context.WithTimeout(ctx, PreloadTimeout)
+	defer cancel()
+	slices.Sort(ids)
+	var g errgroup.Group
+	g.SetLimit(Workers)
+	for _, id := range slices.Compact(ids) {
+		g.Go(func() error {
+			if ctx.Err() != nil {
+				return nil
+			}
+			if err := s.Images.Preload(ctx, id); err != nil {
+				slog.Warn("preload cover", "item", id, "err", err)
+			}
+			return nil
+		})
+	}
+	g.Wait()
 }
 
 func (s *Syncer) storeList(ctx context.Context, list, mediaType string, ids []int64, expires time.Time) error {

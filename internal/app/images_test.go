@@ -332,3 +332,30 @@ func TestImageRouteServesWebp(t *testing.T) {
 		t.Fatalf("blurhash %q", got.CoverBlurhash)
 	}
 }
+
+func TestWorkerPreloadsDiscoverCovers(t *testing.T) {
+	a := apptest.New(t)
+	o := newOrigin(t, 8)
+	// A cover that cannot be decoded must not stop the others.
+	a.Provider.Add(withCover(discoverA, o.URL+"/bad.html"), withCover(discoverB, o.URL+"/b.png"))
+	a.Provider.SetList("popular", provider.Movie, "movie/71", "movie/72")
+	a.Provider.SetList("trending", provider.Movie, "movie/72")
+	c := a.LoginAdmin(t)
+
+	runWorker(t, a)
+	if n := o.Hits("/b.png"); n != 1 {
+		t.Fatalf("cover fetched %d times by the worker, want 1", n)
+	}
+	b := discover(t, a, c, "list=popular&type=movie")[1]
+	if b.CoverBlurhash == "" {
+		t.Fatal("no BlurHash before the first view")
+	}
+	if res := get(t, a, c, b.Cover); res.Code != http.StatusOK {
+		t.Fatalf("status %d", res.Code)
+	}
+	a.Clock.Advance(7 * time.Hour)
+	runWorker(t, a)
+	if n := o.Hits("/b.png"); n != 1 {
+		t.Fatalf("cached cover fetched again: %d times", n)
+	}
+}

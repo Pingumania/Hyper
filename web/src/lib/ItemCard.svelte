@@ -41,6 +41,9 @@
 		...(collectionId ? [{ value: 'remove', label: 'Remove from this Collection' }] : [])
 	]);
 
+	// Stays set after the first hover or focus, so the frame can fade out.
+	let lit = $state(false);
+
 	async function collect(value: string) {
 		const fail = onfail;
 		fail('');
@@ -52,11 +55,11 @@
 	}
 </script>
 
-<article class="group relative">
-	{#if item.cover}
+<article class="group relative" onpointerenter={() => (lit = true)} onfocusin={() => (lit = true)}>
+	{#if item.cover && lit}
 		<!-- Mouseover highlight: a frame in the colours of the cover. It appears at once and fades out, so fast mouse moves show it too. -->
 		<div class="pointer-events-none absolute -inset-[5px] overflow-hidden rounded-[17px] opacity-0 transition-opacity duration-300 will-change-[opacity] group-hover:opacity-100 group-hover:duration-0 group-has-[a:focus-visible]:opacity-100">
-			<img src={item.cover} alt="" loading="lazy" class="h-full w-full scale-140 object-cover blur-md brightness-130 saturate-160" />
+			<img src={item.cover} alt="" class="h-full w-full scale-140 object-cover blur-md brightness-130 saturate-160" />
 		</div>
 	{/if}
 	<div class="@container relative overflow-hidden rounded-cover bg-card after:pointer-events-none after:absolute after:inset-0 after:rounded-cover after:border after:border-edge">

@@ -140,6 +140,27 @@ func (c *Cache) load(ctx context.Context, q *db.Queries, p string) ([]byte, erro
 	return data, err
 }
 
+// Preload fetches an Item's cover into the cache unless it is there already.
+func (c *Cache) Preload(ctx context.Context, itemID int64) error {
+	q := db.New(c.DB)
+	row, err := q.GetItemImageSources(ctx, itemID)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && row.Cover == "" {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("get image sources of item %d: %w", itemID, err)
+	}
+	p := path(itemID, row.Cover)
+	data, err := c.load(ctx, q, p)
+	if err != nil || data != nil {
+		return err
+	}
+	if _, err := c.fetch(ctx, q, itemID, row.Cover, p); err != nil {
+		return fmt.Errorf("fetch image of item %d: %w", itemID, err)
+	}
+	return nil
+}
+
 func (c *Cache) fetch(ctx context.Context, q *db.Queries, itemID int64, src, p string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {

@@ -20,6 +20,8 @@ import (
 const (
 	BaseURL  = "https://api.themoviedb.org"
 	imageURL = "https://image.tmdb.org/t/p/original"
+	// Twice the widest cover the UI shows (250 px), for high-density screens.
+	coverURL = "https://image.tmdb.org/t/p/w500"
 )
 
 // Client calls TMDB v3 with the API Read Access Token as a Bearer header, so the token never appears in URLs or url.Error text.
@@ -115,7 +117,7 @@ func (m movie) item() provider.Item {
 		Popularity:   m.Popularity,
 	}
 	if m.PosterPath != "" {
-		it.Cover = imageURL + m.PosterPath
+		it.Cover = coverURL + m.PosterPath
 	}
 	if it.Date == "" {
 		it.Precision = provider.TBA
