@@ -3,20 +3,19 @@
 	import { countdown, formatDate, releaseStatus } from '#lib/dates.ts';
 	import Icon from './Icon.svelte';
 
-	/** Solid accent within 14 days, neutral later, muted with ? while unknown. `overlay` darkens the neutral chip over a cover. */
+	/** Solid accent within 14 days, neutral later, muted with ? while unknown. */
 	let {
 		date,
 		precision,
 		today,
-		hero = false,
-		overlay = false
-	}: { date: string; precision: DatePrecision; today: string; hero?: boolean; overlay?: boolean } = $props();
+		hero = false
+	}: { date: string; precision: DatePrecision; today: string; hero?: boolean } = $props();
 
 	const c = $derived(countdown(date, precision, today));
 	const full = $derived([releaseStatus(date, precision, today), formatDate(date, precision)].filter(Boolean).join(', '));
 	const icon = $derived(c.tone === 'unknown' ? 'unknown' : c.tone === 'out' ? 'check' : 'hourglass');
 	const chip = $derived(
-		c.tone === 'soon' ? 'bg-action text-on-accent' : overlay ? 'bg-on-accent/90 text-ink' : c.tone === 'later' ? 'bg-raised text-ink' : 'bg-raised text-muted'
+		c.tone === 'soon' ? 'bg-action text-on-accent' : c.tone === 'later' ? 'bg-raised text-ink' : 'bg-raised text-muted'
 	);
 </script>
 

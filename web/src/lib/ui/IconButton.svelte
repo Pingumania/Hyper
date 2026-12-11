@@ -15,6 +15,8 @@
 		...rest
 	}: { name: IconName; label: string; solid?: boolean; size?: number; href?: string; tone?: string; class?: string } & HTMLButtonAttributes &
 		HTMLAnchorAttributes = $props();
+	// Even, so it centres on whole pixels in an even-sized button.
+	const iconSize = $derived(2 * Math.round(size * 0.3));
 	const classes = $derived(
 		`inline-flex shrink-0 items-center justify-center rounded-icon transition-colors disabled:opacity-50 ${solid ? 'bg-action text-on-accent hover:bg-action/90' : tone} ${cls}`
 	);
@@ -22,10 +24,10 @@
 
 {#if href}
 	<a {href} aria-label={label} title={label} class={classes} style:width="{size}px" style:height="{size}px" {...rest}>
-		<Icon {name} size={Math.round(size * 0.42)} stroke={2.1} />
+		<Icon {name} size={iconSize} stroke={2.1} />
 	</a>
 {:else}
 	<button type="button" aria-label={label} title={label} class={classes} style:width="{size}px" style:height="{size}px" {...rest}>
-		<Icon {name} size={Math.round(size * 0.42)} stroke={2.1} />
+		<Icon {name} size={iconSize} stroke={2.1} />
 	</button>
 {/if}

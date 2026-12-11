@@ -3,12 +3,13 @@
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Relation, Release } from '#lib/api/types.ts';
+	import ItemCard from '#lib/ItemCard.svelte';
+	import TrackButton from '#lib/TrackButton.svelte';
 	import { collectionsKey, collectionsQuery, libraryActions } from '#lib/library.ts';
-	import Cover from '#lib/ui/Cover.svelte';
 	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { countdown, formatDate, todayIn } from '#lib/dates.ts';
-	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemHref, itemQuery, releaseName, seasons } from '#lib/item.ts';
+	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemQuery, releaseName, seasons } from '#lib/item.ts';
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
@@ -50,13 +51,7 @@
 		client.invalidateQueries({ queryKey: ['library'] });
 	};
 	const actions = libraryActions(client, api);
-	const track = createMutation(() => ({
-		mutationFn: (on: boolean) => (on ? actions.track(id) : actions.untrack(id)),
-		onSuccess: refresh
-	}));
-	const toggleTracked = (name: string, tracked: boolean) => {
-		if (!tracked || confirm(`Untrack ${name}? It is also removed from all your Collections.`)) track.mutate(!tracked);
-	};
+	let failed = $state('');
 	const removeFrom = createMutation(() => ({
 		mutationFn: (cid: number) => actions.removeFromCollection(cid, id),
 		onSuccess: refresh
@@ -214,29 +209,20 @@
 					<Countdown date={item.primaryReleaseDate} precision={item.primaryReleasePrecision} {today} hero />
 				{/if}
 				<div class="flex gap-2.5">
-					<IconButton
-						name="check"
-						label={item.tracked ? 'Tracked' : 'Track'}
-						aria-pressed={item.tracked}
-						solid={item.tracked}
-						onclick={() => toggleTracked(item.name, item.tracked)}
-						disabled={track.isPending}
-					/>
-					{#if collections.data?.items.length}
-						<Select
-							label="Add to Collection"
-							options={collections.data.items.filter((c) => !item.collections.includes(c.id)).map((c) => ({ value: String(c.id), label: c.name }))}
-							onchange={(cid) => addTo.mutate(Number(cid))}
-							class="size-12 justify-center rounded-icon bg-white/12 text-ink hover:bg-white/20"
-						>
-							<Icon name="collectionAdd" stroke={2} />
-						</Select>
-					{/if}
-					<IconButton name="calendarAdd" label="Add to calendar" href="/api/items/{item.id}/calendar.ics" download />
+					<TrackButton {item} size={48} onfail={(message) => (failed = message)} />
+					<Select
+						label="Add to Collection"
+						options={(collections.data?.items ?? []).filter((c) => !item.collections.includes(c.id)).map((c) => ({ value: String(c.id), label: c.name }))}
+						onchange={(cid) => addTo.mutate(Number(cid))}
+						class="size-12 justify-center rounded-icon bg-button text-collection hover:bg-button-hover"
+					>
+						<Icon name="collectionAdd" size={28} stroke={2.1} />
+					</Select>
+					<IconButton name="calendarAdd" label="Add to calendar" tone="bg-button text-ink hover:bg-button-hover" href="/api/items/{item.id}/calendar.ics" download />
 				</div>
 				{#if addTo.isSuccess}<span role="status" class={ui.ok}>Added.</span>{/if}
-				{#if track.error || addTo.error || removeFrom.error}<span role="alert" class="inline-flex items-center gap-1.5 text-sm text-error"
-						><Icon name="error" size={16} />{(track.error ?? addTo.error ?? removeFrom.error)?.message}</span
+				{#if failed || addTo.error || removeFrom.error}<span role="alert" class="inline-flex items-center gap-1.5 text-sm text-error"
+						><Icon name="error" size={16} />{failed || (addTo.error ?? removeFrom.error)?.message}</span
 					>{/if}
 				{#if inCollections.length}
 					<ul class="flex flex-wrap gap-2 text-sm" aria-label="Collections">
@@ -327,10 +313,7 @@
 						<h3 class="mt-4 mb-3 text-sm text-muted">{relationLabel[relation]}</h3>
 						<CoverGrid items={items ?? []}>
 							{#snippet children(r)}
-								<a href={itemHref(r.id)} onmouseenter={() => prefetch(r.id)} onfocus={() => prefetch(r.id)} class="group flex flex-col gap-2 text-sm">
-									<Cover item={r} {today} />
-									<span class="font-medium group-hover:underline">{r.name}</span>
-								</a>
+								<ItemCard item={r} {today} onfail={(message) => (failed = message)} prefetch={() => prefetch(r.id)} />
 							{/snippet}
 						</CoverGrid>
 					{/each}
