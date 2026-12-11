@@ -28,7 +28,7 @@ Reuse these before adding anything new. Show each new shared component or style 
    | Amber | Delayed, nothing else |
    | Red | Error, Removed Item or dropped Release |
 
-3. **Tint, don't fill.** Put a full-colour icon on a 15–20% tint. Only primary actions, switched-on buttons and countdowns within 14 days are solid.
+3. **Tint, don't fill.** Put a full-colour icon on a 15–20% tint. Only primary actions, switched-on buttons and countdowns within 14 days are solid. On a cover, everything gets a dark backing.
 4. **Icons before words.** Use an icon with a tooltip and `aria-label`; use text where an icon would be unclear.
 5. **Icons are duotone:** 24 px grid, 1.9 px rounded stroke, 28% fill of the same colour.
 6. **Space Grotesk** for titles and big numbers, **Inter** for the rest. Both ship with the app.

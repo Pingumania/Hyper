@@ -119,12 +119,12 @@
 <ul class="mt-7 grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] gap-5">
 	<li>
 		<Cover item={covers[0]} {today}>
-			<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/80 text-error" /></span>
+			<span class="absolute top-2.5 right-2.5"><Badge name="removed" label="Removed" tone="bg-on-accent/90 text-error" /></span>
 		</Cover>
 	</li>
 	<li>
 		<Cover item={covers[0]} {today}>
-			<span class="absolute top-2.5 right-2.5"><IconButton name="plus" label="Track" size={36} tone="bg-on-accent/80 text-ink hover:bg-on-accent" /></span>
+			<span class="absolute top-2.5 right-2.5"><IconButton name="plus" label="Track" size={36} tone="bg-on-accent/90 text-ink hover:bg-on-accent" /></span>
 		</Cover>
 	</li>
 	<li><BlurImage src={noImage} {blurhash} class="aspect-video rounded-cover" /></li>

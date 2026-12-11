@@ -61,7 +61,7 @@
 							{#if item.tracked}
 								<Badge name="check" label="Tracked" tone="bg-action text-on-accent" size={36} />
 							{:else}
-								<IconButton name="plus" label="Track {item.name}" size={36} tone="bg-on-accent/80 text-ink hover:bg-on-accent" onclick={() => track.mutate(item.id)} />
+								<IconButton name="plus" label="Track {item.name}" size={36} tone="bg-on-accent/90 text-ink hover:bg-on-accent" onclick={() => track.mutate(item.id)} />
 							{/if}
 						</span>
 					</div>

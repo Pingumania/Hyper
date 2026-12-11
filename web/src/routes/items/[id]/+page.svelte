@@ -291,7 +291,7 @@
 							<a href={v.url} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-1.5 text-sm">
 								<span class="relative flex aspect-video items-center justify-center overflow-hidden rounded-cover bg-raised">
 									{#if v.thumbnail}<span class="absolute inset-0"><BlurImage src={v.thumbnail.url} blurhash={v.thumbnail.blurhash} alt="" class="h-full w-full" /></span>{/if}
-									<span class="relative flex size-12 items-center justify-center rounded-icon bg-on-accent/80"><Icon name="play" /></span>
+									<span class="relative flex size-12 items-center justify-center rounded-icon bg-on-accent/90"><Icon name="play" /></span>
 								</span>
 								<span>{v.name}{#if v.type}<span class="text-muted"> · {v.type}</span>{/if}</span>
 							</a>
