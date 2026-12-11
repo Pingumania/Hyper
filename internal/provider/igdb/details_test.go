@@ -32,7 +32,7 @@ func TestFetchGameDetailsHandmade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if it.Cover != "https://images.igdb.com/igdb/image/upload/t_cover_big/co2e1n.jpg" {
+	if it.Cover != "https://images.igdb.com/igdb/image/upload/t_1080p/co2e1n.jpg" {
 		t.Errorf("cover %q", it.Cover)
 	}
 	if !slices.Equal(it.Genres, []string{"Role-playing (RPG)", "Adventure"}) || !slices.Equal(it.Keywords, []string{"monsters", "magic"}) {
@@ -81,7 +81,7 @@ func TestFetchGameDetailsHandmade(t *testing.T) {
 	if !reflect.DeepEqual(got, wantRel) {
 		t.Errorf("related\n got %+v\nwant %+v", got, wantRel)
 	}
-	if dlc := it.Related[0].Item; dlc.MediaType != provider.Game || dlc.Cover != "https://images.igdb.com/igdb/image/upload/t_cover_big/co1hos.jpg" || dlc.Popularity != 103 {
+	if dlc := it.Related[0].Item; dlc.MediaType != provider.Game || dlc.Cover != "https://images.igdb.com/igdb/image/upload/t_1080p/co1hos.jpg" || dlc.Popularity != 103 {
 		t.Errorf("dlc %+v", dlc)
 	}
 }
