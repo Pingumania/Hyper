@@ -8,6 +8,7 @@
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import Select from '#lib/ui/Select.svelte';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
@@ -160,19 +161,17 @@
 						<tr class="bg-surface max-sm:mb-1.5 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:rounded-row">
 							<td class="rounded-l-row px-4 py-2 font-medium wrap-anywhere max-sm:w-full">{u.username}</td>
 							<td class="max-sm:pl-4">
-								<select
-									aria-label="Role of {u.username}"
+								<Select
+									label="Role of {u.username}"
 									value={u.role}
 									disabled={updateUser.isPending}
-									onchange={(e) => {
-										const el = e.currentTarget;
-										updateUser.mutate({ id: u.id, role: el.value as User['role'] }, { onError: () => (el.value = u.role) });
-									}}
-									class="h-9 rounded-full bg-raised px-3"
-								>
-									<option value="user">User</option>
-									<option value="admin">Admin</option>
-								</select>
+									onchange={(role) => updateUser.mutate({ id: u.id, role })}
+									options={[
+										{ value: 'user', label: 'User' },
+										{ value: 'admin', label: 'Admin' }
+									]}
+									class="h-9 w-24 rounded-full bg-raised px-3"
+								/>
 							</td>
 							<td class={u.disabled ? 'text-muted' : 'text-soft'}>{u.disabled ? 'Disabled' : 'Active'}</td>
 							<td class="rounded-r-row px-2 py-2 max-sm:ml-auto"><span class="flex flex-wrap justify-end gap-2">
