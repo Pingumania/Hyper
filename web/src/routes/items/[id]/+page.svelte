@@ -14,6 +14,7 @@
 	import Countdown from '#lib/ui/Countdown.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
@@ -222,26 +223,14 @@
 						disabled={track.isPending}
 					/>
 					{#if collections.data?.items.length}
-						<span
-							class="relative inline-flex size-12 items-center justify-center rounded-full bg-white/12 text-ink focus-within:outline-2 focus-within:outline-action hover:bg-white/20"
-							title="Add to Collection"
+						<Select
+							label="Add to Collection"
+							options={collections.data.items.filter((c) => !item.collections.includes(c.id)).map((c) => ({ value: String(c.id), label: c.name }))}
+							onchange={(cid) => addTo.mutate(Number(cid))}
+							class="size-12 justify-center rounded-full bg-white/12 text-ink hover:bg-white/20"
 						>
 							<Icon name="collectionAdd" stroke={2} />
-							<select
-								aria-label="Add to Collection"
-								class="absolute inset-0 cursor-pointer opacity-0"
-								onchange={(e) => {
-									const s = e.currentTarget;
-									if (s.value) addTo.mutate(Number(s.value));
-									s.value = '';
-								}}
-							>
-								<option value="">Add to Collection…</option>
-								{#each collections.data.items.filter((c) => !item.collections.includes(c.id)) as c (c.id)}
-									<option value={c.id}>{c.name}</option>
-								{/each}
-							</select>
-						</span>
+						</Select>
 					{/if}
 					<IconButton name="calendarAdd" label="Add to calendar" href="/api/items/{item.id}/calendar.ics" download />
 				</div>
