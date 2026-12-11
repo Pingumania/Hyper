@@ -4,6 +4,7 @@
 	import type { Me } from '#lib/api/types.ts';
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
+	import Select from '#lib/ui/Select.svelte';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
@@ -20,6 +21,8 @@
 		mutationFn: (p: Partial<Pick<Me, 'region' | 'language' | 'timeZone'>>) => api.send<Me>('PATCH', '/api/me', p),
 		onSuccess: (m: Me) => client.setQueryData(meQuery.queryKey, m)
 	}));
+
+	const zoneOptions = $derived((timeZone && !zones.includes(timeZone) ? [timeZone, ...zones] : zones).map((z) => ({ value: z, label: z })));
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -42,21 +45,13 @@
 			<span class="text-muted">Language code like en or pt-BR for names and summaries.</span>
 			<input bind:value={language} required pattern={'[a-z]{2}(-[A-Z]{2})?'} class={ui.field} />
 		</label>
-		<label class="flex flex-col gap-1 text-sm">
+		<!-- Firefox opens its quick find on "/", which every time zone name contains. -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="flex flex-col gap-1 text-sm" onkeydown={(e) => e.key === '/' && e.preventDefault()}>
 			Time zone
 			<span class="text-muted">Decides what "today" is and the Local day of episodes.</span>
-			<select bind:value={timeZone} class={ui.field}>
-				{#if !timeZone}
-					<option value="">Instance default</option>
-				{/if}
-				{#if timeZone && !zones.includes(timeZone)}
-					<option value={timeZone}>{timeZone}</option>
-				{/if}
-				{#each zones as zone (zone)}
-					<option value={zone}>{zone}</option>
-				{/each}
-			</select>
-		</label>
+			<Select value={timeZone} onchange={(v) => (timeZone = v)} label="Time zone" placeholder="Instance default" options={zoneOptions} class="{ui.select} w-full!" />
+		</div>
 	</div>
 	{#if save.error}
 		<Alert>{save.error.message}</Alert>

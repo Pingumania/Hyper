@@ -9,6 +9,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
+	import Select from '#lib/ui/Select.svelte';
 
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
@@ -97,11 +98,7 @@
 			<button onclick={() => (view = v)} aria-pressed={view === v} class="{ui.segment} capitalize">{v}</button>
 		{/each}
 	</div>
-	<select bind:value={type} aria-label="Media type" class={ui.select}>
-		{#each types as t (t.value)}
-			<option value={t.value}>{t.label}</option>
-		{/each}
-	</select>
+	<Select value={type} onchange={(v) => (type = v)} label="Media type" options={types} />
 	{#if view !== 'agenda'}
 		{@const step = view === 'month' ? 1 : 12}
 		<div class="flex flex-wrap items-center gap-2 md:ml-auto">
@@ -168,11 +165,7 @@
 		the earlier one.
 	</p>
 	{#if shownFeed}
-		<select bind:value={feedType} aria-label="Feed media type" class="mb-3 h-10 rounded-full bg-raised px-4 text-sm text-soft">
-			{#each types as t (t.value)}
-				<option value={t.value}>{t.label}</option>
-			{/each}
-		</select>
+		<Select value={feedType} onchange={(v) => (feedType = v)} label="Feed media type" options={types} class="mb-3 {ui.select}" />
 		<div class="mb-4 flex gap-2">
 			<input readonly value={shownFeed} aria-label="Feed URL" class="min-w-0 flex-1 {ui.field}" onfocus={(e) => e.currentTarget.select()} />
 			<IconButton name={copied ? 'check' : 'copy'} label={copied ? 'Copied' : 'Copy'} size={44} onclick={copy} />

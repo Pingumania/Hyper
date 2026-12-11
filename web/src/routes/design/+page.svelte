@@ -12,6 +12,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Thumb from '#lib/ui/Thumb.svelte';
 	import { icons, type IconName } from '#lib/ui/icons.ts';
@@ -146,7 +147,7 @@
 <div class="flex flex-wrap items-center gap-3">
 	<input class={ui.field} placeholder="Field" aria-label="Field" />
 	<input class={ui.field} value="Read-only" aria-label="Read-only field" readonly />
-	<select class={ui.select} aria-label="Select"><option>Select</option></select>
+	<Select class={ui.select} label="Select" value={segment} onchange={(v) => (segment = v)} options={['One', 'Two', 'Three'].map((s) => ({ value: s, label: s }))} />
 	<div role="group" aria-label="Segments" class={ui.segmented}>
 		{#each ['One', 'Two', 'Three'] as s (s)}
 			<button aria-pressed={segment === s} onclick={() => (segment = s)} class={ui.segment}>{s}</button>

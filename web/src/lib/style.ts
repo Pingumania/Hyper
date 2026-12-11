@@ -19,7 +19,7 @@ export const ui = {
 	panel: 'rounded-panel bg-surface p-5',
 	row: 'rounded-row bg-surface',
 	field: 'h-11 rounded-row border border-line bg-surface px-4 text-sm text-ink outline-none placeholder:text-muted focus:border-action read-only:text-muted',
-	select: 'h-11 rounded-full bg-surface px-4 text-sm text-soft',
+	select: 'h-11 w-34 rounded-row border border-line bg-surface px-3.5 text-sm text-ink hover:bg-raised focus:border-action',
 	primary: 'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-action px-5 text-sm font-semibold text-on-accent hover:bg-action/90 disabled:opacity-50',
 	quiet: 'inline-flex h-10 items-center justify-center gap-2 rounded-full bg-raised px-4 text-sm font-medium text-ink hover:bg-line disabled:opacity-50',
 	segmented: 'inline-flex flex-wrap gap-0.5 rounded-full bg-surface p-1',

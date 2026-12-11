@@ -12,6 +12,7 @@
 	import Cover from '#lib/ui/Cover.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import Select from '#lib/ui/Select.svelte';
 
 	let {
 		queryKey,
@@ -89,13 +90,6 @@
 	function untrack(item: ItemSummary) {
 		if (confirm(`Untrack ${item.name}? It is also removed from all your Collections.`)) run(actions.untrack(item.id));
 	}
-
-	function addTo(item: ItemSummary, event: Event) {
-		const select = event.currentTarget as HTMLSelectElement;
-		const cid = Number(select.value);
-		select.value = '';
-		if (cid) run(actions.addToCollection(cid, item.id));
-	}
 </script>
 
 {#if failed}
@@ -128,19 +122,13 @@
 						</a>
 						<div class="flex h-9 items-center gap-1.5">
 							{#if collections.data?.items.length}
-								<select
-									aria-label="Add {item.name} to a Collection"
-									title="Add to Collection"
-									onchange={(e) => addTo(item, e)}
+								<Select
+									label="Add {item.name} to a Collection"
+									placeholder="Add to Collection…"
+									options={collections.data.items.filter((c) => c.id !== collectionId).map((c) => ({ value: String(c.id), label: c.name }))}
+									onchange={(cid) => run(actions.addToCollection(Number(cid), item.id))}
 									class="h-9 min-w-0 flex-1 rounded-full bg-raised px-3 text-xs text-soft"
-								>
-									<option value="">Add to Collection…</option>
-									{#each collections.data.items as c (c.id)}
-										{#if c.id !== collectionId}
-											<option value={c.id}>{c.name}</option>
-										{/if}
-									{/each}
-								</select>
+								/>
 							{:else}
 								<span class="flex-1"></span>
 							{/if}

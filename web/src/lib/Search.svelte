@@ -6,6 +6,7 @@
 	import { scopeFor, searchPath, type Scope } from '#lib/search.ts';
 	import { ui } from '#lib/style.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import Thumb from '#lib/ui/Thumb.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
 
@@ -63,17 +64,27 @@
 			class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
 		/>
 	</label>
-	<select bind:value={choice} aria-label="Search scope" class={ui.select}>
-		<option value="everywhere">Everywhere</option>
-		<option value="library">Library</option>
-		{#if pageScope.scope === 'collection'}<option value="collection">Collection</option>{/if}
-	</select>
-	<select bind:value={type} aria-label="Media type" class={ui.select}>
-		<option value="">All</option>
-		<option value="movie">Movies</option>
-		<option value="series">Series</option>
-		<option value="game">Games</option>
-	</select>
+	<Select
+		value={choice}
+		onchange={(v) => (choice = v)}
+		label="Search scope"
+		options={[
+			{ value: 'everywhere', label: 'Everywhere' },
+			{ value: 'library', label: 'Library' },
+			...(pageScope.scope === 'collection' ? [{ value: 'collection' as const, label: 'Collection' }] : [])
+		]}
+	/>
+	<Select
+		value={type}
+		onchange={(v) => (type = v)}
+		label="Media type"
+		options={[
+			{ value: '', label: 'All' },
+			{ value: 'movie', label: 'Movies' },
+			{ value: 'series', label: 'Series' },
+			{ value: 'game', label: 'Games' }
+		]}
+	/>
 	{#if open && q.trim() && results}
 		<ul class="absolute top-full right-0 left-0 z-10 mt-2 flex max-h-96 flex-col gap-1 overflow-y-auto rounded-panel border border-line bg-surface p-2">
 			{#each results as item (item.id)}

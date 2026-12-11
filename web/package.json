@@ -28,6 +28,7 @@
 		"@fontsource/space-grotesk": "^5.3.1",
 		"@tanstack/svelte-query": "^6.4.10",
 		"@tanstack/svelte-virtual": "^3.13.58",
+		"bits-ui": "^2.24.0",
 		"blurhash": "^2.0.5"
 	}
 }
