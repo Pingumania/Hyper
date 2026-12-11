@@ -140,7 +140,7 @@ func (g game) item(rels []provider.Release) provider.Item {
 		Precision: provider.TBA, Popularity: g.Hypes + g.TotalRatingCount,
 	}
 	if g.Cover.Ok && g.Cover.V.ImageID != "" {
-		it.Cover = g.Cover.V.url("cover_big")
+		it.Cover = g.Cover.V.url("1080p")
 	}
 	for _, r := range rels {
 		if r.Date != "" && (it.Date == "" || r.Date < it.Date) {
