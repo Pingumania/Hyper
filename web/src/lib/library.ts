@@ -51,7 +51,8 @@ const isList = (key: QueryKey) => key[0] === 'library' || key[0] === 'collection
 
 /** Library mutations with optimistic cache edits: each edits the cache at once, restores it if the server refuses, then refetches. */
 export function libraryActions(client: QueryClient, api: Client) {
-	async function optimistic(id: number, edit: (key: QueryKey) => Edit | undefined, request: () => Promise<unknown>) {
+	/** `keepLists` marks Library and Collection pages stale without refetching them, so a shown list keeps its cards until the next visit. */
+	async function optimistic(id: number, edit: (key: QueryKey) => Edit | undefined, request: () => Promise<unknown>, keepLists = false) {
 		const changed: [QueryKey, unknown, unknown][] = [];
 		for (const [key, data] of client.getQueriesData({})) {
 			const e = edit(key);
@@ -66,18 +67,18 @@ export function libraryActions(client: QueryClient, api: Client) {
 			for (const [key, data] of changed) client.setQueryData(key, data);
 			throw err;
 		} finally {
-			client.invalidateQueries({ predicate: (q) => isList(q.queryKey) || isView(q.queryKey) });
+			client.invalidateQueries({ predicate: (q) => isList(q.queryKey), refetchType: keepLists ? 'none' : 'active' });
+			client.invalidateQueries({ predicate: (q) => isView(q.queryKey) });
 			for (const [key] of changed) if (!isList(key)) client.invalidateQueries({ queryKey: key, exact: true });
 		}
 	}
 
-	const setTracked = (tracked: boolean) => (i: ItemSummary) => ({ ...i, tracked });
-	const tracking = (key: QueryKey) => (isList(key) ? undefined : setTracked(true));
+	const tracking = () => (i: ItemSummary) => ({ ...i, tracked: true });
 
 	return {
-		track: (id: number) => optimistic(id, tracking, () => api.send('PUT', `/api/library/${id}`)),
-		/** Removes the Item from the Library and every Collection. */
-		untrack: (id: number) => optimistic(id, (key) => (isList(key) ? () => null : setTracked(false)), () => api.send('DELETE', `/api/library/${id}`)),
+		track: (id: number) => optimistic(id, tracking, () => api.send('PUT', `/api/library/${id}`), true),
+		/** Removes the Item from the Library and every Collection. Shown lists keep it, marked untracked, until the next visit. */
+		untrack: (id: number) => optimistic(id, () => (i) => ({ ...i, tracked: false }), () => api.send('DELETE', `/api/library/${id}`), true),
 		/** Tracks the Item too. */
 		addToCollection: (cid: number, id: number) => optimistic(id, tracking, () => api.send('PUT', `/api/collections/${cid}/items/${id}`)),
 		removeFromCollection: (cid: number, id: number) =>

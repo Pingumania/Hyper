@@ -94,7 +94,7 @@
 				style:transform="translateY({row.start - $virtualizer.options.scrollMargin}px)"
 			>
 				{#each items.slice(row.index * cols, row.index * cols + cols) as item (item.id)}
-					<li class="min-w-0">
+					<li class="min-w-0 transition-opacity {item.tracked ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
 						<ItemCard {item} {today} {collectionId} onfail={(message) => (failed = message)} />
 					</li>
 				{/each}

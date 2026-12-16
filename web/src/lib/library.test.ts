@@ -1,4 +1,4 @@
-import { QueryClient, type InfiniteData } from '@tanstack/svelte-query';
+import { QueryClient, QueryObserver, type InfiniteData } from '@tanstack/svelte-query';
 import { describe, expect, it, vi } from 'vitest';
 import { createClient } from './api/client.ts';
 import type { ItemSummary, Page } from './api/types.ts';
@@ -16,6 +16,10 @@ function names(data: InfiniteData<Page<ItemSummary>, number> | undefined) {
 	return data?.pages.flatMap((p) => p.items.map((i) => i.name));
 }
 
+function tracked(data: InfiniteData<Page<ItemSummary>, number> | undefined) {
+	return data?.pages.flatMap((p) => p.items.map((i) => i.tracked));
+}
+
 /** A server whose every response waits for `respond` to be called. */
 function server(status = 204) {
 	let respond = () => {};
@@ -29,7 +33,7 @@ function server(status = 204) {
 }
 
 describe('untrack', () => {
-	it('drops the Item from cached Library and Collection pages before the server answers', async () => {
+	it('keeps the Item on cached Library and Collection pages, marked untracked, before the server answers', async () => {
 		const { fetch, client, actions, respond } = server();
 		client.setQueryData(libraryKey('upcoming'), pages(item(1, 'Dune'), item(2, 'Alien')));
 		client.setQueryData(['collection', 7, ''], pages(item(1, 'Dune')));
@@ -39,10 +43,26 @@ describe('untrack', () => {
 
 		expect(fetch.mock.calls[0][0]).toBe('/api/library/1');
 		expect(fetch.mock.calls[0][1]?.method).toBe('DELETE');
-		expect(names(client.getQueryData(libraryKey('upcoming')))).toEqual(['Alien']);
-		expect(names(client.getQueryData(['collection', 7, '']))).toEqual([]);
+		expect(tracked(client.getQueryData(libraryKey('upcoming')))).toEqual([false, true]);
+		expect(tracked(client.getQueryData(['collection', 7, '']))).toEqual([false]);
 		respond();
 		await done;
+	});
+
+	it('marks a shown Library page stale without refetching it, so the card stays until the next visit', async () => {
+		const { fetch, client, actions, respond } = server();
+		const queryFn = vi.fn(async () => pages(item(1, 'Dune')));
+		const unsubscribe = new QueryObserver(client, { queryKey: libraryKey('upcoming'), queryFn }).subscribe(() => {});
+		await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(1));
+
+		const done = actions.untrack(1);
+		await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+		respond();
+		await done;
+
+		expect(queryFn).toHaveBeenCalledTimes(1);
+		expect(client.getQueryState(libraryKey('upcoming'))?.isInvalidated).toBe(true);
+		unsubscribe();
 	});
 
 	it('marks a related Item untracked on the detail page of another', async () => {
@@ -74,11 +94,11 @@ describe('untrack', () => {
 		client.setQueryData(libraryKey('upcoming'), pages(item(1, 'Dune'), item(2, 'Alien')));
 
 		const done = actions.untrack(1);
-		await vi.waitFor(() => expect(names(client.getQueryData(libraryKey('upcoming')))).toEqual(['Alien']));
+		await vi.waitFor(() => expect(tracked(client.getQueryData(libraryKey('upcoming')))).toEqual([false, true]));
 		respond();
 
 		await expect(done).rejects.toThrow('boom');
-		expect(names(client.getQueryData(libraryKey('upcoming')))).toEqual(['Dune', 'Alien']);
+		expect(tracked(client.getQueryData(libraryKey('upcoming')))).toEqual([true, true]);
 	});
 });
 
