@@ -62,36 +62,40 @@
 			<img src="{item.cover}/blur" alt="" class="h-full w-full scale-140 object-cover brightness-130 saturate-160" />
 		</div>
 	{/if}
-	<div class="@container relative overflow-hidden rounded-cover bg-card after:pointer-events-none after:absolute after:inset-0 after:rounded-cover after:border after:border-edge">
-		<a href={itemHref(item.id)} onmouseenter={prefetch} onfocus={prefetch} class="block focus-visible:-outline-offset-2">
-			<span class="block aspect-[2/3] bg-raised">
-				{#if item.cover}<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />{/if}
-			</span>
-			{#if item.cover}
-				<!-- The cover mirrored and blurred behind the footer, starting 28 px above it. -->
-				<span class="pointer-events-none absolute inset-x-0 bottom-0 h-24 overflow-hidden [mask-image:linear-gradient(transparent,#000_28px)]">
-					<img src="{item.cover}/blur" alt="" loading="lazy" class="absolute inset-x-0 top-2.5 aspect-[2/3] w-full scale-x-115 -scale-y-115 object-cover" />
-					<!-- Caps the brightness, so the title stays readable on a white cover. -->
-					<span class="absolute inset-0 bg-[#aaa] mix-blend-darken"></span>
-					<span class="absolute inset-0 bg-linear-to-b from-transparent to-card/40 to-30%"></span>
+	<!-- A real border, not an overlay, so a bright cover cannot leak past its antialiased outer edge. -->
+	<div class="relative rounded-cover border border-edge">
+		<!-- clip-path cuts each layer at the curve, so no dark layer sits under a cover: it would show at the corners. -->
+		<div class="@container relative [clip-path:inset(0_round_calc(var(--radius-cover)-1px))] {item.cover ? '' : 'bg-card'}">
+			<a href={itemHref(item.id)} onmouseenter={prefetch} onfocus={prefetch} class="block focus-visible:-outline-offset-2">
+				<span class="block aspect-[2/3] {item.cover ? '' : 'bg-raised'}">
+					{#if item.cover}<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />{/if}
 				</span>
-			{/if}
-			<!-- Padding, taken back by negative margins, keeps truncate from cutting off the text shadow. -->
-			<span class="relative -mt-1 -mb-2 block truncate px-1.5 py-2 text-center font-display text-[15px] leading-5 font-semibold text-shadow-[0_0_3px_#000,0_0_6px_#000e,0_1px_10px_#000b]" title={item.name}>{item.name}</span>
-		</a>
-		<div class="relative flex h-11 items-center gap-1 py-1 px-1">
-			<span class="mr-auto flex h-9 min-w-0 items-center gap-1.5 rounded-control bg-surface pr-3.5 pl-2 text-[13px] font-semibold @max-[200px]:gap-1 @max-[200px]:pr-2.5 @max-[200px]:pl-1.5 @max-[200px]:text-xs @max-[180px]:px-1.5">
-				<span class="flex @max-[180px]:hidden {mediaText[item.mediaType]}"><Icon name={item.mediaType} size={18} label={mediaLabel[item.mediaType]} /></span>
-				{#if item.removed}
-					<span class="truncate text-error">Removed</span>
-				{:else}
-					<span role="img" aria-label={full} title={full} class="truncate {left.tone === 'soon' ? 'text-action' : 'text-ink'}">{left.label}</span>
+				{#if item.cover}
+					<!-- The cover mirrored and blurred behind the footer, starting 28 px above it. -->
+					<span class="pointer-events-none absolute inset-x-0 bottom-0 h-24 overflow-hidden [mask-image:linear-gradient(transparent,#000_28px)]">
+						<img src="{item.cover}/blur" alt="" loading="lazy" class="absolute inset-x-0 top-2.5 aspect-[2/3] w-full scale-x-115 -scale-y-115 object-cover" />
+						<!-- Caps the brightness, so the title stays readable on a white cover. -->
+						<span class="absolute inset-0 bg-[#aaa] mix-blend-darken"></span>
+						<span class="absolute inset-0 bg-linear-to-b from-transparent to-card/40 to-30%"></span>
+					</span>
 				{/if}
-			</span>
-			<Select label="Add {item.name} to a Collection" {options} onchange={collect} class="size-9 shrink-0 justify-center rounded-icon bg-button text-collection hover:bg-button-hover">
-				<Icon name="collectionAdd" size={22} stroke={2.1} />
-			</Select>
-			<TrackButton {item} {onfail} />
+				<!-- Padding, taken back by negative margins, keeps truncate from cutting off the text shadow. -->
+				<span class="relative -mt-1 -mb-2 block truncate px-1.5 py-2 text-center font-display text-[15px] leading-5 font-semibold text-shadow-[0_0_3px_#000,0_0_6px_#000e,0_1px_10px_#000b]" title={item.name}>{item.name}</span>
+			</a>
+			<div class="relative flex h-11 items-center gap-1 py-1 px-1">
+				<span class="mr-auto flex h-9 min-w-0 items-center gap-1.5 rounded-control bg-surface pr-3.5 pl-2 text-[13px] font-semibold @max-[200px]:gap-1 @max-[200px]:pr-2.5 @max-[200px]:pl-1.5 @max-[200px]:text-xs @max-[180px]:px-1.5">
+					<span class="flex @max-[180px]:hidden {mediaText[item.mediaType]}"><Icon name={item.mediaType} size={18} label={mediaLabel[item.mediaType]} /></span>
+					{#if item.removed}
+						<span class="truncate text-error">Removed</span>
+					{:else}
+						<span role="img" aria-label={full} title={full} class="truncate {left.tone === 'soon' ? 'text-action' : 'text-ink'}">{left.label}</span>
+					{/if}
+				</span>
+				<Select label="Add {item.name} to a Collection" {options} onchange={collect} class="size-9 shrink-0 justify-center rounded-icon bg-button text-collection hover:bg-button-hover">
+					<Icon name="collectionAdd" size={22} stroke={2.1} />
+				</Select>
+				<TrackButton {item} {onfail} />
+			</div>
 		</div>
 	</div>
 </article>
