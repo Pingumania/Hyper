@@ -72,18 +72,20 @@
 				</span>
 				{#if item.cover}
 					<!-- The cover mirrored and blurred behind the footer, starting 28 px above it. -->
-					<span class="pointer-events-none absolute inset-x-0 bottom-0 h-24 overflow-hidden [mask-image:linear-gradient(transparent,#000_28px)]">
+					<span class="pointer-events-none absolute inset-x-0 bottom-0 h-23 overflow-hidden [mask-image:linear-gradient(transparent,#000_28px)]">
 						<img src="{item.cover}/blur" alt="" loading="lazy" class="absolute inset-x-0 top-2.5 aspect-[2/3] w-full scale-x-115 -scale-y-115 object-cover" />
 						<!-- Caps the brightness, so the title stays readable on a white cover. -->
 						<span class="absolute inset-0 bg-[#aaa] mix-blend-darken"></span>
 						<span class="absolute inset-0 bg-linear-to-b from-transparent to-card/40 to-30%"></span>
+						<!-- Sets a floor on the brightness, so the buttons stay visible on a dark cover. -->
+						<span class="absolute inset-0 bg-[#34373e] mix-blend-lighten"></span>
 					</span>
 				{/if}
 				<!-- Padding, taken back by negative margins, keeps truncate from cutting off the text shadow. -->
 				<span class="relative -mt-1 -mb-2 block truncate px-1.5 py-2 text-center font-display text-[15px] leading-5 font-semibold text-shadow-[0_0_3px_#000,0_0_6px_#000e,0_1px_10px_#000b]" title={item.name}>{item.name}</span>
 			</a>
-			<div class="relative flex h-11 items-center gap-1 py-1 px-1">
-				<span class="mr-auto flex h-9 min-w-0 items-center gap-1.5 rounded-control bg-surface pr-3.5 pl-2 text-[13px] font-semibold @max-[200px]:gap-1 @max-[200px]:pr-2.5 @max-[200px]:pl-1.5 @max-[200px]:text-xs @max-[180px]:px-1.5">
+			<div class="relative flex h-10 items-center gap-1 py-1 px-1">
+				<span class="mr-auto flex h-8 min-w-0 items-center gap-1.5 rounded-control border border-black bg-button pr-3.5 pl-2 text-[13px] font-semibold @max-[200px]:gap-1 @max-[200px]:pr-2.5 @max-[200px]:pl-1.5 @max-[200px]:text-xs @max-[180px]:px-1.5">
 					<span class="flex @max-[180px]:hidden {mediaText[item.mediaType]}"><Icon name={item.mediaType} size={18} label={mediaLabel[item.mediaType]} /></span>
 					{#if item.removed}
 						<span class="truncate text-error">Removed</span>
@@ -91,8 +93,8 @@
 						<span role="img" aria-label={full} title={full} class="truncate {left.tone === 'soon' ? 'text-action' : 'text-ink'}">{left.label}</span>
 					{/if}
 				</span>
-				<Select label="Add {item.name} to a Collection" {options} onchange={collect} class="size-9 shrink-0 justify-center rounded-icon bg-button text-collection hover:bg-button-hover">
-					<Icon name="collectionAdd" size={22} stroke={2.1} />
+				<Select label="Add {item.name} to a Collection" {options} onchange={collect} class="size-8 shrink-0 justify-center rounded-icon border border-black bg-button text-collection hover:bg-button-tint">
+					<Icon name="collectionAdd" size={20} stroke={2.1} />
 				</Select>
 				<TrackButton {item} {onfail} />
 			</div>

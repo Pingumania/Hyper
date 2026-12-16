@@ -214,11 +214,11 @@
 						label="Add to Collection"
 						options={(collections.data?.items ?? []).filter((c) => !item.collections.includes(c.id)).map((c) => ({ value: String(c.id), label: c.name }))}
 						onchange={(cid) => addTo.mutate(Number(cid))}
-						class="size-12 justify-center rounded-icon bg-button text-collection hover:bg-button-hover"
+						class="size-12 justify-center rounded-icon border border-black bg-button text-collection hover:bg-button-tint"
 					>
 						<Icon name="collectionAdd" size={28} stroke={2.1} />
 					</Select>
-					<IconButton name="calendarAdd" label="Add to calendar" tone="bg-button text-ink hover:bg-button-hover" href="/api/items/{item.id}/calendar.ics" download />
+					<IconButton name="calendarAdd" label="Add to calendar" tone="border border-black bg-button text-ink hover:bg-button-tint" href="/api/items/{item.id}/calendar.ics" download />
 				</div>
 				{#if addTo.isSuccess}<span role="status" class={ui.ok}>Added.</span>{/if}
 				{#if failed || addTo.error || removeFrom.error}<span role="alert" class="inline-flex items-center gap-1.5 text-sm text-error"
