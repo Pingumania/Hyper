@@ -13,19 +13,23 @@ import (
 	"image"
 	"image/color"
 	_ "image/gif"
-	_ "image/jpeg"
+	"image/jpeg"
 	_ "image/png"
 	"io"
 	"io/fs"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/buckket/go-blurhash"
+	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
+	"golang.org/x/sync/singleflight"
 
 	"hyper/internal/db"
 	"hyper/internal/httperr"
@@ -38,9 +42,10 @@ const MaxBytes = 20 << 20
 type Cache struct {
 	DB *sql.DB
 	// Dir holds the image files, one subdirectory per Item.
-	Dir  string
-	HTTP *http.Client
-	Now  func() time.Time
+	Dir   string
+	HTTP  *http.Client
+	Now   func() time.Time
+	group singleflight.Group
 }
 
 // path is the image's location relative to Dir and under /images/; it changes whenever the source URL does.
@@ -63,7 +68,7 @@ func (c *Cache) Ref(ctx context.Context, itemID int64, src string) (url, hash st
 	return "/images/" + p, hash
 }
 
-// ServeHTTP serves GET /images/{item}/{key} from disk, fetching on first request; only image URLs the Item itself stores are ever fetched.
+// ServeHTTP serves GET /images/{item}/{key}, and its blurred version under /blur, from the cache, fetching on first request; only image URLs the Item itself stores are ever fetched.
 func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	itemID, err := strconv.ParseInt(r.PathValue("item"), 10, 64)
 	if err != nil {
@@ -87,9 +92,20 @@ func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if data == nil {
-		if data, err = c.fetch(r.Context(), q, itemID, src, p); err != nil {
+		// A card requests a cover and its blur at once; they share one download, which outlives either request.
+		v, err, _ := c.group.Do(p, func() (any, error) {
+			return c.fetch(context.WithoutCancel(r.Context()), q, itemID, src, p)
+		})
+		if err != nil {
 			httperr.Log(r, fmt.Errorf("fetch image of item %d: %w", itemID, err))
 			http.Error(w, "image unavailable", http.StatusBadGateway)
+			return
+		}
+		data = v.([]byte)
+	}
+	if strings.HasSuffix(r.URL.Path, "/blur") {
+		if data, err = blurred(r.Context(), q, p, data); err != nil {
+			httperr.Internal(w, r, err)
 			return
 		}
 	}
@@ -97,6 +113,28 @@ func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	w.Write(data)
+}
+
+// blurred returns the cached image's blurred version, creating it from data for an image cached without one.
+func blurred(ctx context.Context, q *db.Queries, p string, data []byte) ([]byte, error) {
+	b, err := q.GetImageBlur(ctx, p)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("get blur of image %s: %w", p, err)
+	}
+	if len(b) > 0 {
+		return b, nil
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("decode image %s: %w", p, err)
+	}
+	if b, err = blur(img); err != nil {
+		return nil, fmt.Errorf("blur image %s: %w", p, err)
+	}
+	if err := q.SetImageBlur(ctx, db.SetImageBlurParams{Blur: b, Path: p}); err != nil {
+		return nil, fmt.Errorf("store blur of image %s: %w", p, err)
+	}
+	return b, nil
 }
 
 // source returns the image URL of the Item's cover or details whose path is p, or "" when the Item has none.
@@ -193,6 +231,10 @@ func (c *Cache) fetch(ctx context.Context, q *db.Queries, itemID int64, src, p s
 	if err != nil {
 		return nil, fmt.Errorf("blurhash: %w", err)
 	}
+	soft, err := blur(img)
+	if err != nil {
+		return nil, fmt.Errorf("blur: %w", err)
+	}
 	file := filepath.Join(c.Dir, p)
 	if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
 		return nil, err
@@ -212,7 +254,7 @@ func (c *Cache) fetch(ctx context.Context, q *db.Queries, itemID int64, src, p s
 	if err := os.Rename(tmp.Name(), file); err != nil {
 		return nil, err
 	}
-	err = q.UpsertImage(ctx, db.UpsertImageParams{Path: p, ItemID: itemID, Url: src, Blurhash: hash, Bytes: int64(len(data)), LastUsedAt: c.Now().Unix()})
+	err = q.UpsertImage(ctx, db.UpsertImageParams{Path: p, ItemID: itemID, Url: src, Blurhash: hash, Blur: soft, Bytes: int64(len(data)), LastUsedAt: c.Now().Unix()})
 	return data, err
 }
 
@@ -262,6 +304,19 @@ func (c *Cache) remove(ctx context.Context, q *db.Queries, p string) error {
 		return fmt.Errorf("delete image file: %w", err)
 	}
 	return nil
+}
+
+// gaussian blurs while it scales down; its standard deviation is 2.2 px of the result, the look of a 14 px CSS blur on a 200 px wide cover.
+var gaussian = draw.Kernel{Support: 6.6, At: func(t float64) float64 { return math.Exp(-t * t / (2 * 2.2 * 2.2)) }}
+
+// blur returns a 32 px wide blurred JPEG of img.
+func blur(img image.Image) ([]byte, error) {
+	b := img.Bounds()
+	dst := image.NewRGBA(image.Rect(0, 0, 32, min(max(32*b.Dy()/b.Dx(), 1), 128)))
+	gaussian.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)
+	var buf bytes.Buffer
+	err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 90})
+	return buf.Bytes(), err
 }
 
 // thumbImage samples every step-th pixel, since BlurHash cost grows with the pixel count and needs only a coarse image.

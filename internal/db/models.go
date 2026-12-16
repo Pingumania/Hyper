@@ -51,6 +51,7 @@ type Image struct {
 	Blurhash   string
 	Bytes      int64
 	LastUsedAt int64
+	Blur       []byte
 }
 
 type Item struct {

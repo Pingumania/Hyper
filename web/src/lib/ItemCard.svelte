@@ -59,7 +59,7 @@
 	{#if item.cover && lit}
 		<!-- Mouseover highlight: a frame in the colours of the cover. It appears at once and fades out, so fast mouse moves show it too. -->
 		<div class="pointer-events-none absolute -inset-[5px] overflow-hidden rounded-[17px] opacity-0 transition-opacity duration-300 will-change-[opacity] group-hover:opacity-100 group-hover:duration-0 group-has-[a:focus-visible]:opacity-100">
-			<img src={item.cover} alt="" class="h-full w-full scale-140 object-cover blur-md brightness-130 saturate-160" />
+			<img src="{item.cover}/blur" alt="" class="h-full w-full scale-140 object-cover brightness-130 saturate-160" />
 		</div>
 	{/if}
 	<div class="@container relative overflow-hidden rounded-cover bg-card after:pointer-events-none after:absolute after:inset-0 after:rounded-cover after:border after:border-edge">
@@ -70,7 +70,7 @@
 			{#if item.cover}
 				<!-- The cover mirrored and blurred behind the footer, starting 28 px above it. -->
 				<span class="pointer-events-none absolute inset-x-0 bottom-0 h-24 overflow-hidden [mask-image:linear-gradient(transparent,#000_28px)]">
-					<img src={item.cover} alt="" loading="lazy" class="absolute inset-x-0 top-2.5 aspect-[2/3] w-full scale-x-115 -scale-y-115 object-cover blur-[14px]" />
+					<img src="{item.cover}/blur" alt="" loading="lazy" class="absolute inset-x-0 top-2.5 aspect-[2/3] w-full scale-x-115 -scale-y-115 object-cover" />
 					<!-- Caps the brightness, so the title stays readable on a white cover. -->
 					<span class="absolute inset-0 bg-[#aaa] mix-blend-darken"></span>
 					<span class="absolute inset-0 bg-linear-to-b from-transparent to-card/40 to-30%"></span>

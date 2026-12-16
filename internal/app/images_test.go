@@ -359,3 +359,40 @@ func TestWorkerPreloadsDiscoverCovers(t *testing.T) {
 		t.Fatalf("cached cover fetched again: %d times", n)
 	}
 }
+
+func TestImageBlurIsStoredWithTheImage(t *testing.T) {
+	a := apptest.New(t)
+	o := newOrigin(t, 64)
+	a.Provider.Add(withCover(matrix, o.URL+"/matrix.png"))
+	c := a.LoginAdmin(t)
+	cover := search(t, a, c, "matrix")[0].Cover
+
+	var codes [2]int
+	var wg sync.WaitGroup
+	for i, path := range []string{cover, cover + "/blur"} {
+		wg.Go(func() { codes[i] = get(t, a, c, path).Code })
+	}
+	wg.Wait()
+	if codes != [2]int{http.StatusOK, http.StatusOK} {
+		t.Fatalf("status %v", codes)
+	}
+	if n := o.Hits("/matrix.png"); n != 1 {
+		t.Fatalf("origin hit %d times", n)
+	}
+	for _, stored := range []bool{true, false} {
+		if !stored {
+			// An image cached before blurs existed has none.
+			if _, err := a.DB.Exec("UPDATE images SET blur = x''"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		res := get(t, a, c, cover+"/blur")
+		cfg, format, err := image.DecodeConfig(res.Body)
+		if err != nil || format != "jpeg" || cfg.Width != 32 {
+			t.Fatalf("stored %v: status %d, %s %+v, %v", stored, res.Code, format, cfg, err)
+		}
+	}
+	if res := get(t, a, nil, cover+"/blur"); res.Code != http.StatusUnauthorized {
+		t.Fatalf("no session: status %d", res.Code)
+	}
+}

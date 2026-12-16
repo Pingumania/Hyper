@@ -76,6 +76,7 @@ func New(cfg Config) http.Handler {
 	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, Images: imgs, PublicURL: cfg.PublicURL}.Handler())
 	mux.Handle("GET /feed/{token}", feed.Feed{Q: q, Calendar: cal})
 	mux.Handle("GET /images/{item}/{key}", sessions.Require(imgs))
+	mux.Handle("GET /images/{item}/{key}/blur", sessions.Require(imgs))
 	spa := cfg.SPA
 	if spa == nil {
 		spa = web.FS

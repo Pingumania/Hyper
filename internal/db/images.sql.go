@@ -18,6 +18,17 @@ func (q *Queries) DeleteImage(ctx context.Context, path string) error {
 	return err
 }
 
+const getImageBlur = `-- name: GetImageBlur :one
+SELECT blur FROM images WHERE path = ?
+`
+
+func (q *Queries) GetImageBlur(ctx context.Context, path string) ([]byte, error) {
+	row := q.db.QueryRowContext(ctx, getImageBlur, path)
+	var blur []byte
+	err := row.Scan(&blur)
+	return blur, err
+}
+
 const getImageBlurhash = `-- name: GetImageBlurhash :one
 SELECT blurhash FROM images WHERE path = ?
 `
@@ -107,6 +118,20 @@ func (q *Queries) ListUnpinnedImages(ctx context.Context) ([]ListUnpinnedImagesR
 	return items, nil
 }
 
+const setImageBlur = `-- name: SetImageBlur :exec
+UPDATE images SET blur = ? WHERE path = ?
+`
+
+type SetImageBlurParams struct {
+	Blur []byte
+	Path string
+}
+
+func (q *Queries) SetImageBlur(ctx context.Context, arg SetImageBlurParams) error {
+	_, err := q.db.ExecContext(ctx, setImageBlur, arg.Blur, arg.Path)
+	return err
+}
+
 const totalImageBytes = `-- name: TotalImageBytes :one
 SELECT CAST(COALESCE(SUM(bytes), 0) AS INTEGER) FROM images
 `
@@ -136,8 +161,8 @@ func (q *Queries) TouchImage(ctx context.Context, arg TouchImageParams) (int64, 
 }
 
 const upsertImage = `-- name: UpsertImage :exec
-INSERT INTO images (path, item_id, url, blurhash, bytes, last_used_at) VALUES (?, ?, ?, ?, ?, ?)
-ON CONFLICT (path) DO UPDATE SET blurhash = excluded.blurhash, bytes = excluded.bytes, last_used_at = excluded.last_used_at
+INSERT INTO images (path, item_id, url, blurhash, blur, bytes, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (path) DO UPDATE SET blurhash = excluded.blurhash, blur = excluded.blur, bytes = excluded.bytes, last_used_at = excluded.last_used_at
 `
 
 type UpsertImageParams struct {
@@ -145,6 +170,7 @@ type UpsertImageParams struct {
 	ItemID     int64
 	Url        string
 	Blurhash   string
+	Blur       []byte
 	Bytes      int64
 	LastUsedAt int64
 }
@@ -155,6 +181,7 @@ func (q *Queries) UpsertImage(ctx context.Context, arg UpsertImageParams) error 
 		arg.ItemID,
 		arg.Url,
 		arg.Blurhash,
+		arg.Blur,
 		arg.Bytes,
 		arg.LastUsedAt,
 	)
