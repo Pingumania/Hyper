@@ -87,18 +87,19 @@
 	const releaseTypeLabel = { theatrical: 'Theatrical', digital: 'Digital', physical: 'Physical' };
 	const crew = (jobs: string[]) => [...new Set(d?.crew?.filter((c) => c.role && jobs.includes(c.role)).map((c) => c.name))];
 	const join = (v?: (string | false | 0 | undefined)[]) => v?.filter(Boolean).join(', ') ?? '';
-	type Fact = [icon: IconName, label: string, value: string];
+	// Colour marks the kind of fact: people, companies, descriptive words or ratings.
+	type Fact = [icon: IconName, label: string, value: string, color: string];
 	const facts = $derived(
 		(
 			[
-				['crew', 'Directed by', join(crew(['Director']))],
-				['edit', 'Written by', join(crew(['Screenplay', 'Writer', 'Story', 'Novel']))],
-				['music', 'Music', join(crew(['Original Music Composer']))],
-				['user', 'Creators', join(d?.creators)],
-				['studio', 'Developers', join(d?.developers)],
-				['globe', 'Publishers', join(d?.publishers)],
-				['studio', 'Studios', join(d?.studios)],
-				['series', 'Networks', join(d?.networks)],
+				['crew', 'Directed by', join(crew(['Director'])), 'text-action'],
+				['edit', 'Written by', join(crew(['Screenplay', 'Writer', 'Story', 'Novel'])), 'text-action'],
+				['music', 'Music', join(crew(['Original Music Composer'])), 'text-action'],
+				['user', 'Creators', join(d?.creators), 'text-action'],
+				['studio', 'Developers', join(d?.developers), 'text-delayed'],
+				['globe', 'Publishers', join(d?.publishers), 'text-delayed'],
+				['studio', 'Studios', join(d?.studios), 'text-delayed'],
+				['series', 'Networks', join(d?.networks), 'text-delayed'],
 				[
 					'hourglass',
 					'Time to beat',
@@ -106,16 +107,17 @@
 						d?.timeToBeat?.hastily && `hastily ${duration(d.timeToBeat.hastily)}`,
 						d?.timeToBeat?.normally && `normally ${duration(d.timeToBeat.normally)}`,
 						d?.timeToBeat?.completely && `completely ${duration(d.timeToBeat.completely)}`
-					])
+					]),
+					'text-game'
 				],
-				['genre', 'Themes', join(d?.themes)],
-				['search', 'Keywords', join(item?.keywords)],
-				['game', 'Game modes', join(d?.gameModes)],
-				['discover', 'Perspectives', join(d?.perspectives)],
-				['cast', 'Multiplayer', d?.multiplayer?.map(multiplayer).join('; ') ?? ''],
-				['language', 'Languages', join(d?.languages)],
-				['preferences', 'Engine', join(d?.engines)],
-				['star', 'Ratings', join(d?.ratings?.map((r) => `${r.source} ${Math.round(r.score)}/100${r.count ? ` (${r.count.toLocaleString()} votes)` : ''}`))]
+				['genre', 'Themes', join(d?.themes), 'text-game'],
+				['search', 'Keywords', join(item?.keywords), 'text-game'],
+				['game', 'Game modes', join(d?.gameModes), 'text-game'],
+				['discover', 'Perspectives', join(d?.perspectives), 'text-game'],
+				['cast', 'Multiplayer', d?.multiplayer?.map(multiplayer).join('; ') ?? '', 'text-game'],
+				['language', 'Languages', join(d?.languages), 'text-game'],
+				['preferences', 'Engine', join(d?.engines), 'text-game'],
+				['star', 'Ratings', join(d?.ratings?.map((r) => `${r.source} ${Math.round(r.score)}/100${r.count ? ` (${r.count.toLocaleString()} votes)` : ''}`)), 'text-rating']
 			] as Fact[]
 		).filter(([, , v]) => v)
 	);
@@ -324,9 +326,9 @@
 		<aside aria-label="Facts" class="flex min-w-0 flex-[1_1_340px] flex-col gap-1.5 {ui.panel}">
 			{#if facts.length}
 				<dl class="flex flex-col gap-1">
-					{#each facts as [icon, label, value] (label)}
+					{#each facts as [icon, label, value, color] (label)}
 						<div class="flex min-h-11 items-center gap-3">
-							<dt title={label} class="flex size-9 shrink-0 items-center justify-center rounded-icon bg-raised text-soft">
+							<dt title={label} class="flex size-9 shrink-0 items-center justify-center rounded-icon bg-current/16 {color}">
 								<span class="sr-only">{label}</span><Icon name={icon} size={18} />
 							</dt>
 							<dd class="text-sm">{value}</dd>

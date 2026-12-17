@@ -6,7 +6,6 @@
 	import { ApiError, api, meQuery } from '#lib/api/index.ts';
 	import Search from '#lib/Search.svelte';
 	import Alert from '#lib/ui/Alert.svelte';
-	import Badge from '#lib/ui/Badge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
 
@@ -16,16 +15,15 @@
 	const me = createQuery(() => meQuery);
 
 	// Add a page to the navigation here.
-	const nav: { href: string; label: string; icon: IconName; admin?: boolean }[] = [
-		{ href: '/', label: 'Home', icon: 'home' },
-		{ href: '/changes', label: 'Changes', icon: 'changes' },
-		{ href: '/calendar', label: 'Calendar', icon: 'calendar' },
-		{ href: '/discover', label: 'Discover', icon: 'discover' },
-		{ href: '/library', label: 'Library', icon: 'library' },
-		{ href: '/collections', label: 'Collections', icon: 'collection' },
-		{ href: '/preferences', label: 'Preferences', icon: 'preferences' },
-		{ href: '/about', label: 'About', icon: 'about' },
-		{ href: '/admin', label: 'Admin', icon: 'admin', admin: true }
+	// Colour marks the kind of page: browsing, the user's own Items, or settings.
+	const nav: { href: string; label: string; icon: IconName; color: string; admin?: boolean }[] = [
+		{ href: '/', label: 'Home', color: 'text-action', icon: 'home' },
+		{ href: '/calendar', label: 'Calendar', color: 'text-action', icon: 'calendar' },
+		{ href: '/discover', label: 'Discover', color: 'text-action', icon: 'discover' },
+		{ href: '/library', label: 'Library', color: 'text-tracked', icon: 'library' },
+		{ href: '/collections', label: 'Collections', color: 'text-collection', icon: 'collection' },
+		{ href: '/admin', label: 'Admin', color: 'text-muted', icon: 'preferences', admin: true },
+		{ href: '/about', label: 'About', color: 'text-muted', icon: 'about' }
 	];
 
 	async function logout() {
@@ -50,12 +48,21 @@
 					aria-label={item.label}
 					title={item.label}
 					aria-current={page.url.pathname === item.href ? 'page' : undefined}
-					class="flex size-10 shrink-0 items-center justify-center rounded-icon text-muted md:size-12 hover:bg-raised hover:text-ink aria-[current=page]:bg-action/15 aria-[current=page]:text-action"
+					class="relative flex size-10 shrink-0 items-center justify-center rounded-icon bg-current/12 md:size-12 hover:bg-current/20 aria-[current=page]:bg-current/30 {item.color}"
 				>
+					{#if page.url.pathname === item.href}<span class="absolute top-3 -left-4 hidden h-6 w-1 rounded-full bg-current md:block"></span>{/if}
 					<Icon name={item.icon} size={22} />
 				</a>
 			{/each}
-			<span class="ml-auto md:mt-auto md:ml-0"><Badge name="user" label="Signed in as {me.data.username}" size={40} /></span>
+			<a
+				href="/preferences"
+				aria-label="Preferences for {me.data.username}"
+				title="Preferences for {me.data.username}"
+				aria-current={page.url.pathname === '/preferences' ? 'page' : undefined}
+				class="ml-auto flex size-10 shrink-0 items-center justify-center rounded-icon bg-white/8 text-soft hover:bg-white/14 hover:text-ink md:mt-auto md:ml-0 aria-[current=page]:bg-action/30 aria-[current=page]:text-action"
+			>
+				<Icon name="user" size={20} />
+			</a>
 			<button onclick={logout} aria-label="Log out" title="Log out" class="flex size-10 shrink-0 items-center justify-center rounded-icon text-muted md:size-12 hover:bg-raised hover:text-ink">
 				<Icon name="logout" size={22} />
 			</button>
