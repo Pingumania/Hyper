@@ -18,7 +18,7 @@
 	// Even, so it centres on whole pixels in an even-sized button.
 	const iconSize = $derived(2 * Math.round(size * 0.3));
 	const classes = $derived(
-		`inline-flex shrink-0 items-center justify-center rounded-icon transition-colors disabled:opacity-50 ${solid ? 'bg-action text-on-accent hover:bg-action/90' : tone} ${cls}`
+		`inline-flex shrink-0 items-center justify-center rounded-icon transition-[color,background-color,scale] disabled:opacity-50 motion-safe:enabled:active:scale-86 ${solid ? 'bg-action text-on-accent hover:bg-action/90' : tone} ${cls}`
 	);
 </script>
 

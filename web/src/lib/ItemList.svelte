@@ -13,14 +13,11 @@
 	let {
 		queryKey,
 		path,
-		collectionId,
 		empty
 	}: {
 		queryKey: readonly unknown[];
 		/** List endpoint; ?offset= and ?limit= are appended. An endpoint answering an array is one page. */
 		path: string;
-		/** Set on a Collection page to offer removing Items from it. */
-		collectionId?: number;
 		empty: string;
 	} = $props();
 
@@ -95,7 +92,7 @@
 			>
 				{#each items.slice(row.index * cols, row.index * cols + cols) as item (item.id)}
 					<li class="min-w-0 transition-opacity {item.tracked ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
-						<ItemCard {item} {today} {collectionId} onfail={(message) => (failed = message)} />
+						<ItemCard {item} {today} onfail={(message) => (failed = message)} />
 					</li>
 				{/each}
 			</ul>

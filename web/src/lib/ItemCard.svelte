@@ -1,34 +1,25 @@
 <script lang="ts">
-	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
-	import { api } from '#lib/api/index.ts';
 	import type { ItemSummary } from '#lib/api/types.ts';
 	import BlurImage from '#lib/BlurImage.svelte';
+	import CollectionPicker from '#lib/CollectionPicker.svelte';
 	import { countdown, formatDate, releaseStatus } from '#lib/dates.ts';
 	import { itemHref } from '#lib/item.ts';
-	import { collectionsQuery, libraryActions } from '#lib/library.ts';
 	import { mediaLabel, mediaText } from '#lib/style.ts';
 	import TrackButton from '#lib/TrackButton.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import Select from '#lib/ui/Select.svelte';
 
 	/** An Item as a cover with its title, countdown and actions below. ItemList calculates this card's height. */
 	let {
 		item,
 		today,
-		collectionId,
 		onfail,
 		prefetch
 	}: {
 		item: ItemSummary;
 		today: string;
-		/** Set on a Collection page to offer removing the Item from it. */
-		collectionId?: number;
 		onfail: (message: string) => void;
 		prefetch?: () => void;
 	} = $props();
-
-	const actions = libraryActions(useQueryClient(), api);
-	const collections = createQuery(() => collectionsQuery(api));
 
 	const left = $derived(countdown(item.primaryReleaseDate, item.primaryReleasePrecision, today));
 	const full = $derived(
@@ -36,26 +27,19 @@
 			.filter(Boolean)
 			.join(', ')
 	);
-	const options = $derived([
-		...(collections.data?.items ?? []).filter((c) => c.id !== collectionId).map((c) => ({ value: String(c.id), label: c.name })),
-		...(collectionId ? [{ value: 'remove', label: 'Remove from this Collection' }] : [])
-	]);
+	let picking = $state(false);
+	let card: HTMLElement;
 
 	// Stays set after the first hover or focus, so the frame can fade out.
 	let lit = $state(false);
-
-	async function collect(value: string) {
-		const fail = onfail;
-		fail('');
-		try {
-			await (value === 'remove' && collectionId ? actions.removeFromCollection(collectionId, item.id) : actions.addToCollection(Number(value), item.id));
-		} catch (err) {
-			fail(err instanceof Error ? err.message : String(err));
-		}
-	}
 </script>
 
-<article class="group relative" onpointerenter={() => (lit = true)} onfocusin={() => (lit = true)}>
+<svelte:window
+	onpointerdown={(e) => picking && !card.contains(e.target as Node) && (picking = false)}
+	onkeydown={(e) => picking && e.key === 'Escape' && (picking = false)}
+/>
+
+<article bind:this={card} class="group relative" onpointerenter={() => (lit = true)} onfocusin={() => (lit = true)}>
 	{#if item.cover && lit}
 		<!-- Mouseover highlight: a frame in the colours of the cover. It appears at once and fades out, so fast mouse moves show it too. -->
 		<div class="pointer-events-none absolute -inset-[5px] overflow-hidden rounded-[17px] opacity-0 transition-opacity duration-300 will-change-[opacity] group-hover:opacity-100 group-hover:duration-0 group-has-[a:focus-visible]:opacity-100">
@@ -75,6 +59,7 @@
 					<span class="absolute inset-x-0 bottom-0 truncate px-1.5 pt-2 pb-1.5 text-center font-display text-[15px] leading-5 font-semibold text-shadow-[0_0_3px_#000,0_0_6px_#000e,0_1px_10px_#000b]" title={item.name}>{item.name}</span>
 				</span>
 			</a>
+			{#if picking}<CollectionPicker id={item.id} name={item.name} {onfail} onclose={() => (picking = false)} />{/if}
 			<div class="relative flex h-10 items-center gap-1 bg-line py-1 px-1">
 				<span class="mr-auto flex h-8 min-w-0 items-center gap-1.5 rounded-control border border-black bg-button pr-3.5 pl-2 text-[13px] font-semibold @max-[200px]:gap-1 @max-[200px]:pr-2.5 @max-[200px]:pl-1.5 @max-[200px]:text-xs @max-[180px]:px-1.5">
 					<span class="flex @max-[180px]:hidden {mediaText[item.mediaType]}"><Icon name={item.mediaType} size={18} label={mediaLabel[item.mediaType]} /></span>
@@ -84,9 +69,16 @@
 						<span role="img" aria-label={full} title={full} class="truncate {left.tone === 'soon' ? 'text-action' : 'text-ink'}">{left.label}</span>
 					{/if}
 				</span>
-				<Select label="Add {item.name} to a Collection" {options} onchange={collect} class="size-8 shrink-0 justify-center rounded-icon border border-black bg-button text-collection hover:bg-button-tint">
+				<button
+					type="button"
+					aria-label="Collections of {item.name}"
+					title="Collections"
+					aria-expanded={picking}
+					onclick={() => (picking = !picking)}
+					class="inline-flex size-8 shrink-0 items-center justify-center rounded-icon border border-black text-collection transition-[color,background-color,scale] hover:bg-button-tint motion-safe:active:scale-86 {picking ? 'bg-button-tint' : 'bg-button'}"
+				>
 					<Icon name="collectionAdd" size={20} stroke={2.1} />
-				</Select>
+				</button>
 				<TrackButton {item} {onfail} />
 			</div>
 		</div>

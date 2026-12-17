@@ -16,5 +16,5 @@
 <h1 class="mt-2 mb-5 {ui.h1}">{name ?? 'Collection'}</h1>
 
 {#key id}
-	<ItemList queryKey={collectionKey(id)} path="/api/collections/{id}/items" collectionId={id} empty="This Collection is empty. Add Items from your Library." />
+	<ItemList queryKey={collectionKey(id)} path="/api/collections/{id}/items" empty="This Collection is empty. Add Items from your Library." />
 {/key}
