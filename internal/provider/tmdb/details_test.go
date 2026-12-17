@@ -70,7 +70,10 @@ func TestFetchMovieDetailsHandmade(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := it.Details
-	if !reflect.DeepEqual(d.Cast, []provider.Credit{{Name: "Keanu Reeves", Role: "Thomas A. Anderson / Neo"}, {Name: "Laurence Fishburne", Role: "Morpheus"}}) {
+	if !reflect.DeepEqual(d.Cast, []provider.Credit{
+		{Name: "Keanu Reeves", Role: "Thomas A. Anderson / Neo", Image: "https://image.tmdb.org/t/p/h632/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg"},
+		{Name: "Laurence Fishburne", Role: "Morpheus", Image: "https://image.tmdb.org/t/p/h632/iwx7h0AfUNoYNFmJYQrsWjSsYK7.jpg"},
+	}) {
 		t.Errorf("cast %+v", d.Cast)
 	}
 	if !reflect.DeepEqual(d.Crew, []provider.Credit{{Name: "Lana Wachowski", Role: "Director"}, {Name: "Lilly Wachowski", Role: "Director"}, {Name: "Joel Silver", Role: "Producer"}}) {
@@ -125,7 +128,7 @@ func TestFetchSeriesDetailsHandmade(t *testing.T) {
 	if d.Runtime != 56 || !slices.Equal(d.Creators, []string{"Vince Gilligan"}) || !slices.Equal(d.Networks, []string{"AMC"}) {
 		t.Errorf("details %+v", d)
 	}
-	if !reflect.DeepEqual(d.Cast, []provider.Credit{{Name: "Bryan Cranston", Role: "Walter White"}}) || len(d.Videos) != 1 || len(d.Artwork) != 1 {
+	if !reflect.DeepEqual(d.Cast, []provider.Credit{{Name: "Bryan Cranston", Role: "Walter White", Image: "https://image.tmdb.org/t/p/h632/7Jahy5LZX2Fo8fGJltMreAI49hC.jpg"}}) || len(d.Videos) != 1 || len(d.Artwork) != 1 {
 		t.Errorf("cast/videos/artwork %+v %+v %v", d.Cast, d.Videos, d.Artwork)
 	}
 	if !reflect.DeepEqual(d.AgeRatings, []provider.AgeRating{{System: "US", Rating: "TV-MA"}, {System: "DE", Rating: "16"}}) {

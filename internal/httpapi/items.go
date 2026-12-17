@@ -52,12 +52,19 @@ type Video struct {
 	Thumbnail Image `json:"thumbnail,omitzero"`
 }
 
+// Credit is provider.Credit with its photo served through the image route.
+type Credit struct {
+	provider.Credit
+	Image Image `json:"image,omitzero"`
+}
+
 // Details is provider.Details with every image served through the image route.
 type Details struct {
 	provider.Details
-	Videos      []Video `json:"videos,omitempty"`
-	Screenshots []Image `json:"screenshots,omitempty"`
-	Artwork     []Image `json:"artwork,omitempty"`
+	Cast        []Credit `json:"cast,omitempty"`
+	Videos      []Video  `json:"videos,omitempty"`
+	Screenshots []Image  `json:"screenshots,omitempty"`
+	Artwork     []Image  `json:"artwork,omitempty"`
 }
 
 func (a API) details(ctx context.Context, itemID int64, stored string) (*Details, error) {
@@ -78,6 +85,13 @@ func (a API) details(ctx context.Context, itemID int64, stored string) (*Details
 			out.Thumbnail = image(v.Thumbnail)
 		}
 		d.Videos = append(d.Videos, out)
+	}
+	for _, c := range d.Details.Cast {
+		out := Credit{Credit: c}
+		if c.Image != "" {
+			out.Image = image(c.Image)
+		}
+		d.Cast = append(d.Cast, out)
 	}
 	for _, s := range d.Details.Screenshots {
 		d.Screenshots = append(d.Screenshots, image(s))

@@ -154,6 +154,9 @@ func source(ctx context.Context, q *db.Queries, itemID int64, p string) (string,
 	for _, v := range d.Videos {
 		srcs = append(srcs, v.Thumbnail)
 	}
+	for _, c := range d.Cast {
+		srcs = append(srcs, c.Image)
+	}
 	for _, src := range srcs {
 		if src != "" && path(itemID, src) == p {
 			return src, nil

@@ -44,10 +44,10 @@ func TestDetailReturnsDetailsSourceAndRelatedItems(t *testing.T) {
 	id := search(t, a, c, "the+matrix")[0].ID
 
 	d := detail(t, a, c, id)
-	// Videos and artwork are reshaped for the image route; the images tests cover them.
+	// Cast, videos and artwork are reshaped for the image route; the images tests cover them.
 	want := matrixDetails
-	want.Videos, want.Artwork = nil, nil
-	if d.Details == nil || !reflect.DeepEqual(d.Details.Details, want) || len(d.Details.Videos) != 1 || len(d.Details.Artwork) != 1 {
+	want.Cast, want.Videos, want.Artwork = nil, nil, nil
+	if d.Details == nil || !reflect.DeepEqual(d.Details.Details, want) || len(d.Details.Cast) != 1 || len(d.Details.Videos) != 1 || len(d.Details.Artwork) != 1 {
 		t.Fatalf("details %+v", d.Details)
 	}
 	if d.Source != "fake" || d.RefreshedAt != apptest.Start.Unix() {

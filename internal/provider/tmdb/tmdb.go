@@ -22,6 +22,8 @@ const (
 	imageURL = "https://image.tmdb.org/t/p/original"
 	// Twice the widest cover the UI shows (250 px), for high-density screens.
 	coverURL = "https://image.tmdb.org/t/p/w500"
+	// TMDB's next profile size after w185; sharp for cast photos up to about 200 px wide on high-density screens.
+	photoURL = "https://image.tmdb.org/t/p/h632"
 )
 
 // Client calls TMDB v3 with the API Read Access Token as a Bearer header, so the token never appears in URLs or url.Error text.

@@ -185,10 +185,11 @@ type Multiplayer struct {
 	DropIn         bool   `json:"dropIn,omitempty"`
 }
 
-// Credit is a person and their role: the character for cast, the job for crew.
+// Credit is a person and their role: the character for cast, the job for crew. Image is a photo URL of the person, empty when the provider has none.
 type Credit struct {
-	Name string `json:"name"`
-	Role string `json:"role,omitempty"`
+	Name  string `json:"name"`
+	Role  string `json:"role,omitempty"`
+	Image string `json:"image,omitempty"`
 }
 
 // Video is a trailer or other video; Type is the provider's kind, such as Trailer or Teaser. Thumbnail is an image URL, empty when the host offers none without an API call.

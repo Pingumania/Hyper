@@ -202,6 +202,7 @@ func TestDeleteItemImagesRemovesCachedFiles(t *testing.T) {
 
 func withDetailImages(it provider.Item, o *origin) provider.Item {
 	it.Details = provider.Details{
+		Cast:        []provider.Credit{{Name: "Keanu Reeves", Image: o.URL + "/face.png"}},
 		Videos:      []provider.Video{{Name: "Trailer", URL: "https://www.youtube.com/watch?v=x", Thumbnail: o.URL + "/thumb.png"}},
 		Screenshots: []string{o.URL + "/shot.png"},
 		Artwork:     []string{o.URL + "/art.png"},
@@ -210,7 +211,7 @@ func withDetailImages(it provider.Item, o *origin) provider.Item {
 }
 
 func detailImages(d *httpapi.Details) []httpapi.Image {
-	return []httpapi.Image{d.Videos[0].Thumbnail, d.Screenshots[0], d.Artwork[0]}
+	return []httpapi.Image{d.Cast[0].Image, d.Videos[0].Thumbnail, d.Screenshots[0], d.Artwork[0]}
 }
 
 func TestDetailImagesGoThroughImageRoute(t *testing.T) {
@@ -221,7 +222,7 @@ func TestDetailImagesGoThroughImageRoute(t *testing.T) {
 	id := search(t, a, c, "matrix")[0].ID
 
 	d := detail(t, a, c, id).Details
-	if d == nil || len(d.Videos) != 1 || len(d.Screenshots) != 1 || len(d.Artwork) != 1 {
+	if d == nil || len(d.Cast) != 1 || len(d.Videos) != 1 || len(d.Screenshots) != 1 || len(d.Artwork) != 1 {
 		t.Fatalf("details %+v", d)
 	}
 	if d.Videos[0].URL != "https://www.youtube.com/watch?v=x" {
@@ -264,13 +265,13 @@ func TestDetailImagesOfTrackedItemsAreEvictedAndPurged(t *testing.T) {
 		get(t, a, c, ref.URL)
 	}
 
-	// Only the cover of a tracked Item is pinned; the 1 MB cap evicts the least recently used detail images, thumbnail and screenshot.
+	// Only the cover of a tracked Item is pinned; the 1 MB cap evicts the least recently used detail images, photo, thumbnail and screenshot.
 	a.Env["HYPER_IMAGE_CACHE_CAP_MB"] = "1"
 	if err := a.Worker.RunOnce(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	get(t, a, c, m.Cover)
-	get(t, a, c, refs[1].URL)
+	get(t, a, c, refs[2].URL)
 	if n, s := o.Hits("/cover.png"), o.Hits("/shot.png"); n != 1 || s != 2 {
 		t.Fatalf("cover hit %d times, screenshot %d times", n, s)
 	}

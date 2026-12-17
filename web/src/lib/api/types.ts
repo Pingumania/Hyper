@@ -176,7 +176,7 @@ export interface Details {
 	languages?: string[];
 	engines?: string[];
 	/** `role` is the character for cast, the job for crew. */
-	cast?: { name: string; role?: string }[];
+	cast?: { name: string; role?: string; image?: ImageRef }[];
 	crew?: { name: string; role?: string }[];
 	creators?: string[];
 	developers?: string[];

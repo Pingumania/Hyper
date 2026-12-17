@@ -39,6 +39,7 @@ export const icons = {
 	globe: '<circle cx="12" cy="12" r="9"/>' + line('M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'),
 	language: line('M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8') + line('m13 21 4-9 4 9M14.5 18h5'),
 	external: line('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'),
+	music: '<circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>' + line('M10 18V5l10-2v13'),
 	star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.5 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 	close: line('M6 6l12 12M18 6 6 18'),
 	trash: '<path d="M6 7l1 13h10l1-13z"/>' + line('M4 7h16M10 11v6M14 11v6M9 7V4h6v3'),

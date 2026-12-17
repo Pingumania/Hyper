@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemDetail, Release } from './api/types.ts';
-import { dateStatus, episodeCode, episodeName, headerStatus, isWebUrl, regionReleases, releaseName, seasons } from './item.ts';
+import { dateStatus, episodeCode, episodeName, headerStatus, isWebUrl, regionAgeRatings, regionReleases, releaseName, seasons } from './item.ts';
 
 const item: ItemDetail = {
 	id: 1,
@@ -109,5 +109,17 @@ describe('regionReleases', () => {
 
 	it('keeps all when the Region has none', () => {
 		expect(regionReleases([r('US'), r('FR')], 'DE')).toEqual([r('US'), r('FR')]);
+	});
+});
+
+describe('regionAgeRatings', () => {
+	const a = (system: string) => ({ system, rating: '12' });
+
+	it('keeps only the Region', () => {
+		expect(regionAgeRatings([a('US'), a('DE')], 'DE')).toEqual([a('DE')]);
+	});
+
+	it('keeps all when the Region has none', () => {
+		expect(regionAgeRatings([a('US'), a('FR')], 'DE')).toEqual([a('US'), a('FR')]);
 	});
 });

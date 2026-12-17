@@ -7,8 +7,14 @@
 	import { collectionsKey, collectionsQuery, libraryActions } from '#lib/library.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
-	/** Lists the user's Collections over an Item's cover; each row adds the Item to its Collection or takes it out. */
-	let { id, name: itemName, onfail, onclose }: { id: number; name: string; onfail: (message: string) => void; onclose: () => void } = $props();
+	/** Lists the user's Collections over an Item's cover, or where `class` places it; each row adds the Item to its Collection or takes it out. */
+	let {
+		id,
+		name: itemName,
+		onfail,
+		onclose,
+		class: cls = 'absolute inset-x-0 top-0 flex aspect-[2/3] flex-col justify-end p-1.5'
+	}: { id: number; name: string; onfail: (message: string) => void; onclose: () => void; class?: string } = $props();
 
 	const client = useQueryClient();
 	const actions = libraryActions(client, api);
@@ -56,7 +62,7 @@
 
 <!-- Covers the whole cover, so a click above the panel closes it instead of opening the Item. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div transition:fade={{ duration: 120 }} onclick={(e) => e.target === e.currentTarget && onclose()} class="absolute inset-x-0 top-0 flex aspect-[2/3] flex-col justify-end p-1.5">
+<div transition:fade={{ duration: 120 }} onclick={(e) => e.target === e.currentTarget && onclose()} class={cls}>
 	<div {@attach (el) => el.querySelector<HTMLElement>('button, input')?.focus()} role="group" aria-label="Collections of {itemName}" class="max-h-full overflow-y-auto rounded-row border border-line bg-surface p-1.5 text-sm text-ink shadow-lg shadow-black/50">
 		{#if collections.data?.items.length === 0}
 			<p class="px-3 py-2 text-xs text-muted">No Collections yet</p>

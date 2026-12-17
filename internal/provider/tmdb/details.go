@@ -28,7 +28,10 @@ type extras struct {
 	} `json:"spoken_languages"`
 	ProductionCompanies []named `json:"production_companies"`
 	Credits             struct {
-		Cast []struct{ Name, Character string }
+		Cast []struct {
+			Name, Character string
+			ProfilePath     string `json:"profile_path"`
+		}
 		Crew []struct{ Name, Job string }
 	} `json:"credits"`
 	Videos struct {
@@ -65,7 +68,11 @@ func (e extras) details(path, imdbID string) provider.Details {
 		d.Studios = append(d.Studios, c.Name)
 	}
 	for _, c := range e.Credits.Cast[:min(len(e.Credits.Cast), maxCredits)] {
-		d.Cast = append(d.Cast, provider.Credit{Name: c.Name, Role: c.Character})
+		credit := provider.Credit{Name: c.Name, Role: c.Character}
+		if c.ProfilePath != "" {
+			credit.Image = photoURL + c.ProfilePath
+		}
+		d.Cast = append(d.Cast, credit)
 	}
 	for _, c := range e.Credits.Crew {
 		if crewJobs[c.Job] && len(d.Crew) < maxCredits {

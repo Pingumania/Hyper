@@ -37,12 +37,21 @@ export function headerStatus(item: ItemDetail, today: string): string {
 /** Provider links are shown only when they are web URLs, so a javascript: link never becomes clickable. */
 export const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
 
-/** Episodes grouped by season in airing order, specials (season 0) last. */
 /** Movie Releases in the user's Region; every Release when the Region has none. */
 export function regionReleases(releases: Release[], region = ''): Release[] {
 	const mine = releases.filter((r) => r.country === region);
 	return mine.length ? mine : releases;
 }
+
+type AgeRating = { system: string; rating: string };
+
+/** Movie and series age ratings of the user's Region; every rating when the Region has none. */
+export function regionAgeRatings(ratings: AgeRating[], region = ''): AgeRating[] {
+	const mine = ratings.filter((a) => a.system === region);
+	return mine.length ? mine : ratings;
+}
+
+/** Episodes grouped by season in airing order, specials (season 0) last. */
 
 export function seasons(releases: Release[]): { name: string; episodes: Release[] }[] {
 	const by = new Map<number, Release[]>();

@@ -7,6 +7,7 @@
 	import { mediaLabel, ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
+	import CappedGrid from '#lib/ui/CappedGrid.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
 	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -121,6 +122,11 @@
 	{#snippet children(item)}<ItemCard {item} {today} onfail={() => {}} />{/snippet}
 </CoverGrid>
 <BlurImage src={noImage} {blurhash} class="mt-5 aspect-video w-40 rounded-cover" />
+<div class="mt-5">
+	<CappedGrid items={Array.from({ length: 30 }, (_, i) => i + 1)} min={110} gap={16} rows={1} label="cast">
+		{#snippet children(n)}<div class="{ui.row} px-3 py-2 text-center text-sm">Cast {n}</div>{/snippet}
+	</CappedGrid>
+</div>
 
 {@render group('Buttons')}
 <div class="flex flex-wrap items-center gap-3">
