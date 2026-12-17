@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
+	import { headingFont, headingFonts, setHeadingFont } from '#lib/font.ts';
 	import type { Me } from '#lib/api/types.ts';
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -9,6 +10,7 @@
 	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
 	const zones = Intl.supportedValuesOf('timeZone');
+	let font = $state(headingFont());
 
 	let region = $state('');
 	let language = $state('');
@@ -60,3 +62,9 @@
 	{/if}
 	<button disabled={save.isPending} class="self-start {ui.primary}">Save</button>
 </form>
+
+<section class="mt-6 flex flex-col gap-1 text-sm {ui.panel}">
+	Heading font
+	<span class="text-muted">Used for titles and numbers; kept in this browser.</span>
+	<Select value={font} onchange={(v) => setHeadingFont((font = v))} label="Heading font" options={headingFonts} class="{ui.select} w-56" />
+</section>

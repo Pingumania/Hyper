@@ -25,6 +25,9 @@
 	},
 	"dependencies": {
 		"@fontsource/inter": "^5.3.1",
+		"@fontsource/poppins": "^5.3.1",
+		"@fontsource/readex-pro": "^5.3.1",
+		"@fontsource/sora": "^5.3.1",
 		"@fontsource/space-grotesk": "^5.3.1",
 		"@tanstack/svelte-query": "^6.4.10",
 		"@tanstack/svelte-virtual": "^3.13.58",

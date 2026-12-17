@@ -4,6 +4,15 @@
 @import '@fontsource/space-grotesk/latin-500.css';
 @import '@fontsource/space-grotesk/latin-600.css';
 @import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/sora/latin-500.css';
+@import '@fontsource/sora/latin-600.css';
+@import '@fontsource/sora/latin-700.css';
+@import '@fontsource/readex-pro/latin-500.css';
+@import '@fontsource/readex-pro/latin-600.css';
+@import '@fontsource/readex-pro/latin-700.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-700.css';
 @import 'tailwindcss';
 
 /* Style 4 tokens. Colour means something: action/soon, movie, series, game, tracked, collection, delayed, error. */
@@ -40,6 +49,17 @@
 
 	--font-sans: 'Inter', system-ui, sans-serif;
 	--font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+/* Heading font picked in Preferences (lib/font.ts). */
+:root[data-font='sora'] {
+	--font-display: 'Sora', 'Inter', system-ui, sans-serif;
+}
+:root[data-font='readex-pro'] {
+	--font-display: 'Readex Pro', 'Inter', system-ui, sans-serif;
+}
+:root[data-font='poppins'] {
+	--font-display: 'Poppins', 'Inter', system-ui, sans-serif;
 }
 
 @layer base {
