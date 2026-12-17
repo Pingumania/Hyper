@@ -54,13 +54,13 @@
 				<span class="relative block aspect-[2/3] {item.cover ? '' : 'bg-raised'}">
 					{#if item.cover}<BlurImage src={item.cover} blurhash={item.coverBlurhash} alt="" class="h-full w-full" />{/if}
 					<!-- Darkens the bottom of the cover, so the title stays readable on a bright cover. -->
-					<span class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-b from-transparent via-[#1e2026d9] via-40% to-[#1e2026d9]"></span>
+					<span class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent via-[#1e2026d9] via-40% to-[#1e2026d9]"></span>
 					<!-- Padding keeps truncate from cutting off the text shadow. -->
 					<span class="absolute inset-x-0 bottom-0 truncate px-1.5 pt-2 pb-1.5 text-center font-display text-[15px] leading-5 font-semibold text-shadow-[0_0_3px_#000,0_0_6px_#000e,0_1px_10px_#000b]" title={item.name}>{item.name}</span>
 				</span>
 			</a>
 			{#if picking}<CollectionPicker id={item.id} name={item.name} {onfail} onclose={() => (picking = false)} />{/if}
-			<div class="relative flex h-10 items-center gap-1 bg-line py-1 px-1">
+			<div class="relative flex h-[41px] items-center gap-1 border-t border-black bg-line px-1">
 				<span class="mr-auto flex h-8 min-w-0 items-center gap-1.5 rounded-control border border-black bg-button pr-3.5 pl-2 text-[13px] font-semibold @max-[200px]:gap-1 @max-[200px]:pr-2.5 @max-[200px]:pl-1.5 @max-[200px]:text-xs @max-[180px]:px-1.5">
 					<span class="flex @max-[180px]:hidden {mediaText[item.mediaType]}"><Icon name={item.mediaType} size={18} label={mediaLabel[item.mediaType]} /></span>
 					{#if item.removed}

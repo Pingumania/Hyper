@@ -32,8 +32,8 @@
 			{#if near.has(item.id)}
 				{@render children(item)}
 			{:else}
-				<!-- As tall as an ItemCard: the cover and 44 px under it. -->
-				<div class="pb-11" {@attach mountWhenNear(item.id)}><div class="aspect-[2/3]"></div></div>
+				<!-- As tall as an ItemCard: the cover and 45 px under it. -->
+				<div class="pb-[45px]" {@attach mountWhenNear(item.id)}><div class="aspect-[2/3]"></div></div>
 			{/if}
 		</li>
 	{/each}

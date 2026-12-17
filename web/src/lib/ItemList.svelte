@@ -48,8 +48,8 @@
 	let width = $state(0);
 	const cols = $derived(coverLayout(width, total, { all: true }).cols);
 	const cardWidth = $derived((width - coverGap * (cols - 1)) / cols);
-	// An ItemCard has a 1 px border; the part under its cover is 40 px tall.
-	const rowHeight = $derived((cardWidth - 2) * 1.5 + 40 + 2 + gapY);
+	// An ItemCard has a 1 px border; the part under its cover is 41 px tall.
+	const rowHeight = $derived((cardWidth - 2) * 1.5 + 41 + 2 + gapY);
 	const rows = $derived(Math.ceil(items.length / cols));
 
 	const virtualizer = createWindowVirtualizer<HTMLElement>({ count: 0, estimateSize: () => 300, overscan: 4 });
