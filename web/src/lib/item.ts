@@ -38,6 +38,12 @@ export function headerStatus(item: ItemDetail, today: string): string {
 export const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
 
 /** Episodes grouped by season in airing order, specials (season 0) last. */
+/** Movie Releases in the user's Region; every Release when the Region has none. */
+export function regionReleases(releases: Release[], region = ''): Release[] {
+	const mine = releases.filter((r) => r.country === region);
+	return mine.length ? mine : releases;
+}
+
 export function seasons(releases: Release[]): { name: string; episodes: Release[] }[] {
 	const by = new Map<number, Release[]>();
 	for (const r of releases) by.set(r.season ?? 0, [...(by.get(r.season ?? 0) ?? []), r]);

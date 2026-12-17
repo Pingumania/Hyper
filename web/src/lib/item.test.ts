@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemDetail, Release } from './api/types.ts';
-import { dateStatus, episodeCode, episodeName, headerStatus, isWebUrl, releaseName, seasons } from './item.ts';
+import { dateStatus, episodeCode, episodeName, headerStatus, isWebUrl, regionReleases, releaseName, seasons } from './item.ts';
 
 const item: ItemDetail = {
 	id: 1,
@@ -97,5 +97,17 @@ describe('dateStatus', () => {
 		expect(dateStatus(rel('2026-12-24', 'day', [change('2026-12-18', '2026-12-24')]))).toBe('delayed');
 		expect(dateStatus(rel('2026-12-11', 'day', [change('2026-12-18', '2026-12-11')]))).toBe('confirmed');
 		expect(dateStatus(rel('2026-12-24', 'day', [change('2026-12-18', '2026-12-24'), change('2026-12-24', '2026-12-20')]))).toBe('confirmed');
+	});
+});
+
+describe('regionReleases', () => {
+	const r = (country: string): Release => ({ country, releaseType: 'theatrical', date: '2026-03-05', precision: 'day', history: [] });
+
+	it('keeps only the Region', () => {
+		expect(regionReleases([r('US'), r('DE'), r('FR')], 'DE')).toEqual([r('DE')]);
+	});
+
+	it('keeps all when the Region has none', () => {
+		expect(regionReleases([r('US'), r('FR')], 'DE')).toEqual([r('US'), r('FR')]);
 	});
 });

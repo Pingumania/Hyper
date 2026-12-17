@@ -9,7 +9,7 @@
 	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { countdown, formatDate, todayIn } from '#lib/dates.ts';
-	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemQuery, releaseName, seasons } from '#lib/item.ts';
+	import { dateStatus, episodeCode, headerStatus, isWebUrl, itemQuery, regionReleases, releaseName, seasons } from '#lib/item.ts';
 	import { ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
@@ -264,7 +264,7 @@
 							</details>
 						{/each}
 					{:else}
-						{@render releaseRows(item.releases)}
+						{@render releaseRows(item.mediaType === 'movie' ? regionReleases(item.releases, me.data?.region) : item.releases)}
 					{/if}
 				</section>
 			{/if}
