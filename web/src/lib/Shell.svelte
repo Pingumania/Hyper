@@ -59,9 +59,10 @@
 				aria-label="Preferences for {me.data.username}"
 				title="Preferences for {me.data.username}"
 				aria-current={page.url.pathname === '/preferences' ? 'page' : undefined}
-				class="ml-auto flex size-10 shrink-0 items-center justify-center rounded-icon bg-white/8 text-soft hover:bg-white/14 hover:text-ink md:mt-auto md:ml-0 aria-[current=page]:bg-action/30 aria-[current=page]:text-action"
+				class="relative ml-auto flex size-10 shrink-0 items-center justify-center rounded-icon bg-white/8 md:size-12 text-soft hover:bg-white/14 hover:text-ink md:mt-auto md:ml-0 aria-[current=page]:bg-action/30 aria-[current=page]:text-action"
 			>
-				<Icon name="user" size={20} />
+				{#if page.url.pathname === '/preferences'}<span class="absolute top-3 -left-4 hidden h-6 w-1 rounded-full bg-current md:block"></span>{/if}
+				<Icon name="user" size={22} />
 			</a>
 			<button onclick={logout} aria-label="Log out" title="Log out" class="flex size-10 shrink-0 items-center justify-center rounded-icon text-muted md:size-12 hover:bg-raised hover:text-ink">
 				<Icon name="logout" size={22} />
