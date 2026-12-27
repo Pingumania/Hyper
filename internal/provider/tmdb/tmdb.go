@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -217,7 +218,10 @@ var listPaths = map[[2]string]string{
 // listPages is how many pages of 20 Items a Discover list holds.
 const listPages = 3
 
-// List returns the first listPages pages of a Discover list; upcoming = first released or aired after today, by popularity.
+// minUpcomingPopularity is the TMDB popularity below which an upcoming Item is too obscure to list; well-known titles a year away score 4 to 30.
+const minUpcomingPopularity = 3
+
+// List returns the first listPages pages of a Discover list; upcoming = first released or aired after today, by popularity, without obscure Items and those that have no cover.
 func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
 	path, ok := listPaths[[2]string{list, mediaType}]
 	if !ok {
@@ -231,10 +235,15 @@ func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]prov
 		query.Set(dateField+".gte", c.Now().AddDate(0, 0, 1).Format(time.DateOnly))
 		query.Set("sort_by", "popularity.desc")
 	}
+	fetch := listItems[movie]
 	if mediaType == provider.Series {
-		return listItems[series](ctx, c, path, query)
+		fetch = listItems[series]
 	}
-	return listItems[movie](ctx, c, path, query)
+	items, err := fetch(ctx, c, path, query)
+	if list == "upcoming" {
+		items = slices.DeleteFunc(items, func(it provider.Item) bool { return it.Cover == "" || it.Popularity < minUpcomingPopularity })
+	}
+	return items, err
 }
 
 func listItems[T interface{ item() provider.Item }](ctx context.Context, c *Client, path string, query url.Values) ([]provider.Item, error) {

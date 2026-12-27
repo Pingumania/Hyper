@@ -173,7 +173,7 @@ func TestListHandmadeFixtures(t *testing.T) {
 	c := replay(t, "testdata/handmade")
 	c.Now = func() time.Time { return time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC) }
 	for _, tc := range []struct{ list, mediaType, want string }{
-		{"upcoming", provider.Movie, "movie/1001 movie/1002"},
+		{"upcoming", provider.Movie, "movie/1001"},
 		{"popular", provider.Movie, "movie/1011"},
 		{"trending", provider.Movie, "movie/1021"},
 		{"upcoming", provider.Series, "tv/2001"},
@@ -198,9 +198,6 @@ func TestListHandmadeFixtures(t *testing.T) {
 	items, _ := c.List(context.Background(), "upcoming", provider.Movie, "en")
 	if m := items[0]; m.Name != "Upcoming One" || m.Date != "2026-06-19" || m.Precision != provider.Day || m.Cover != "https://image.tmdb.org/t/p/w500/upPoster1.jpg" || m.Popularity != 310.5 {
 		t.Errorf("dated: %+v", m)
-	}
-	if m := items[1]; m.Name != "The Next One" || m.OriginalName != "Le Prochain" || m.Date != "" || m.Precision != provider.TBA || m.Cover != "" {
-		t.Errorf("undated: %+v", m)
 	}
 	series, _ := c.List(context.Background(), "popular", provider.Series, "en")
 	if s := series[0]; s.Name != "Popular Show" || s.OriginalName != "人気番組" || s.Date != "2023-01-05" {
@@ -256,6 +253,25 @@ func TestUpcomingAsksForFutureDates(t *testing.T) {
 		}
 		if got.Get(field) != "2026-07-01" || got.Get("sort_by") != "popularity.desc" {
 			t.Errorf("%s: query %v", mediaType, got)
+		}
+	}
+}
+
+func TestUpcomingSkipsObscureItems(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"results": [{"id": 1, "poster_path": "/a.jpg", "popularity": 3}, {"id": 2, "popularity": 50}, {"id": 3, "poster_path": "/c.jpg", "popularity": 2.9}], "total_pages": 1}`)
+	}))
+	defer srv.Close()
+	c := &tmdb.Client{BaseURL: srv.URL, Token: func(context.Context) (string, error) { return "token", nil }, Now: time.Now}
+	for list, want := range map[string]int{"upcoming": 1, "popular": 3} {
+		for _, mediaType := range []string{provider.Movie, provider.Series} {
+			items, err := c.List(context.Background(), list, mediaType, "en")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(items) != want {
+				t.Errorf("%s %s: %d Items, want %d", list, mediaType, len(items), want)
+			}
 		}
 	}
 }
