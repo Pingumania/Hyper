@@ -1,6 +1,6 @@
 // Mirrors the Go response structs in internal/httpapi.
 
-/** GET /api/me */
+/** GET /api/me; PATCH /api/me {"username": "ada"} renames the user. */
 export interface Me {
 	username: string;
 	role: 'user' | 'admin';
@@ -12,6 +12,12 @@ export interface Me {
 	timeZone: string;
 	/** True once the user created a Feed URL with POST /api/feed. */
 	hasFeed: boolean;
+	/** False for a user who only logs in through OIDC. */
+	hasPassword: boolean;
+	/** Whether PUT /api/me/password {"current"?, "new"} must carry the current password. */
+	needsPassword: boolean;
+	/** URL of the user's picture, empty without one; PUT /api/me/picture {"jpeg": base64} replaces it, DELETE removes it. */
+	picture: string;
 }
 
 /**

@@ -10,17 +10,23 @@ import (
 )
 
 const createSession = `-- name: CreateSession :exec
-INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)
+INSERT INTO sessions (token_hash, user_id, expires_at, recovery) VALUES (?, ?, ?, ?)
 `
 
 type CreateSessionParams struct {
 	TokenHash []byte
 	UserID    int64
 	ExpiresAt int64
+	Recovery  int64
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
-	_, err := q.db.ExecContext(ctx, createSession, arg.TokenHash, arg.UserID, arg.ExpiresAt)
+	_, err := q.db.ExecContext(ctx, createSession,
+		arg.TokenHash,
+		arg.UserID,
+		arg.ExpiresAt,
+		arg.Recovery,
+	)
 	return err
 }
 
@@ -34,7 +40,7 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT users.id, users.oidc_sub, users.username, users.password_hash, users.role, users.disabled, users.region, users.lang, users.time_zone, users.feed_token_hash
+SELECT users.id, users.oidc_sub, users.username, users.password_hash, users.role, users.disabled, users.region, users.lang, users.time_zone, users.feed_token_hash, sessions.recovery
 FROM sessions JOIN users ON users.id = sessions.user_id
 WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.disabled = 0
 `
@@ -44,20 +50,26 @@ type GetSessionUserParams struct {
 	ExpiresAt int64
 }
 
-func (q *Queries) GetSessionUser(ctx context.Context, arg GetSessionUserParams) (User, error) {
+type GetSessionUserRow struct {
+	User     User
+	Recovery int64
+}
+
+func (q *Queries) GetSessionUser(ctx context.Context, arg GetSessionUserParams) (GetSessionUserRow, error) {
 	row := q.db.QueryRowContext(ctx, getSessionUser, arg.TokenHash, arg.ExpiresAt)
-	var i User
+	var i GetSessionUserRow
 	err := row.Scan(
-		&i.ID,
-		&i.OidcSub,
-		&i.Username,
-		&i.PasswordHash,
-		&i.Role,
-		&i.Disabled,
-		&i.Region,
-		&i.Lang,
-		&i.TimeZone,
-		&i.FeedTokenHash,
+		&i.User.ID,
+		&i.User.OidcSub,
+		&i.User.Username,
+		&i.User.PasswordHash,
+		&i.User.Role,
+		&i.User.Disabled,
+		&i.User.Region,
+		&i.User.Lang,
+		&i.User.TimeZone,
+		&i.User.FeedTokenHash,
+		&i.Recovery,
 	)
 	return i, err
 }

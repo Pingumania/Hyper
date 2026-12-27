@@ -51,7 +51,7 @@
 	--font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 }
 
-/* Heading font picked in Preferences (lib/font.ts). */
+/* Heading font picked on the Profile page (lib/font.ts). */
 :root[data-font='sora'] {
 	--font-display: 'Sora', 'Inter', system-ui, sans-serif;
 }

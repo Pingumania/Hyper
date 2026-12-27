@@ -47,6 +47,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 - **Collection:** grid of Item cards.
 - **Collections list:** rows, two across on wide screens.
 - **Item card:** a clear cover in an outlined card, with the title on a dark fade at the bottom of the cover, then a plain grey footer with a badge for Media type and countdown, and buttons. Pointing at it adds a frame in the colours of the cover. The folder button lists the Collections on the cover itself, ticked where the Item is, to add or remove it in place. The same Track button is used everywhere.
+- **Profile:** the user's picture in the rail leads here. A picture card with Log out on the left, Account and Preferences on the right. Username and password open for editing in place.
 - **Item page:** wide backdrop header, main column, facts sidebar.
 
 The style began as [these mockups](https://claude.ai/artifact/WuWuiHW8sUyEiPvK4GGqhT). Where they differ, the app and this page win.

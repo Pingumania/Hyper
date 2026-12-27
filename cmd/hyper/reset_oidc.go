@@ -45,7 +45,7 @@ func resetOIDC(ctx context.Context, sqlDB *sql.DB, getenv func(string) string, p
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "Log in as %s within %s, once, with:\n%s/api/auth/link?%s\n",
+	fmt.Fprintf(out, "Log in as %s within %s, once, with:\n%s/api/auth/link?%s\nThat login can set a new password under Profile without the old one.\n",
 		admin.Username, auth.LinkTTL, publicURL, url.Values{"token": {token}}.Encode())
 	return nil
 }

@@ -70,6 +70,18 @@ func openDB(ctx context.Context, cfg config) (*sql.DB, error) {
 	return sqlDB, nil
 }
 
+// createFirstAdmin creates the env admin unless an enabled admin exists, so a username or password changed in the UI survives a restart.
+func createFirstAdmin(ctx context.Context, q *db.Queries, username, password string) error {
+	_, err := q.GetFirstAdmin(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return auth.EnsureLocalUser(ctx, q, username, password, "admin")
+	}
+	if err != nil {
+		return fmt.Errorf("get first admin: %w", err)
+	}
+	return nil
+}
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("hyper", "err", err)
@@ -98,7 +110,7 @@ func run() error {
 		return resetOIDC(ctx, sqlDB, os.Getenv, cfg.PublicURL, time.Now, os.Stdout)
 	}
 	if cfg.AdminUsername != "" {
-		if err := auth.EnsureLocalUser(ctx, db.New(sqlDB), cfg.AdminUsername, cfg.AdminPassword, "admin"); err != nil {
+		if err := createFirstAdmin(ctx, db.New(sqlDB), cfg.AdminUsername, cfg.AdminPassword); err != nil {
 			return err
 		}
 	}

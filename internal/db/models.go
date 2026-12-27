@@ -138,6 +138,7 @@ type Session struct {
 	TokenHash []byte
 	UserID    int64
 	ExpiresAt int64
+	Recovery  int64
 }
 
 type Setting struct {
@@ -156,4 +157,10 @@ type User struct {
 	Lang          sql.NullString
 	TimeZone      sql.NullString
 	FeedTokenHash []byte
+}
+
+type UserPicture struct {
+	UserID  int64
+	Version string
+	Jpeg    []byte
 }

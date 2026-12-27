@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
 
@@ -23,11 +24,15 @@ import (
 const (
 	CookieName = "hyper_session"
 	SessionTTL = 30 * 24 * time.Hour
+
+	minPassword = 8
 )
 
 var (
-	ErrInvalidLogin = errors.New("invalid username or password")
-	ErrDisabled     = errors.New("this account is disabled; ask an admin to enable it")
+	ErrInvalidLogin  = errors.New("invalid username or password")
+	ErrWrongPassword = errors.New("the current password is wrong")
+	ErrShortPassword = fmt.Errorf("the new password needs at least %d characters", minPassword)
+	ErrDisabled      = errors.New("this account is disabled; ask an admin to enable it")
 )
 
 // argon2id parameters from RFC 9106's second recommended option.
@@ -124,9 +129,13 @@ func (s Sessions) Login(ctx context.Context, username, password string) (*http.C
 
 // Start creates a session for userID and returns its cookie.
 func (s Sessions) Start(ctx context.Context, userID int64) (*http.Cookie, error) {
+	return s.start(ctx, userID, 0)
+}
+
+func (s Sessions) start(ctx context.Context, userID, recovery int64) (*http.Cookie, error) {
 	token := rand.Text()
 	expires := s.Now().Add(SessionTTL)
-	if err := s.Q.CreateSession(ctx, db.CreateSessionParams{TokenHash: hashToken(token), UserID: userID, ExpiresAt: expires.Unix()}); err != nil {
+	if err := s.Q.CreateSession(ctx, db.CreateSessionParams{TokenHash: hashToken(token), UserID: userID, ExpiresAt: expires.Unix(), Recovery: recovery}); err != nil {
 		return nil, fmt.Errorf("start session: %w", err)
 	}
 	return &http.Cookie{
@@ -163,7 +172,7 @@ func (s Sessions) UseLoginLink(w http.ResponseWriter, r *http.Request) {
 		httperr.Internal(w, r, fmt.Errorf("use login link: %w", err))
 		return
 	}
-	c, err := s.Start(r.Context(), userID)
+	c, err := s.start(r.Context(), userID, 1)
 	if err != nil {
 		httperr.Internal(w, r, err)
 		return
@@ -186,8 +195,47 @@ type userKey struct{}
 
 // User returns the user that Require resolved for the request.
 func User(ctx context.Context) db.User {
-	u, _ := ctx.Value(userKey{}).(db.User)
-	return u
+	return current(ctx).User
+}
+
+func current(ctx context.Context) db.GetSessionUserRow {
+	row, _ := ctx.Value(userKey{}).(db.GetSessionUserRow)
+	return row
+}
+
+// NeedsPassword reports whether the logged-in user must give their current password to set a new one.
+func NeedsPassword(ctx context.Context) bool {
+	row := current(ctx)
+	return row.User.PasswordHash.Valid && row.Recovery == 0
+}
+
+// SetPassword gives the logged-in user a new password and ends their other sessions.
+func (s Sessions) SetPassword(r *http.Request, currentPassword, newPassword string) error {
+	ctx, u := r.Context(), User(r.Context())
+	if NeedsPassword(ctx) && !checkPassword(u.PasswordHash.String, currentPassword) {
+		return ErrWrongPassword
+	}
+	if utf8.RuneCountInString(newPassword) < minPassword {
+		return ErrShortPassword
+	}
+	hash, err := HashPassword(newPassword)
+	if err != nil {
+		return err
+	}
+	c, err := r.Cookie(CookieName)
+	if err != nil {
+		return fmt.Errorf("set password: %w", err)
+	}
+	if err := s.Q.DeleteOtherSessions(ctx, db.DeleteOtherSessionsParams{UserID: u.ID, TokenHash: hashToken(c.Value)}); err != nil {
+		return fmt.Errorf("end other sessions: %w", err)
+	}
+	if err := s.Q.SetUserPassword(ctx, db.SetUserPasswordParams{PasswordHash: sql.NullString{String: hash, Valid: true}, ID: u.ID}); err != nil {
+		return fmt.Errorf("set password of user %d: %w", u.ID, err)
+	}
+	if err := s.Q.EndRecovery(ctx, hashToken(c.Value)); err != nil {
+		return fmt.Errorf("end recovery: %w", err)
+	}
+	return nil
 }
 
 // Require serves next only for requests with a valid session and answers 401 otherwise.

@@ -4,10 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"hyper/internal/auth"
 	"hyper/internal/db"
@@ -25,6 +29,12 @@ type Me struct {
 	TimeZone string `json:"timeZone"`
 	// HasFeed is true once the user created a Feed URL.
 	HasFeed bool `json:"hasFeed"`
+	// HasPassword is false for a user who only logs in through OIDC.
+	HasPassword bool `json:"hasPassword"`
+	// NeedsPassword is true when PUT /api/me/password must carry the current password.
+	NeedsPassword bool `json:"needsPassword"`
+	// Picture is the URL of the user's picture, empty without one; it changes with every upload.
+	Picture string `json:"picture"`
 }
 
 func (a API) me(w http.ResponseWriter, r *http.Request) {
@@ -42,7 +52,18 @@ func (a API) writeMe(w http.ResponseWriter, r *http.Request, u db.User) {
 		httperr.Internal(w, r, err)
 		return
 	}
-	writeJSON(w, Me{Username: u.Username, Role: u.Role, Region: region, Language: lang, TimeZone: u.TimeZone.String, HasFeed: u.FeedTokenHash != nil})
+	picture := ""
+	switch version, err := a.Q.GetUserPictureVersion(r.Context(), u.ID); {
+	case err == nil:
+		picture = "/api/me/picture?v=" + version
+	case !errors.Is(err, sql.ErrNoRows):
+		httperr.Internal(w, r, fmt.Errorf("get picture of user %d: %w", u.ID, err))
+		return
+	}
+	writeJSON(w, Me{
+		Username: u.Username, Role: u.Role, Region: region, Language: lang, TimeZone: u.TimeZone.String, HasFeed: u.FeedTokenHash != nil,
+		HasPassword: u.PasswordHash.Valid, NeedsPassword: auth.NeedsPassword(r.Context()), Picture: picture,
+	})
 }
 
 func (a API) region(ctx context.Context, u db.User) (string, error) {
@@ -55,6 +76,7 @@ func (a API) region(ctx context.Context, u db.User) (string, error) {
 var regionPattern = regexp.MustCompile(`^[A-Z]{2}$`)
 
 type mePatch struct {
+	Username *string `json:"username"`
 	Region   *string `json:"region"`
 	Language *string `json:"language"`
 	TimeZone *string `json:"timeZone"`
@@ -68,6 +90,23 @@ func (a API) patchMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := auth.User(r.Context())
+	if p.Username != nil {
+		name := strings.TrimSpace(*p.Username)
+		if name == "" || utf8.RuneCountInString(name) > 64 || strings.ContainsFunc(name, func(c rune) bool { return !unicode.IsPrint(c) }) {
+			http.Error(w, "username must be 1 to 64 printable characters", http.StatusBadRequest)
+			return
+		}
+		err := a.Q.SetUsername(r.Context(), db.SetUsernameParams{Username: name, ID: u.ID})
+		if err != nil && strings.Contains(err.Error(), "users.username") {
+			http.Error(w, "this username is taken", http.StatusConflict)
+			return
+		}
+		if err != nil {
+			httperr.Internal(w, r, fmt.Errorf("set username of user %d: %w", u.ID, err))
+			return
+		}
+		u.Username = name
+	}
 	if p.Region != nil {
 		if !regionPattern.MatchString(*p.Region) {
 			http.Error(w, "region must be a two-letter country code like US", http.StatusBadRequest)

@@ -12,7 +12,7 @@ Self-hosted tracker for movie, series and game release dates. Fast, dark, unclut
 - **Search:** instant, in your Library, a Collection or everywhere.
 - **Discover:** upcoming, popular and trending.
 - **Item page:** every release date, plus everything the provider knows.
-- **Users:** OIDC login, admin and user roles, own Region, Language and Time zone.
+- **Users:** OIDC login, admin and user roles, own picture, username, password, Region, Language and Time zone.
 
 ## How it works
 

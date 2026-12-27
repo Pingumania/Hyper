@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { ApiError, api, meQuery } from '#lib/api/index.ts';
 	import Search from '#lib/Search.svelte';
 	import { scopeFor } from '#lib/search.ts';
@@ -12,7 +11,6 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
 
 	// Add a page to the navigation here.
@@ -25,12 +23,6 @@
 		{ href: '/admin', label: 'Admin', color: 'text-muted', icon: 'preferences', admin: true },
 		{ href: '/about', label: 'About', color: 'text-muted', icon: 'about' }
 	];
-
-	async function logout() {
-		await api.send('POST', '/api/logout');
-		client.clear();
-		goto('/login');
-	}
 </script>
 
 {#if me.data}
@@ -55,18 +47,19 @@
 				</a>
 			{/each}
 			<a
-				href="/preferences"
-				aria-label="Preferences for {me.data.username}"
-				title="Preferences for {me.data.username}"
-				aria-current={page.url.pathname === '/preferences' ? 'page' : undefined}
+				href="/profile"
+				aria-label="Profile of {me.data.username}"
+				title="Profile of {me.data.username}"
+				aria-current={page.url.pathname === '/profile' ? 'page' : undefined}
 				class="relative ml-auto flex size-10 shrink-0 items-center justify-center rounded-icon bg-white/8 md:size-12 text-soft hover:bg-white/14 hover:text-ink md:mt-auto md:ml-0 aria-[current=page]:bg-action/30 aria-[current=page]:text-action"
 			>
-				{#if page.url.pathname === '/preferences'}<span class="absolute top-3 -left-4 hidden h-6 w-1 rounded-full bg-current md:block"></span>{/if}
-				<Icon name="user" size={22} />
+				{#if page.url.pathname === '/profile'}<span class="absolute top-3 -left-4 hidden h-6 w-1 rounded-full bg-current md:block"></span>{/if}
+				{#if me.data.picture}
+					<img src={me.data.picture} alt="" class="size-full rounded-icon hover:opacity-85" />
+				{:else}
+					<Icon name="user" size={22} />
+				{/if}
 			</a>
-			<button onclick={logout} aria-label="Log out" title="Log out" class="flex size-10 shrink-0 items-center justify-center rounded-icon text-muted md:size-12 hover:bg-raised hover:text-ink">
-				<Icon name="logout" size={22} />
-			</button>
 		</nav>
 		<div class="flex min-w-0 flex-1 flex-col">
 			<!-- Discover and Library have their own search in their headers. -->

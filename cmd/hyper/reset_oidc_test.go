@@ -58,6 +58,28 @@ func TestResetOIDC(t *testing.T) {
 	}
 }
 
+func TestLoginLinkSetsAForgottenPassword(t *testing.T) {
+	a := apptest.New(t)
+	a.CreateLocalUser(t, "admin", "forgotten-password", "admin")
+	var out bytes.Buffer
+	if err := resetOIDC(context.Background(), a.DB, func(string) string { return "" }, apptest.PublicURL, a.Clock.Now, &out); err != nil {
+		t.Fatal(err)
+	}
+	path := strings.TrimPrefix(regexp.MustCompile(`https://\S+`).FindString(out.String()), apptest.PublicURL)
+	session := apptest.SessionCookie(a.Do(t, http.MethodGet, path, nil, nil))
+	set := func(password string) int {
+		return a.Do(t, http.MethodPut, "/api/me/password", map[string]string{"new": password}, session).Code
+	}
+
+	if code := set("new-password"); code != http.StatusNoContent {
+		t.Fatalf("status %d", code)
+	}
+	a.Login(t, "admin", "new-password")
+	if code := set("another-password"); code != http.StatusForbidden {
+		t.Errorf("second change without the current password: status %d", code)
+	}
+}
+
 func TestResetOIDCLinkExpires(t *testing.T) {
 	a := apptest.New(t)
 	a.CreateLocalUser(t, "admin", "admin-password", "admin")
