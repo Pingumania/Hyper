@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack as ignoreDeps } from 'svelte';
+	import { untrack as ignoreDeps, type Snippet } from 'svelte';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
 	import { api, meQuery } from '#lib/api/index.ts';
@@ -13,12 +13,15 @@
 	let {
 		queryKey,
 		path,
-		empty
+		empty,
+		children
 	}: {
 		queryKey: readonly unknown[];
 		/** List endpoint; ?offset= and ?limit= are appended. An endpoint answering an array is one page. */
 		path: string;
 		empty: string;
+		/** Shown below the empty text. */
+		children?: Snippet;
 	} = $props();
 
 	const pageSize = 100;
@@ -80,6 +83,7 @@
 	<p class={ui.muted}>Loading…</p>
 {:else if items.length === 0}
 	<p class={ui.muted}>{empty}</p>
+	{@render children?.()}
 {:else}
 	<p class="mb-4 {ui.muted}">{total} {total === 1 ? 'Item' : 'Items'}</p>
 	<div bind:this={listEl} bind:clientWidth={width} class="relative" style:height="{$virtualizer.getTotalSize()}px">

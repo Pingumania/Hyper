@@ -1,5 +1,4 @@
 <script lang="ts" generics="L extends string">
-	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import type { MediaType } from '#lib/api/types.ts';
 	import { mediaPlural, mediaText, mediaTypes, ui } from '#lib/style.ts';
@@ -13,8 +12,7 @@
 		lists,
 		list,
 		type,
-		all,
-		children
+		all
 	}: {
 		title: string;
 		q: string;
@@ -24,8 +22,6 @@
 		type: MediaType | '';
 		/** Offers All besides the Media types. */
 		all: boolean;
-		/** Buttons beside the search field. */
-		children?: Snippet;
 	} = $props();
 
 	const href = (l: L, t: MediaType | '') => `${page.url.pathname}?list=${l}&type=${t}`;
@@ -34,12 +30,11 @@
 
 <header class="mb-5 flex flex-wrap items-center justify-between gap-4">
 	<h1 class={ui.h1}>{title}</h1>
-	<search class="flex flex-1 flex-wrap items-center gap-3">
-		<label class="flex h-11 min-w-56 flex-1 items-center gap-2.5 rounded-row border border-line bg-surface px-3.5 text-muted focus-within:border-action">
+	<search class="min-w-56 flex-1">
+		<label class="flex h-11 items-center gap-2.5 rounded-row border border-line bg-surface px-3.5 text-muted focus-within:border-action">
 			<Icon name="search" size={18} />
 			<input type="search" bind:value={q} aria-label={placeholder} placeholder="{placeholder}…" class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
 		</label>
-		{@render children?.()}
 	</search>
 </header>
 

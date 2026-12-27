@@ -43,7 +43,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 
 - **Every page:** icon rail on the left, a top bar on phones. Search sits above each Collection.
 - **Home:** Next up, then the release calendar beside date changes, then Discover.
-- **Discover and Library:** one header (`BrowseHeader`): title and search on one line, then two switches, then a grid of Item cards. The first switch picks the list: Upcoming / Popular / Trending on Discover, Upcoming / Released on Library. The second picks the Media type and also narrows the search. Search results take the place of the grid.
+- **Discover and Library:** one header (`BrowseHeader`): title and search on one line, then two switches, then a grid of Item cards. The first switch picks the list: Upcoming / Popular / Trending on Discover, Upcoming / Released on Library. The second picks the Media type and also narrows the search. Search results take the place of the grid. Discover is where users find new Items; an empty Upcoming list in the Library links there.
 - **Collection:** grid of Item cards.
 - **Collections list:** rows, two across on wide screens.
 - **Item card:** a clear cover in an outlined card, with the title on a dark fade at the bottom of the cover, then a plain grey footer with a badge for Media type and countdown, and buttons. Pointing at it adds a frame in the colours of the cover. The folder button lists the Collections on the cover itself, ticked where the Item is, to add or remove it in place. The same Track button is used everywhere.

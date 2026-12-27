@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import AddTitle from '#lib/AddTitle.svelte';
 	import BrowseHeader from '#lib/BrowseHeader.svelte';
 	import ItemList from '#lib/ItemList.svelte';
 	import { libraryKey } from '#lib/library.ts';
 	import { searchPath, typeParam } from '#lib/search.ts';
-	import { mediaPlural } from '#lib/style.ts';
+	import { mediaPlural, ui } from '#lib/style.ts';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	const lists = { upcoming: 'Upcoming', released: 'Released' };
 	const list = $derived(page.url.searchParams.get('list') === 'released' ? 'released' : 'upcoming');
@@ -20,9 +20,7 @@
 	const term = $derived(q.trim());
 </script>
 
-<BrowseHeader title="Library" bind:q placeholder="Search your Library" {lists} {list} {type} all>
-	<AddTitle />
-</BrowseHeader>
+<BrowseHeader title="Library" bind:q placeholder="Search your Library" {lists} {list} {type} all />
 
 {#if term}
 	{#key term + type}
@@ -30,6 +28,10 @@
 	{/key}
 {:else}
 	{#key list + type}
-		<ItemList queryKey={libraryKey(list, type)} path="/api/library?list={list}&type={type}" {empty} />
+		<ItemList queryKey={libraryKey(list, type)} path="/api/library?list={list}&type={type}" {empty}>
+			{#if list === 'upcoming'}
+				<a href="/discover?type={type}" class="mt-4 {ui.quiet}"><Icon name="discover" size={20} />Open Discover</a>
+			{/if}
+		</ItemList>
 	{/key}
 {/if}

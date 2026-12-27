@@ -2,7 +2,6 @@
 	import appCss from '../../app.css?raw';
 	import type { DatePrecision, MediaType } from '#lib/api/types.ts';
 	import ItemCard from '#lib/ItemCard.svelte';
-	import AddTitle from '#lib/AddTitle.svelte';
 	import BlurImage from '#lib/BlurImage.svelte';
 	import { mediaLabel, ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -138,7 +137,6 @@
 	<IconButton name="check" label="On" solid />
 	<IconButton name="trash" label="Small" size={36} />
 	<IconButton name="trash" label="Disabled" disabled />
-	<AddTitle />
 </div>
 
 {@render group('Inputs')}
