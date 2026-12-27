@@ -284,6 +284,16 @@ func (c *Cache) Evict(ctx context.Context, capBytes int64) error {
 	return nil
 }
 
+// Clear deletes every cached image; each is fetched again when a user next sees it.
+func (c *Cache) Clear(ctx context.Context) error {
+	q := db.New(c.DB)
+	paths, err := q.ListImagePaths(ctx)
+	if err != nil {
+		return fmt.Errorf("list images: %w", err)
+	}
+	return c.removeAll(ctx, q, paths)
+}
+
 // DeleteItem deletes every cached image of an Item; call it before purging the Item.
 func (c *Cache) DeleteItem(ctx context.Context, itemID int64) error {
 	q := db.New(c.DB)
@@ -291,6 +301,10 @@ func (c *Cache) DeleteItem(ctx context.Context, itemID int64) error {
 	if err != nil {
 		return fmt.Errorf("list item images: %w", err)
 	}
+	return c.removeAll(ctx, q, paths)
+}
+
+func (c *Cache) removeAll(ctx context.Context, q *db.Queries, paths []string) error {
 	for _, p := range paths {
 		if err := c.remove(ctx, q, p); err != nil {
 			return err

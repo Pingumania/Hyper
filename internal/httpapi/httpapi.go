@@ -31,6 +31,8 @@ type API struct {
 	Images   *images.Cache
 	// PublicURL is the external base URL that Feed URLs start with.
 	PublicURL string
+	// Wake makes the sync worker look for due work right away.
+	Wake chan<- struct{}
 }
 
 // Handler returns the /api routes wrapped in the JSON-only and ETag rules.
@@ -70,6 +72,8 @@ func (a API) Handler() http.Handler {
 	authed.Handle("GET /api/settings", requireAdmin(http.HandlerFunc(a.getSettings)))
 	authed.Handle("PATCH /api/settings", requireAdmin(http.HandlerFunc(a.patchSettings)))
 	authed.Handle("POST /api/settings/oidc", requireAdmin(http.HandlerFunc(a.testOIDC)))
+	authed.Handle("GET /api/maintenance", requireAdmin(http.HandlerFunc(a.maintenance)))
+	authed.Handle("POST /api/maintenance/{action}", requireAdmin(http.HandlerFunc(a.maintain)))
 	mux.Handle("/api/", a.Sessions.Require(authed))
 	return requireJSON(etag(mux))
 }

@@ -202,6 +202,19 @@ export interface Setting {
 	env: string;
 }
 
+/** GET /api/maintenance, also returned by POST /api/maintenance/{action} (httpapi.Maintenance). Times are unix seconds; 0 means never. */
+export interface Maintenance {
+	tracked: number;
+	syncedAt: number;
+	/** Tracked Items still waiting for their sync. */
+	libraryDue: number;
+	discoverDue: boolean;
+	imageBytes: number;
+	/** Items nobody tracks, no Discover list holds and no such Item relates to. */
+	leftovers: number;
+	leftoversDue: boolean;
+}
+
 /** POST /api/settings/oidc: open `url` to run the test login; the OIDC settings are saved once it succeeds. */
 export interface OIDCTest {
 	url: string;

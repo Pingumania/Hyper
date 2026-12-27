@@ -40,6 +40,8 @@ type Config struct {
 	DataDir string
 	// SPA is the built front end; nil means the one embedded in the binary.
 	SPA fs.FS
+	// Wake is how the app wakes the sync worker; give it room for one value. Without it the worker keeps to its Tick.
+	Wake chan struct{}
 }
 
 func (cfg Config) images() *images.Cache {
@@ -61,7 +63,7 @@ func (cfg Config) catalog() (*catalog.Catalog, settings.Store) {
 // NewWorker returns the sync worker for the same database and providers as New.
 func NewWorker(cfg Config) *syncer.Syncer {
 	cat, store := cfg.catalog()
-	return &syncer.Syncer{DB: cfg.DB, Catalog: cat, Settings: store, Images: cfg.images(), Now: cfg.Now}
+	return &syncer.Syncer{DB: cfg.DB, Catalog: cat, Settings: store, Images: cfg.images(), Now: cfg.Now, Wake: cfg.Wake}
 }
 
 // New returns the whole app as one handler.
@@ -73,7 +75,7 @@ func New(cfg Config) http.Handler {
 	cal := calendar.Calendar{Q: q, Settings: store, Now: cfg.Now, GameRegion: cat.GameRegion}
 	imgs := cfg.images()
 	mux := http.NewServeMux()
-	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, Images: imgs, PublicURL: cfg.PublicURL}.Handler())
+	mux.Handle("/api/", httpapi.API{Sessions: sessions, Settings: store, OIDC: oidc, Catalog: cat, Q: q, Calendar: cal, Images: imgs, PublicURL: cfg.PublicURL, Wake: cfg.Wake}.Handler())
 	mux.Handle("GET /feed/{token}", feed.Feed{Q: q, Calendar: cal})
 	mux.Handle("GET /images/{item}/{key}", sessions.Require(imgs))
 	mux.Handle("GET /images/{item}/{key}/blur", sessions.Require(imgs))

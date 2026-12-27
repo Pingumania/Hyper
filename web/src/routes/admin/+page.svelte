@@ -6,6 +6,7 @@
 	import type { Setting, User } from '#lib/api/types.ts';
 	import { saveSettings } from '#lib/admin.ts';
 	import { ui } from '#lib/style.ts';
+	import Maintenance from '#lib/Maintenance.svelte';
 	import Alert from '#lib/ui/Alert.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -138,6 +139,7 @@
 								</div>
 							</fieldset>
 						{/each}
+						{#if col === 0}<Maintenance capMB={byKey.get('image_cache_cap_mb')?.value ?? ''} />{/if}
 						</div>
 						{/each}
 					</div>

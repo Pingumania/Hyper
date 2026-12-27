@@ -45,9 +45,11 @@ type Syncer struct {
 	Settings settings.Store
 	Images   *images.Cache
 	Now      func() time.Time
+	// Wake starts a run before the next Tick.
+	Wake <-chan struct{}
 }
 
-// Run calls RunOnce every Tick until ctx ends.
+// Run calls RunOnce every Tick and on every Wake until ctx ends.
 func (s *Syncer) Run(ctx context.Context) {
 	t := time.NewTicker(Tick)
 	defer t.Stop()
@@ -59,6 +61,7 @@ func (s *Syncer) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case <-s.Wake:
 		}
 	}
 }
