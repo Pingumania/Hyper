@@ -41,7 +41,7 @@
 			aria-label="Main"
 		>
 			<a href="/" aria-label="Hyper" title="Hyper" class="flex size-10 shrink-0 items-center justify-center rounded-icon bg-action text-on-accent md:mb-4.5">
-				<Icon name="hourglass" size={22} stroke={2.2} />
+				<Icon name="hourglass" size={22} stroke={1.9} />
 			</a>
 			{#each nav.filter((i) => !i.admin || me.data.role === 'admin') as item (item.href)}
 				<a

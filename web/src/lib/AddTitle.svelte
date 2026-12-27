@@ -24,7 +24,7 @@
 	}));
 </script>
 
-<button type="button" class={ui.primary} onclick={() => dialog?.showModal()}><Icon name="plus" size={16} stroke={2.2} />Add title</button>
+<button type="button" class={ui.primary} onclick={() => dialog?.showModal()}><Icon name="plus" size={16} stroke={1.9} />Add title</button>
 
 <dialog
 	bind:this={dialog}

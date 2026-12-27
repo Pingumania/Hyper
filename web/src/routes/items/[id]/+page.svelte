@@ -227,7 +227,7 @@
 							onclick={() => (picking = !picking)}
 							class="inline-flex size-12 items-center justify-center rounded-icon border border-black text-collection transition-[color,background-color,scale] hover:bg-button-tint motion-safe:active:scale-86 {picking ? 'bg-button-tint' : 'bg-button'}"
 						>
-							<Icon name="collectionAdd" size={28} stroke={2.1} />
+							<Icon name="collectionAdd" size={34} stroke={1.8} />
 						</button>
 						{#if picking}<CollectionPicker id={item.id} name={item.name} onfail={(message) => (failed = message)} onclose={() => (picking = false)} class="absolute top-full left-0 z-30 mt-2 w-64" />{/if}
 					</div>
@@ -275,7 +275,7 @@
 								<a href={m.url} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-1.5 text-sm">
 									<span class="relative flex aspect-video items-center justify-center overflow-hidden rounded-cover bg-raised">
 										{#if m.thumbnail}<span class="absolute inset-0"><BlurImage src={m.thumbnail.url} blurhash={m.thumbnail.blurhash} alt="" class="h-full w-full" /></span>{/if}
-										<span class="relative flex size-12 items-center justify-center rounded-icon bg-on-accent/90"><Icon name="play" /></span>
+										<span class="relative flex size-12 items-center justify-center rounded-icon bg-on-accent/90"><Icon name="play" size={34} /></span>
 									</span>
 									<span>{m.name}{#if m.type}<span class="text-muted"> · {m.type}</span>{/if}</span>
 								</a>
@@ -329,7 +329,7 @@
 					{#each facts as [icon, label, value, color] (label)}
 						<div class="flex min-h-11 items-center gap-3">
 							<dt title={label} class="flex size-9 shrink-0 items-center justify-center rounded-icon bg-current/16 {color}">
-								<span class="sr-only">{label}</span><Icon name={icon} size={18} />
+								<span class="sr-only">{label}</span><Icon name={icon} size={26} />
 							</dt>
 							<dd class="text-sm">{value}</dd>
 						</div>

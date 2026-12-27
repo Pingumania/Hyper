@@ -64,7 +64,7 @@
 
 	<form onsubmit={submit} class="mb-6 flex gap-2">
 		<input bind:value={name} required maxlength="100" placeholder="New Collection name" aria-label="New Collection name" class="min-w-0 flex-1 {ui.field}" />
-		<button disabled={create.isPending} class={ui.primary}><Icon name="plus" size={18} stroke={2.2} />Create</button>
+		<button disabled={create.isPending} class={ui.primary}><Icon name="plus" size={18} stroke={1.9} />Create</button>
 	</form>
 
 	{#if error}
@@ -87,7 +87,7 @@
 							<button type="button" onclick={() => (editing = undefined)} class={ui.quiet}>Cancel</button>
 						</form>
 					{:else}
-						<span class="flex size-9 items-center justify-center rounded-icon bg-raised text-soft"><Icon name="collection" size={18} /></span>
+						<span class="flex size-9 items-center justify-center rounded-icon bg-raised text-soft"><Icon name="collection" size={26} /></span>
 						<a href="/collections/{c.id}" class="flex-1 truncate font-medium text-ink hover:underline">{c.name}</a>
 						<IconButton name="edit" label="Rename {c.name}" size={40} onclick={() => startRename(c)} />
 						<IconButton name="trash" label="Delete {c.name}" size={40} onclick={() => confirmDelete(c)} />

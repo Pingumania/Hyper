@@ -19,5 +19,5 @@
 	style:width="{size}px"
 	style:height="{size}px"
 >
-	<Icon {name} size={Math.round(size / 2)} />
+	<Icon {name} size={2 * Math.round(size * 0.35)} />
 </span>

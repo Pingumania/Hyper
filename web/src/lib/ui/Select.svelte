@@ -35,7 +35,7 @@
 			{@render children()}
 		{:else}
 			<span class="min-w-0 flex-1 truncate text-left">{shown}</span>
-			<span class="text-muted"><Icon name="next" size={16} stroke={2.2} class="rotate-90" /></span>
+			<span class="text-muted"><Icon name="next" size={16} stroke={1.9} class="rotate-90" /></span>
 		{/if}
 	</Select.Trigger>
 	<Select.Portal>
@@ -48,7 +48,7 @@
 						class="flex cursor-pointer items-center justify-between gap-3 rounded-tag px-3 py-2 outline-none data-highlighted:bg-raised"
 					>
 						{o.label}
-						{#if value !== undefined}<span class="text-action {o.value === value ? '' : 'invisible'}"><Icon name="check" size={16} stroke={2.4} /></span>{/if}
+						{#if value !== undefined}<span class="text-action {o.value === value ? '' : 'invisible'}"><Icon name="check" size={16} stroke={2} /></span>{/if}
 					</Select.Item>
 				{/each}
 			</Select.Viewport>

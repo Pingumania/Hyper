@@ -2,7 +2,7 @@
 	import { icons, type IconName } from './icons.ts';
 
 	/** With a label the icon is an image with that name and tooltip; without one it is decoration next to text. */
-	let { name, label, size = 20, stroke = 1.9, class: cls = '' }: { name: IconName; label?: string; size?: number; stroke?: number; class?: string } = $props();
+	let { name, label, size = 20, stroke = 1.6, class: cls = '' }: { name: IconName; label?: string; size?: number; stroke?: number; class?: string } = $props();
 </script>
 
 <svg

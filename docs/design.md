@@ -32,7 +32,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 
 3. **Tint, don't fill.** Put a full-colour icon on a 15–20% tint. Only primary actions, switched-on buttons and countdowns within 14 days are solid.
 4. **Icons before words.** Use an icon with a tooltip and `aria-label`; use text where an icon would be unclear.
-5. **Icons are duotone:** 24 px grid, 1.9 px rounded stroke, 28% fill of the same colour. The add-to-Collection folder is solid.
+5. **Icons are duotone:** 24 px grid, 1.6 px rounded stroke (1.8 to 2 px on buttons and ticks), 28% fill of the same colour. On an icon button or badge the icon is 70% of its size, rounded to even pixels; in the navigation it is 22 px. The add-to-Collection folder is solid.
 6. **Space Grotesk** for titles and big numbers, **Inter** for the rest. Both ship with the app.
 7. **Depth comes from tint, surfaces and film grain.** No shadows or glows, except behind an Item card's title, to keep it readable.
 8. **Show each fact once.**

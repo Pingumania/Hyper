@@ -4,9 +4,10 @@ const ticket = '<path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v2h18v-2a2 2 0 0 1 0-
 const calendar = '<rect x="3" y="5" width="18" height="16" rx="3"/>';
 
 export const icons = {
-	movie: '<rect x="3" y="4" width="18" height="16" rx="3"/>' + line('M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4'),
-	series: '<rect x="3" y="7" width="18" height="13" rx="3"/>' + line('m8 3 4 4 4-4'),
-	game: '<rect x="2" y="7" width="20" height="11" rx="5.5"/>' + line('M7 11v3M5.5 12.5h3') + '<circle cx="16" cy="11.5" r="0.9"/><circle cx="18" cy="13.5" r="0.9"/>',
+	// movie, series and game from Keyline Icons, (c) 2026 Keyline Icons, MIT License: https://github.com/keyline-icons/keyline-icons/blob/main/LICENSE
+	movie: '<rect x="3" y="3" width="18" height="18" rx="3"/>' + line('M8 3v18M16 3v18M3 12h18M3 7.5h5M16 7.5h5M3 16.5h5M16 16.5h5'),
+	series: '<rect x="2" y="8" width="20" height="13" rx="3"/>' + line('m8 3 4 5 4-5'),
+	game: '<circle cx="16" cy="7" r="3"/><rect x="3" y="14" width="18" height="6" rx="2"/>' + line('m14.78 9.74-1.56 3.52'),
 	check: line('m5 12 5 5 9-10'),
 	delayed: '<path d="M12 3 2 20h20z"/>' + line('M12 10v4M12 17h.01'),
 	clock: '<circle cx="12" cy="12" r="9"/>' + line('M12 7v5l3 2'),

@@ -62,7 +62,7 @@
 			{#if picking}<CollectionPicker id={item.id} name={item.name} {onfail} onclose={() => (picking = false)} />{/if}
 			<div class="relative flex h-[41px] items-center gap-1 border-t border-black bg-line px-1">
 				<span class="mr-auto flex h-8 min-w-0 items-center gap-1.5 rounded-control border border-black bg-button pr-3.5 pl-2 text-[13px] font-semibold @max-[200px]:gap-1 @max-[200px]:pr-2.5 @max-[200px]:pl-1.5 @max-[200px]:text-xs @max-[180px]:px-1.5">
-					<span class="flex @max-[180px]:hidden {mediaText[item.mediaType]}"><Icon name={item.mediaType} size={18} label={mediaLabel[item.mediaType]} /></span>
+					<span class="flex @max-[180px]:hidden {mediaText[item.mediaType]}"><Icon name={item.mediaType} size={22} label={mediaLabel[item.mediaType]} /></span>
 					{#if item.removed}
 						<span class="truncate text-error">Removed</span>
 					{:else}
@@ -77,7 +77,7 @@
 					onclick={() => (picking = !picking)}
 					class="inline-flex size-8 shrink-0 items-center justify-center rounded-icon border border-black text-collection transition-[color,background-color,scale] hover:bg-button-tint motion-safe:active:scale-86 {picking ? 'bg-button-tint' : 'bg-button'}"
 				>
-					<Icon name="collectionAdd" size={20} stroke={2.1} />
+					<Icon name="collectionAdd" size={22} stroke={1.8} />
 				</button>
 				<TrackButton {item} {onfail} />
 			</div>

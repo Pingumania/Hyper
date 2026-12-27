@@ -70,7 +70,7 @@
 		{#each collections.data?.items ?? [] as c (c.id)}
 			<button type="button" aria-pressed={holds.has(c.id)} onclick={() => toggle(c.id)} class={row}>
 				<span class="min-w-0 flex-1 truncate">{c.name}</span>
-				<span class="text-collection {holds.has(c.id) ? '' : 'invisible'}"><Icon name="check" size={16} stroke={2.4} /></span>
+				<span class="text-collection {holds.has(c.id) ? '' : 'invisible'}"><Icon name="check" size={16} stroke={2} /></span>
 			</button>
 		{/each}
 		{#if naming}
@@ -80,7 +80,7 @@
 			</form>
 			{#if error}<p class="px-2 pb-1 text-xs text-error">{error}</p>{/if}
 		{:else}
-			<button type="button" onclick={() => (naming = true)} class="{row} text-action"><Icon name="plus" size={16} stroke={2.2} />New Collection…</button>
+			<button type="button" onclick={() => (naming = true)} class="{row} text-action"><Icon name="plus" size={16} stroke={1.9} />New Collection…</button>
 		{/if}
 	</div>
 </div>
