@@ -40,7 +40,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 
 ## Layouts
 
-- **Every page:** icon rail on the left, a top bar on phones. Search sits above the page, except on Library, which has its own.
+- **Every page:** icon rail on the left, a top bar on phones. Search sits above Discover and each Collection; Library has its own in its header.
 - **Home:** Next up, then the release calendar beside date changes, then Discover.
 - **Library and Collections:** grid of Item cards.
 - **Item card:** a clear cover in an outlined card, with the title on a dark fade at the bottom of the cover, then a plain grey footer with a badge for Media type and countdown, and buttons. Pointing at it adds a frame in the colours of the cover. The folder button lists the Collections on the cover itself, ticked where the Item is, to add or remove it in place. The same Track button is used everywhere.

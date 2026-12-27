@@ -5,6 +5,7 @@
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { ApiError, api, meQuery } from '#lib/api/index.ts';
 	import Search from '#lib/Search.svelte';
+	import { scopeFor } from '#lib/search.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
@@ -70,7 +71,7 @@
 		</nav>
 		<div class="flex min-w-0 flex-1 flex-col">
 			<!-- The Library page has its own Library search in its header. -->
-			{#if page.url.pathname !== '/library'}
+			{#if page.url.pathname === '/discover' || scopeFor(page.url.pathname).scope === 'collection'}
 				<header class="px-4 pt-6 md:px-9">
 					<Search />
 				</header>
