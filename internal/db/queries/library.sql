@@ -23,10 +23,10 @@ ON CONFLICT DO NOTHING;
 DELETE FROM collection_items WHERE collection_id = ? AND user_id = ? AND item_id = ?;
 
 -- An Item is Released once the last day its Primary release date can mean has passed; a series never is.
--- list is empty (all), 'upcoming' or 'released'; collection_id 0 means the whole Library.
+-- list is empty (all), 'upcoming' or 'released'; an empty media_type means all; collection_id 0 means the whole Library.
 
 -- name: ListLibraryPage :many
-SELECT id, media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
+SELECT id, x.media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
 FROM (
     SELECT i.id, i.media_type, i.cover, l.added_at, i.removed_at IS NOT NULL AS removed,
         CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
@@ -42,13 +42,13 @@ FROM (
     LEFT JOIN collection_items c ON c.collection_id = p.collection_id AND c.item_id = l.item_id
     WHERE l.user_id = sqlc.arg(user_id) AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
 ) x
-CROSS JOIN (SELECT CAST(sqlc.arg(today) AS TEXT) AS today, CAST(sqlc.arg(list) AS TEXT) AS list) q
-WHERE q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
+CROSS JOIN (SELECT CAST(sqlc.arg(today) AS TEXT) AS today, CAST(sqlc.arg(list) AS TEXT) AS list, CAST(sqlc.arg(media_type) AS TEXT) AS media_type) q
+WHERE (q.media_type = '' OR x.media_type = q.media_type) AND (q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
         WHEN 'day' THEN x.primary_date
         WHEN 'month' THEN date(x.primary_date, 'start of month', '+1 month', '-1 day')
         WHEN 'quarter' THEN date(x.primary_date, 'start of month', '+3 months', '-1 day')
         WHEN 'year' THEN date(x.primary_date, 'start of year', '+1 year', '-1 day')
-    END <= q.today)
+    END <= q.today))
 ORDER BY
     CASE q.list WHEN 'upcoming' THEN x.primary_date = '' END,
     CASE q.list WHEN 'upcoming' THEN x.primary_date END,

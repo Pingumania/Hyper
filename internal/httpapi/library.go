@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"hyper/internal/auth"
+	"hyper/internal/calendar"
 	"hyper/internal/db"
 	"hyper/internal/httperr"
 )
@@ -236,11 +237,16 @@ func (a API) collectionItems(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// listItems serves a Library or Collection page; ?list=upcoming|released narrows it, otherwise newest tracked first.
+// listItems serves a Library or Collection page; ?list=upcoming|released and ?type=movie|series|game narrow it, otherwise newest tracked first.
 func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int64) {
 	list := r.URL.Query().Get("list")
 	if list != "" && list != "upcoming" && list != "released" {
 		http.Error(w, "list must be upcoming or released", http.StatusBadRequest)
+		return
+	}
+	mediaType := r.URL.Query().Get("type")
+	if !calendar.ValidMediaType(mediaType) {
+		http.Error(w, "type must be movie, series or game", http.StatusBadRequest)
 		return
 	}
 	off, lim, ok := page(w, r)
@@ -254,7 +260,7 @@ func (a API) listItems(w http.ResponseWriter, r *http.Request, collectionID int6
 	}
 	p := db.ListLibraryPageParams{
 		Region: v.region, CollectionID: collectionID, Lang: v.lang, InstanceLang: v.instanceLang, UserID: v.userID,
-		Today: a.Calendar.Today(auth.User(r.Context())), List: list, Off: off, Lim: lim,
+		Today: a.Calendar.Today(auth.User(r.Context())), List: list, MediaType: mediaType, Off: off, Lim: lim,
 	}
 	rows, err := a.Q.ListLibraryPage(r.Context(), p)
 	if err != nil {

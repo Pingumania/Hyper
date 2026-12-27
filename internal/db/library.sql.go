@@ -160,7 +160,7 @@ func (q *Queries) ListItemCollections(ctx context.Context, arg ListItemCollectio
 
 const listLibraryPage = `-- name: ListLibraryPage :many
 
-SELECT id, media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
+SELECT id, x.media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
 FROM (
     SELECT i.id, i.media_type, i.cover, l.added_at, i.removed_at IS NOT NULL AS removed,
         CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
@@ -176,19 +176,19 @@ FROM (
     LEFT JOIN collection_items c ON c.collection_id = p.collection_id AND c.item_id = l.item_id
     WHERE l.user_id = ?5 AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
 ) x
-CROSS JOIN (SELECT CAST(?6 AS TEXT) AS today, CAST(?7 AS TEXT) AS list) q
-WHERE q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
+CROSS JOIN (SELECT CAST(?6 AS TEXT) AS today, CAST(?7 AS TEXT) AS list, CAST(?8 AS TEXT) AS media_type) q
+WHERE (q.media_type = '' OR x.media_type = q.media_type) AND (q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
         WHEN 'day' THEN x.primary_date
         WHEN 'month' THEN date(x.primary_date, 'start of month', '+1 month', '-1 day')
         WHEN 'quarter' THEN date(x.primary_date, 'start of month', '+3 months', '-1 day')
         WHEN 'year' THEN date(x.primary_date, 'start of year', '+1 year', '-1 day')
-    END <= q.today)
+    END <= q.today))
 ORDER BY
     CASE q.list WHEN 'upcoming' THEN x.primary_date = '' END,
     CASE q.list WHEN 'upcoming' THEN x.primary_date END,
     CASE q.list WHEN 'released' THEN x.primary_date END DESC,
     x.added_at DESC, x.id
-LIMIT ?9 OFFSET ?8
+LIMIT ?10 OFFSET ?9
 `
 
 type ListLibraryPageParams struct {
@@ -199,6 +199,7 @@ type ListLibraryPageParams struct {
 	UserID       int64
 	Today        string
 	List         string
+	MediaType    string
 	Off          int64
 	Lim          int64
 }
@@ -215,7 +216,7 @@ type ListLibraryPageRow struct {
 }
 
 // An Item is Released once the last day its Primary release date can mean has passed; a series never is.
-// list is empty (all), 'upcoming' or 'released'; collection_id 0 means the whole Library.
+// list is empty (all), 'upcoming' or 'released'; an empty media_type means all; collection_id 0 means the whole Library.
 func (q *Queries) ListLibraryPage(ctx context.Context, arg ListLibraryPageParams) ([]ListLibraryPageRow, error) {
 	rows, err := q.db.QueryContext(ctx, listLibraryPage,
 		arg.Region,
@@ -225,6 +226,7 @@ func (q *Queries) ListLibraryPage(ctx context.Context, arg ListLibraryPageParams
 		arg.UserID,
 		arg.Today,
 		arg.List,
+		arg.MediaType,
 		arg.Off,
 		arg.Lim,
 	)

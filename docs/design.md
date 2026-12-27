@@ -43,7 +43,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 
 - **Every page:** icon rail on the left, a top bar on phones. Search sits above Discover and each Collection; Library has its own in its header.
 - **Home:** Next up, then the release calendar beside date changes, then Discover.
-- **Library and each Collection:** grid of Item cards.
+- **Library and each Collection:** grid of Item cards. Library has two switches above it: Upcoming / Released, and All / Movies / Series / Games. The Media type switch also narrows the Library search.
 - **Collections list:** rows, two across on wide screens.
 - **Item card:** a clear cover in an outlined card, with the title on a dark fade at the bottom of the cover, then a plain grey footer with a badge for Media type and countdown, and buttons. Pointing at it adds a frame in the colours of the cover. The folder button lists the Collections on the cover itself, ticked where the Item is, to add or remove it in place. The same Track button is used everywhere.
 - **Item page:** wide backdrop header, main column, facts sidebar.

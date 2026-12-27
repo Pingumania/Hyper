@@ -1,11 +1,11 @@
 import { queryOptions, type InfiniteData, type QueryClient, type QueryKey } from '@tanstack/svelte-query';
 import { getAll, type Client } from './api/client.ts';
-import type { Collection, ItemSummary, Page } from './api/types.ts';
+import type { Collection, ItemSummary, MediaType, Page } from './api/types.ts';
 
 /** '' is the whole list, newest tracked first. */
 export type List = '' | 'upcoming' | 'released';
 
-export const libraryKey = (list: List) => ['library', list] as const;
+export const libraryKey = (list: List, type: MediaType | '' = '') => ['library', list, type] as const;
 export const collectionKey = (id: number, list: List = '') => ['collection', id, list] as const;
 export const collectionsKey = ['collections'] as const;
 

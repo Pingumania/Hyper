@@ -206,6 +206,37 @@ func TestLibrarySplitsIntoUpcomingAndReleased(t *testing.T) {
 	}
 }
 
+func TestLibraryFiltersByMediaType(t *testing.T) {
+	a := apptest.New(t) // today is 2026-06-01
+	c := a.LoginAdmin(t)
+	track(t, a, c, "/api/library",
+		dated("movie/1", "Old Film", provider.Movie, "2001-01-01", provider.Day),
+		dated("movie/2", "New Film", provider.Movie, "2027-01-01", provider.Day),
+		dated("tv/1", "Old Show", provider.Series, "2001-01-01", provider.Day),
+		dated("game/1", "New Game", provider.Game, "2027-02-01", provider.Day),
+	)
+
+	for query, want := range map[string]string{
+		"type=movie":                "[New Film Old Film]",
+		"list=upcoming&type=movie":  "[New Film]",
+		"list=released&type=movie":  "[Old Film]",
+		"list=upcoming&type=series": "[Old Show]",
+		"list=released&type=series": "[]",
+		"list=upcoming&type=game":   "[New Game]",
+		"list=upcoming&type=":       "[Old Show New Film New Game]",
+	} {
+		if got := names(items(t, a, c, "/api/library?"+query)); got != want {
+			t.Errorf("%s: got %s, want %s", query, got, want)
+		}
+	}
+	if got := items(t, a, c, "/api/library?type=movie&limit=1"); got.Total != 2 {
+		t.Errorf("movie total %d", got.Total)
+	}
+	if res := a.Do(t, "GET", "/api/library?type=book", nil, c); res.Code != http.StatusBadRequest {
+		t.Errorf("bad type: status %d", res.Code)
+	}
+}
+
 func TestListsArePaged(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)

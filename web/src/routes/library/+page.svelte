@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import type { MediaType } from '#lib/api/types.ts';
 	import AddTitle from '#lib/AddTitle.svelte';
 	import ItemList from '#lib/ItemList.svelte';
 	import { libraryKey } from '#lib/library.ts';
 	import { searchPath } from '#lib/search.ts';
-	import { ui } from '#lib/style.ts';
+	import { mediaText, ui } from '#lib/style.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	const list = $derived(page.url.searchParams.get('list') === 'released' ? 'released' : 'upcoming');
@@ -12,6 +13,20 @@
 		{ list: 'upcoming', label: 'Upcoming' },
 		{ list: 'released', label: 'Released' }
 	];
+	const types: { type: MediaType | ''; label: string }[] = [
+		{ type: '', label: 'All' },
+		{ type: 'movie', label: 'Movies' },
+		{ type: 'series', label: 'Series' },
+		{ type: 'game', label: 'Games' }
+	];
+	const selected = $derived(types.find((t) => t.type === page.url.searchParams.get('type')) ?? types[0]);
+	const type = $derived(selected.type);
+	const things = $derived(type ? selected.label.toLowerCase() : 'Items');
+	const empty = $derived.by(() => {
+		if (list === 'upcoming') return type ? `No upcoming ${things} in your Library.` : 'Nothing upcoming in your Library. Track an Item to see it here.';
+		return type === 'series' ? 'A series is never Released. Tracked series are under Upcoming.' : `No Released ${things} in your Library yet.`;
+	});
+
 	let q = $state('');
 	const term = $derived(q.trim());
 </script>
@@ -27,22 +42,33 @@
 	</div>
 </header>
 
-{#if term}
-	{#key term}
-		<ItemList queryKey={['library', 'search', term]} path={searchPath(term, { scope: 'library' }, '', true)} empty="No Items in your Library match “{term}”." />
-	{/key}
-{:else}
-	<nav class="mb-6 {ui.segmented}" aria-label="Library views">
-		{#each views as v (v.list)}
-			<a href="/library?list={v.list}" aria-current={list === v.list ? 'page' : undefined} class={ui.segment}>{v.label}</a>
+<div class="mb-6 flex flex-wrap gap-3">
+	{#if !term}
+		<nav class={ui.segmented} aria-label="Library views">
+			{#each views as v (v.list)}
+				<a href="/library?list={v.list}&type={type}" aria-current={list === v.list ? 'page' : undefined} class={ui.segment}>{v.label}</a>
+			{/each}
+		</nav>
+	{/if}
+	<nav class={ui.segmented} aria-label="Media type">
+		{#each types as t (t.type)}
+			<a href="/library?list={list}&type={t.type}" aria-current={type === t.type ? 'page' : undefined} class="{ui.segment} gap-2">
+				{#if t.type}<span class={mediaText[t.type]}><Icon name={t.type} size={20} /></span>{/if}{t.label}
+			</a>
 		{/each}
 	</nav>
+</div>
 
-	{#key list}
+{#if term}
+	{#key term + type}
+		<ItemList queryKey={['library', 'search', term, type]} path={searchPath(term, { scope: 'library' }, type, true)} empty="No {things} in your Library match “{term}”." />
+	{/key}
+{:else}
+	{#key list + type}
 		<ItemList
-			queryKey={libraryKey(list)}
-			path="/api/library?list={list}"
-			empty={list === 'upcoming' ? 'Nothing upcoming in your Library. Track an Item to see it here.' : 'No Released Items in your Library yet.'}
+			queryKey={libraryKey(list, type)}
+			path="/api/library?list={list}&type={type}"
+			{empty}
 		/>
 	{/key}
 {/if}
