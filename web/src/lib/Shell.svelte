@@ -18,8 +18,7 @@
 	// Add a page to the navigation here.
 	// Colour marks the kind of page: browsing, the user's own Items, or settings.
 	const nav: { href: string; label: string; icon: IconName; color: string; admin?: boolean }[] = [
-		{ href: '/', label: 'Home', color: 'text-action', icon: 'home' },
-		{ href: '/calendar', label: 'Calendar', color: 'text-action', icon: 'calendar' },
+		{ href: '/', label: 'Calendar', color: 'text-action', icon: 'calendar' },
 		{ href: '/discover', label: 'Discover', color: 'text-action', icon: 'discover' },
 		{ href: '/library', label: 'Library', color: 'text-tracked', icon: 'library' },
 		{ href: '/collections', label: 'Collections', color: 'text-collection', icon: 'collection' },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry } from './api/types.ts';
-import { entryLabel, feedUrl, monthGrid, shiftMonth, today } from './calendar.ts';
+import { calendarGroups, entryLabel, feedUrl, monthGrid, shiftMonth, today } from './calendar.ts';
 
 function entry(name: string, date: string, precision: CalendarEntry['precision'] = 'day'): CalendarEntry {
 	return { itemId: 1, mediaType: 'movie', name, country: '', releaseType: '', date, precision, cover: '', coverBlurhash: '' };
@@ -58,5 +58,54 @@ describe('feedUrl', () => {
 	it('adds the media type filter', () => {
 		expect(feedUrl('https://h.example/feed/abc', '')).toBe('https://h.example/feed/abc');
 		expect(feedUrl('https://h.example/feed/abc', 'game')).toBe('https://h.example/feed/abc?type=game');
+	});
+});
+
+describe('calendarGroups', () => {
+	it('puts the next 7 days first, then months in Agenda order, then Later, one row per Item and date', () => {
+		const e = (itemId: number, date: string, more: Partial<CalendarEntry> = {}): CalendarEntry => ({ ...entry(`Item ${itemId}`, date), itemId, ...more });
+		const got = calendarGroups(
+			{
+				entries: [
+					e(7, '2026-12-01', { precision: 'month' }),
+					e(1, '2026-12-19', { mediaType: 'game', platform: 'PC' }),
+					e(1, '2026-12-19', { mediaType: 'game', platform: 'PS5' }),
+					e(8, '2026-12-20', { mediaType: 'series', season: 2, episode: 1 }),
+					e(3, '2027-01-01', { precision: 'month' }),
+					e(2, '2027-01-08', { releaseType: 'digital' })
+				],
+				later: [e(4, '2027-01-01', { precision: 'quarter' }), e(5, '2027-01-01', { precision: 'year' }), e(6, '', { precision: 'tba' })]
+			},
+			'2026-12-12'
+		);
+		expect(got.map((g) => [g.label, g.rows.map((r) => [r.entry.itemId, r.day, r.weekday, r.where])])).toEqual([
+			['Next 7 days', [[1, '19', 'Sat', 'PC · PS5']]],
+			[
+				'December 2026',
+				[
+					[7, 'Dec', '', ''],
+					[8, '20', 'Sun', 'S02E01']
+				]
+			],
+			[
+				'January 2027',
+				[
+					[3, 'Jan', '', ''],
+					[2, '8', 'Fri', 'Digital']
+				]
+			],
+			[
+				'Later',
+				[
+					[4, 'Q1', '', ''],
+					[5, '2027', '', ''],
+					[6, 'TBA', '', '']
+				]
+			]
+		]);
+	});
+
+	it('leaves out empty groups', () => {
+		expect(calendarGroups({ entries: [], later: [] }, '2026-12-12')).toEqual([]);
 	});
 });

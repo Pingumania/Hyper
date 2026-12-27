@@ -1,116 +1,163 @@
 <script lang="ts">
-	import { createQuery } from '@tanstack/svelte-query';
+	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
-	import type { Agenda, ChangeGroup, MediaType } from '#lib/api/types.ts';
-	import CoverGrid from '#lib/ui/CoverGrid.svelte';
+	import type { Agenda, CalendarEntry, ChangeGroup, Feed, MediaType } from '#lib/api/types.ts';
 	import BlurImage from '#lib/BlurImage.svelte';
+	import { calendarGroups, entryLabel, feedUrl, monthGrid, shiftMonth, today } from '#lib/calendar.ts';
 	import { releaseLabel } from '#lib/changes.ts';
-	import { formatDate, todayIn } from '#lib/dates.ts';
-	import { discoverQuery } from '#lib/discover.ts';
-	import { calendarGroups, discoverUpcoming, headline, nextUp } from '#lib/home.ts';
+	import { formatDate } from '#lib/dates.ts';
 	import { dateStatus } from '#lib/item.ts';
-	import ItemCard from '#lib/ItemCard.svelte';
-	import { mediaLabel, ui } from '#lib/style.ts';
+	import { mediaLabel, mediaPlural, mediaText, mediaTypes, ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Countdown from '#lib/ui/Countdown.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 	import MediaBadge from '#lib/ui/MediaBadge.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
+	const client = useQueryClient();
 	const me = createQuery(() => meQuery);
-	const today = $derived(todayIn(me.data?.timeZone || undefined));
+	const now = $derived(today(me.data?.timeZone ?? ''));
 
-	const agendaQuery = (type: MediaType | '') => ({
-		queryKey: ['calendar', 'agenda', type],
-		queryFn: () => api.get<Agenda>('/api/calendar/agenda' + (type ? '?type=' + type : ''))
-	});
-	const agenda = createQuery(() => agendaQuery(''));
+	const views = ['agenda', 'month', 'year'] as const;
+	const types: (MediaType | '')[] = ['', ...mediaTypes];
+	const typeName = (t: MediaType | '') => (t ? mediaPlural[t] : 'All');
+	const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+	const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+	let view = $state<(typeof views)[number]>('agenda');
 	let type = $state<MediaType | ''>('');
-	const filtered = createQuery(() => agendaQuery(type));
-	const changes = createQuery(() => ({ queryKey: ['changes'], queryFn: () => api.get<ChangeGroup[]>('/api/changes') }));
-	const mediaTypes: MediaType[] = ['movie', 'series', 'game'];
-	const discover = mediaTypes.map((t) => createQuery(() => discoverQuery(api, 'upcoming', t)));
+	let month = $state('');
+	const shownMonth = $derived(month || now.slice(0, 7));
+	const year = $derived(shownMonth.slice(0, 4));
 
-	const next = $derived(nextUp(agenda.data?.entries ?? [], today));
-	const groups = $derived(calendarGroups(filtered.data ?? { entries: [], later: [] }));
-	const counts = $derived(headline(agenda.data?.entries ?? [], changes.data ?? [], today));
+	const typeParam = $derived(type ? '&type=' + type : '');
+	const monthQ = createQuery(() => ({
+		queryKey: ['calendar', 'month', shownMonth, type],
+		queryFn: () => api.get<CalendarEntry[]>(`/api/calendar/month?month=${shownMonth}${typeParam}`),
+		enabled: view === 'month'
+	}));
+	const yearQ = createQuery(() => ({
+		queryKey: ['calendar', 'year', year, type],
+		queryFn: () => api.get<CalendarEntry[]>(`/api/calendar/year?year=${year}${typeParam}`),
+		enabled: view === 'year'
+	}));
+	const agendaQ = createQuery(() => ({
+		queryKey: ['calendar', 'agenda', type],
+		queryFn: () => api.get<Agenda>('/api/calendar/agenda' + (type ? '?type=' + type : '')),
+		enabled: view === 'agenda'
+	}));
+	const current = $derived(view === 'month' ? monthQ : view === 'year' ? yearQ : agendaQ);
+	const grid = $derived(monthGrid(shownMonth, monthQ.data ?? []));
+	const groups = $derived(calendarGroups(agendaQ.data ?? { entries: [], later: [] }, now));
+
+	const changes = createQuery(() => ({
+		queryKey: ['changes'],
+		queryFn: () => api.get<ChangeGroup[]>('/api/changes'),
+		enabled: view === 'agenda'
+	}));
 	const recent = $derived((changes.data ?? []).slice(0, 5));
-	const suggestions = $derived(discoverUpcoming(discover.map((q) => q.data ?? []), today));
 
-	let failed = $state('');
+	let feed = $state('');
+	let feedType = $state<MediaType | ''>('');
+	let copied = $state(false);
+	const newFeed = createMutation(() => ({
+		mutationFn: () => api.send<Feed>('POST', '/api/feed'),
+		onSuccess: (f: Feed) => {
+			feed = f.url;
+			copied = false;
+			client.invalidateQueries({ queryKey: meQuery.queryKey });
+		}
+	}));
+	const hasFeed = $derived(!!feed || !!me.data?.hasFeed);
+	const shownFeed = $derived(feed && feedUrl(feed, feedType));
 
-	const filters: { type: MediaType | ''; label: string }[] = [
-		{ type: '', label: 'All' },
-		{ type: 'movie', label: 'Movies' },
-		{ type: 'series', label: 'Series' },
-		{ type: 'game', label: 'Games' }
-	];
-	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+	async function copy() {
+		await navigator.clipboard.writeText(shownFeed);
+		copied = true;
+	}
+
+	function monthTitle(m: string) {
+		return `${monthNames[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+	}
 </script>
 
-<div class="flex flex-col gap-9">
-	<header class="flex flex-col gap-1.5">
-		<h1 class={ui.h1}>Coming up</h1>
-		{#if agenda.data && changes.data}
-			<p class="text-[15px] text-muted">
-				{plural(counts.soon, 'Release')} in the next 7 days · {plural(counts.changed, 'Item')} with date changes this week
-			</p>
-		{/if}
-	</header>
+{#snippet entryLink(e: CalendarEntry, showDate: boolean)}
+	<a href="/items/{e.itemId}" class="flex min-w-0 items-center gap-1.5 rounded-tag px-1 py-0.5 hover:bg-raised" title={entryLabel(e)}>
+		<MediaBadge type={e.mediaType} size={20} />
+		{#if showDate}<span class="shrink-0 text-muted tabular-nums">{formatDate(e.date, e.precision)}</span>{/if}
+		<span class="truncate">{entryLabel(e)}</span>
+	</a>
+{/snippet}
 
-	<section class="flex flex-col gap-4" aria-labelledby="next-up">
-		<h2 id="next-up" class={ui.h2}>Next up</h2>
-		{#if agenda.error}
-			<Alert>{agenda.error.message}</Alert>
-		{:else if agenda.data && next.length === 0}
-			<p class={ui.muted}>No exact release dates ahead in your Library. Track an Item to see it here.</p>
-		{/if}
-		<ul class="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
-			{#each next as n (n.entry.itemId)}
-				<li>
-					<a href="/items/{n.entry.itemId}" class="group flex gap-4 rounded-row bg-surface p-4 hover:bg-raised">
-						<span class="block h-[126px] w-[84px] shrink-0 overflow-hidden rounded-tag bg-raised">
-							{#if n.entry.cover}<BlurImage src={n.entry.cover} blurhash={n.entry.coverBlurhash} alt="" class="h-full w-full" />{/if}
-						</span>
-						<span class="flex min-w-0 flex-1 flex-col gap-1.5">
-							<MediaBadge type={n.entry.mediaType} size={28} />
-							<span class="truncate font-semibold group-hover:underline" title={n.entry.name}>{n.entry.name}</span>
-							<span class="mt-0.5 flex items-baseline gap-2 {n.days <= 14 ? 'text-action' : 'text-ink'}">
-								{#if n.days === 0}
-									<span class="font-display text-[34px] leading-none font-semibold">Today</span>
-								{:else}
-									<span class="font-display text-[34px] leading-none font-semibold tabular-nums">{n.days}</span>
-									<span class="text-sm">{n.days === 1 ? 'day' : 'days'}</span>
-								{/if}
-							</span>
-							<span class="text-[13px] text-muted">{formatDate(n.entry.date, 'day')}</span>
-							{#if n.where}<span class="truncate text-xs text-muted">{n.where}</span>{/if}
-						</span>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</section>
+<h1 class="mb-5 {ui.h1}">Calendar</h1>
 
-	<div class="flex flex-wrap items-start gap-8">
-		<section class="flex min-w-0 flex-[999_1_520px] flex-col gap-4" aria-labelledby="release-calendar">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<h2 id="release-calendar" class={ui.h2}>Release calendar</h2>
-				<div role="group" aria-label="Media type" class={ui.segmented}>
-					{#each filters as f (f.type)}
-						<button type="button" aria-pressed={type === f.type} onclick={() => (type = f.type)} class={ui.segment}>{f.label}</button>
-					{/each}
-				</div>
+<div class="mb-6 flex flex-wrap items-center gap-3">
+	<div role="group" aria-label="View" class={ui.segmented}>
+		{#each views as v (v)}
+			<button onclick={() => (view = v)} aria-pressed={view === v} class="{ui.segment} capitalize">{v}</button>
+		{/each}
+	</div>
+	<div role="group" aria-label="Media type" class={ui.segmented}>
+		{#each types as t (t)}
+			<button onclick={() => (type = t)} aria-pressed={type === t} class="{ui.segment} gap-2">
+				{#if t}<span class={mediaText[t]}><Icon name={t} size={20} /></span>{/if}{typeName(t)}
+			</button>
+		{/each}
+	</div>
+	{#if view !== 'agenda'}
+		{@const step = view === 'month' ? 1 : 12}
+		<div class="flex flex-wrap items-center gap-2 md:ml-auto">
+			<IconButton name="prev" label="Previous {view}" size={40} onclick={() => (month = shiftMonth(shownMonth, -step))} />
+			<span class="min-w-36 text-center font-display text-lg font-semibold">{view === 'month' ? monthTitle(shownMonth) : year}</span>
+			<IconButton name="next" label="Next {view}" size={40} onclick={() => (month = shiftMonth(shownMonth, step))} />
+			<button onclick={() => (month = '')} class={ui.quiet}>Today</button>
+		</div>
+	{/if}
+</div>
+
+{#if current.error}
+	<Alert>{current.error.message}</Alert>
+{:else if view === 'month' && monthQ.data}
+	{#each grid.banners as e (e.itemId + entryLabel(e))}
+		<div class="mb-1.5 rounded-row bg-surface px-2 py-1.5 text-sm">{@render entryLink(e, false)}</div>
+	{/each}
+	<div class="grid grid-cols-7 gap-px overflow-hidden rounded-panel bg-raised text-sm">
+		{#each weekdays as d (d)}
+			<div class="bg-surface px-2 py-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{d}</div>
+		{/each}
+		{#each grid.weeks.flat() as d (d.date)}
+			<div class="min-h-24 min-w-0 bg-ground p-1 {d.inMonth ? '' : 'opacity-40'}">
+				<div class="mb-1 px-1 font-display text-sm {d.date === now ? 'font-bold text-action' : 'text-muted'}">{d.day}</div>
+				{#each d.entries as e (e.itemId + entryLabel(e))}
+					{@render entryLink(e, false)}
+				{/each}
 			</div>
-			{#if filtered.error}
-				<Alert>{filtered.error.message}</Alert>
-			{:else if filtered.data && groups.length === 0}
-				<p class={ui.muted}>Nothing upcoming in your Library.</p>
-			{/if}
+		{/each}
+	</div>
+{:else if view === 'year' && yearQ.data}
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4">
+		{#each monthNames as name, i (name)}
+			{@const m = `${year}-${String(i + 1).padStart(2, '0')}`}
+			{@const es = yearQ.data.filter((e) => e.date.startsWith(m))}
+			<section class={ui.panel}>
+				<h2 class="mb-2 font-display font-semibold"><button onclick={() => ((month = m), (view = 'month'))} class="hover:text-action">{name}</button></h2>
+				{#each es as e (e.itemId + entryLabel(e) + e.date)}
+					<div class="text-sm">{@render entryLink(e, true)}</div>
+				{:else}
+					<p class={ui.muted}>No Releases</p>
+				{/each}
+			</section>
+		{/each}
+	</div>
+{:else if view === 'agenda' && agendaQ.data}
+	<div class="flex flex-wrap items-start gap-8">
+		<div class="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
 			{#each groups as g (g.label)}
 				<div class="flex flex-col gap-1">
-					<h3 class="border-b border-line py-2 font-sans text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">{g.label}</h3>
+					<h2 class="border-b border-line py-2 font-sans text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">{g.label}</h2>
 					<ul>
 						{#each g.rows as r (`${r.entry.itemId} ${r.entry.date} ${r.entry.precision}`)}
 							<li>
@@ -126,14 +173,19 @@
 										<span class="truncate text-sm font-medium">{r.entry.name}</span>
 										<span class="truncate text-xs text-muted">{[mediaLabel[r.entry.mediaType], r.where].filter(Boolean).join(' · ')}</span>
 									</span>
-									<Countdown date={r.entry.date} precision={r.entry.precision} {today} />
+									<Countdown date={r.entry.date} precision={r.entry.precision} today={now} />
 								</a>
 							</li>
 						{/each}
 					</ul>
 				</div>
+			{:else}
+				<div>
+					<p class={ui.muted}>Nothing upcoming in your Library. Track an Item to see it here.</p>
+					<a href="/discover?type={type}" class="mt-4 {ui.quiet}"><Icon name="discover" size={20} />Open Discover</a>
+				</div>
 			{/each}
-		</section>
+		</div>
 
 		<aside aria-labelledby="date-changes" class="flex min-w-0 flex-[1_1_300px] flex-col gap-4 {ui.panel}">
 			<div class="flex items-baseline justify-between gap-2">
@@ -171,20 +223,27 @@
 			{/each}
 		</aside>
 	</div>
+{/if}
 
-	<section class="flex flex-col gap-4" aria-labelledby="discover-upcoming">
-		<div class="flex flex-col gap-1">
-			<h2 id="discover-upcoming" class={ui.h2}>Discover upcoming</h2>
-			<p class="text-[13px] text-muted">Not tracked yet, releasing in the next 3 months</p>
+<section class="mt-10 {ui.panel}">
+	<h2 class="mb-1.5 flex items-center gap-2.5 {ui.h2}"><span class="text-action"><Icon name="feed" /></span>Feed</h2>
+	<p class="mb-4 {ui.muted}">
+		Subscribe to your Feed in any calendar app to see the day-precision Releases of your Library. Hyper shows the URL only once; a new URL revokes
+		the earlier one.
+	</p>
+	{#if shownFeed}
+		<Select value={feedType} onchange={(v) => (feedType = v)} label="Feed media type" options={types.map((t) => ({ value: t, label: typeName(t) }))} class="mb-3 {ui.select}" />
+		<div class="mb-4 flex gap-2">
+			<input readonly value={shownFeed} aria-label="Feed URL" class="min-w-0 flex-1 {ui.field}" onfocus={(e) => e.currentTarget.select()} />
+			<IconButton name={copied ? 'check' : 'copy'} label={copied ? 'Copied' : 'Copy'} size={44} onclick={copy} />
 		</div>
-		{#if failed}<Alert>{failed}</Alert>{/if}
-		{#if discover.every((q) => q.data) && suggestions.length === 0}
-			<p class={ui.muted}>Nothing new in the upcoming Discover lists; they refresh every 6 hours.</p>
-		{/if}
-		<CoverGrid items={suggestions} target={12}>
-			{#snippet children(item)}
-				<ItemCard {item} {today} onfail={(message) => (failed = message)} />
-			{/snippet}
-		</CoverGrid>
-	</section>
-</div>
+	{/if}
+	{#if newFeed.error}
+		<Alert class="mb-2">{newFeed.error.message}</Alert>
+	{/if}
+	<button
+		onclick={() => (!hasFeed || confirm('Regenerate the Feed URL? Calendar apps using the current URL stop updating.')) && newFeed.mutate()}
+		disabled={newFeed.isPending}
+		class={ui.primary}>{hasFeed ? 'Regenerate Feed URL' : 'Get Feed URL'}</button
+	>
+</section>

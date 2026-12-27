@@ -13,7 +13,6 @@ export const icons = {
 	clock: '<circle cx="12" cy="12" r="9"/>' + line('M12 7v5l3 2'),
 	unknown: '<circle cx="12" cy="12" r="9"/>' + line('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2M12 17h.01'),
 	hourglass: line('M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9'),
-	home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
 	library: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
 	calendar: calendar + line('M3 10h18M8 3v4M16 3v4'),
 	calendarAdd: calendar + line('M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5'),

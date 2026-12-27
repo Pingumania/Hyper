@@ -1,4 +1,5 @@
 import type { CalendarEntry, MediaType } from './api/types.ts';
+import { daysBetween } from './dates.ts';
 
 export interface GridDay {
 	date: string;
@@ -59,4 +60,56 @@ export function today(timeZone: string, now = new Date()): string {
 
 export function feedUrl(url: string, type: MediaType | ''): string {
 	return type ? `${url}?type=${type}` : url;
+}
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Entries of one Item on one date and Date precision, such as a game on several platforms. */
+interface Merged {
+	entry: CalendarEntry;
+	where: string;
+}
+
+function merge(entries: CalendarEntry[]): Merged[] {
+	const out: { entry: CalendarEntry; parts: string[] }[] = [];
+	for (const e of entries) {
+		const part = e.episode != null ? `S${pad(e.season ?? 0)}E${pad(e.episode)}` : e.platform || capitalize(e.releaseType);
+		const last = out.find((m) => m.entry.itemId === e.itemId && m.entry.date === e.date && m.entry.precision === e.precision);
+		if (last) {
+			if (part && !last.parts.includes(part)) last.parts.push(part);
+		} else out.push({ entry: e, parts: part ? [part] : [] });
+	}
+	return out.map((m) => ({ entry: m.entry, where: m.parts.join(' · ') }));
+}
+
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export interface CalendarRow extends Merged {
+	/** Day of month for exact dates, else what is known: month, quarter, year or TBA. */
+	day: string;
+	weekday: string;
+}
+
+function row(m: Merged): CalendarRow {
+	const { date, precision } = m.entry;
+	const [y, mo, d] = date.split('-').map(Number);
+	const day = { day: String(d), month: monthNames[mo - 1]?.slice(0, 3), quarter: `Q${Math.ceil(mo / 3)}`, year: String(y), tba: 'TBA' }[precision];
+	// Date.UTC on the parts keeps the calendar day free of any time-zone shift.
+	const weekday = precision === 'day' ? weekdays[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()] : '';
+	return { ...m, day: date ? day : 'TBA', weekday };
+}
+
+/** The Agenda as the next 7 days, then month groups in its own order, then a Later group for quarter, year and TBA dates. */
+export function calendarGroups(agenda: { entries: CalendarEntry[]; later: CalendarEntry[] }, today: string): { label: string; rows: CalendarRow[] }[] {
+	const soon = (e: CalendarEntry) => e.precision === 'day' && daysBetween(today, e.date) <= 7;
+	const groups = [{ label: 'Next 7 days', rows: merge(agenda.entries.filter(soon)).map(row) }];
+	for (const m of merge(agenda.entries.filter((e) => !soon(e)))) {
+		const [y, mo] = m.entry.date.split('-').map(Number);
+		const label = `${monthNames[mo - 1]} ${y}`;
+		if (groups.at(-1)!.label !== label) groups.push({ label, rows: [] });
+		groups.at(-1)!.rows.push(row(m));
+	}
+	groups.push({ label: 'Later', rows: merge(agenda.later).map(row) });
+	return groups.filter((g) => g.rows.length);
 }
