@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"net/http"
 
+	"hyper/internal/auth"
 	"hyper/internal/calendar"
 	"hyper/internal/db"
 	"hyper/internal/httperr"
 )
 
-// discover serves one stored Discover list (list=upcoming|popular|trending, type=movie|series|game) in list order; the worker fills it.
+// discover serves one stored Discover list (list=upcoming|popular|trending, type=movie|series|game) in list order, upcoming without what is already out; the worker fills it.
 func (a API) discover(w http.ResponseWriter, r *http.Request) {
 	list, mediaType := r.URL.Query().Get("list"), r.URL.Query().Get("type")
 	if list != "upcoming" && list != "popular" && list != "trending" {
@@ -40,8 +41,13 @@ func (a API) discover(w http.ResponseWriter, r *http.Request) {
 		byID[row.ID] = ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false}
 	}
 	out := make([]ItemSummary, 0, len(ids))
+	today := a.Calendar.Today(auth.User(r.Context()))
 	for _, id := range ids {
-		out = append(out, a.withImage(r.Context(), byID[id]))
+		it := byID[id]
+		if list == "upcoming" && it.PrimaryReleaseDate != "" && calendar.PeriodEnd(it.PrimaryReleaseDate, it.PrimaryReleasePrecision) <= today {
+			continue
+		}
+		out = append(out, a.withImage(r.Context(), it))
 	}
 	writeJSON(w, out)
 }

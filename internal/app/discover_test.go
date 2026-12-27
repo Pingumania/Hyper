@@ -75,6 +75,29 @@ func TestDiscoverListsAreRefreshedByTheWorkerEverySixHours(t *testing.T) {
 	}
 }
 
+func TestDiscoverUpcomingLeavesOutWhatIsAlreadyOut(t *testing.T) {
+	a := apptest.New(t) // today is 2026-06-01
+	c := a.LoginAdmin(t)
+	a.Provider.Add(discoverA,
+		dated("movie/73", "Old Film", provider.Movie, "2006-10-19", provider.Day),
+		dated("movie/74", "Out Today", provider.Movie, "2026-06-01", provider.Day),
+		dated("movie/75", "Tomorrow", provider.Movie, "2026-06-02", provider.Day),
+		dated("movie/76", "This Year", provider.Movie, "2026-01-01", provider.Year),
+		dated("movie/77", "Someday", provider.Movie, "", provider.TBA),
+	)
+	ids := []string{"movie/73", "movie/71", "movie/74", "movie/75", "movie/76", "movie/77"}
+	a.Provider.SetList("upcoming", provider.Movie, ids...)
+	a.Provider.SetList("popular", provider.Movie, ids...)
+	runWorker(t, a)
+
+	if got := discoverNames(t, a, c, "list=upcoming&type=movie"); got != "Alpha Film;Tomorrow;This Year;Someday;" {
+		t.Fatalf("upcoming: %q", got)
+	}
+	if got := discoverNames(t, a, c, "list=popular&type=movie"); got != "Old Film;Alpha Film;Out Today;Tomorrow;This Year;Someday;" {
+		t.Fatalf("popular: %q", got)
+	}
+}
+
 func TestDiscoverKeepsTheLastListWhenTheProviderFails(t *testing.T) {
 	a := apptest.New(t)
 	c := a.LoginAdmin(t)

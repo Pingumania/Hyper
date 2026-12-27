@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"hyper/internal/provider"
 
@@ -34,6 +35,8 @@ type Client struct {
 	HTTP *http.Client
 	// Limit spaces requests; nil means 40 per second, under TMDB's limit of about 50.
 	Limit *rate.Limiter
+	// Now dates the upcoming lists.
+	Now func() time.Time
 
 	once sync.Once
 }
@@ -201,12 +204,12 @@ func detailQuery(lang, appended string) url.Values {
 	return url.Values{"language": {lang}, "append_to_response": {appended}, "include_image_language": {"null"}}
 }
 
-// listPaths maps a Discover list and media type to its TMDB endpoint; upcoming series are those with an episode airing in the next 7 days.
+// listPaths maps a Discover list and media type to its TMDB endpoint; List limits the upcoming ones to future dates.
 var listPaths = map[[2]string]string{
-	{"upcoming", provider.Movie}:  "/3/movie/upcoming",
+	{"upcoming", provider.Movie}:  "/3/discover/movie",
 	{"popular", provider.Movie}:   "/3/movie/popular",
 	{"trending", provider.Movie}:  "/3/trending/movie/week",
-	{"upcoming", provider.Series}: "/3/tv/on_the_air",
+	{"upcoming", provider.Series}: "/3/discover/tv",
 	{"popular", provider.Series}:  "/3/tv/popular",
 	{"trending", provider.Series}: "/3/trending/tv/week",
 }
@@ -214,19 +217,27 @@ var listPaths = map[[2]string]string{
 // listPages is how many pages of 20 Items a Discover list holds.
 const listPages = 3
 
-// List returns the first listPages pages of a Discover list.
+// List returns the first listPages pages of a Discover list; upcoming = first released or aired after today, by popularity.
 func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]provider.Item, error) {
 	path, ok := listPaths[[2]string{list, mediaType}]
 	if !ok {
 		return nil, fmt.Errorf("tmdb list %s %s: %w", list, mediaType, errors.ErrUnsupported)
 	}
+	query, dateField := url.Values{"language": {lang}}, "primary_release_date"
 	if mediaType == provider.Series {
-		return listItems[series](ctx, c, path, lang)
+		dateField = "first_air_date"
 	}
-	return listItems[movie](ctx, c, path, lang)
+	if list == "upcoming" {
+		query.Set(dateField+".gte", c.Now().AddDate(0, 0, 1).Format(time.DateOnly))
+		query.Set("sort_by", "popularity.desc")
+	}
+	if mediaType == provider.Series {
+		return listItems[series](ctx, c, path, query)
+	}
+	return listItems[movie](ctx, c, path, query)
 }
 
-func listItems[T interface{ item() provider.Item }](ctx context.Context, c *Client, path, lang string) ([]provider.Item, error) {
+func listItems[T interface{ item() provider.Item }](ctx context.Context, c *Client, path string, query url.Values) ([]provider.Item, error) {
 	var items []provider.Item
 	// Entries can move to the next page between two requests.
 	seen := map[string]bool{}
@@ -235,7 +246,8 @@ func listItems[T interface{ item() provider.Item }](ctx context.Context, c *Clie
 			Results    []T
 			TotalPages int `json:"total_pages"`
 		}
-		if err := c.get(ctx, path, url.Values{"language": {lang}, "page": {strconv.Itoa(page)}}, &res); err != nil {
+		query.Set("page", strconv.Itoa(page))
+		if err := c.get(ctx, path, query, &res); err != nil {
 			return nil, err
 		}
 		for _, r := range res.Results {

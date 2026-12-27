@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -170,6 +171,7 @@ func TestSearchHandmadeFixture(t *testing.T) {
 // The handmade list fixtures follow the documented TMDB response shape; no list responses were recorded.
 func TestListHandmadeFixtures(t *testing.T) {
 	c := replay(t, "testdata/handmade")
+	c.Now = func() time.Time { return time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC) }
 	for _, tc := range []struct{ list, mediaType, want string }{
 		{"upcoming", provider.Movie, "movie/1001 movie/1002"},
 		{"popular", provider.Movie, "movie/1011"},
@@ -235,6 +237,25 @@ func TestListPages(t *testing.T) {
 		}
 		if got := strings.Join(ids, " "); got != tc.want {
 			t.Errorf("%d pages: got %q, want %q", tc.total, got, tc.want)
+		}
+	}
+}
+
+func TestUpcomingAsksForFutureDates(t *testing.T) {
+	var got url.Values
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.URL.Query()
+		fmt.Fprint(w, `{"results": [], "total_pages": 1}`)
+	}))
+	defer srv.Close()
+	c := &tmdb.Client{BaseURL: srv.URL, Token: func(context.Context) (string, error) { return "token", nil },
+		Now: func() time.Time { return time.Date(2026, 6, 30, 12, 0, 0, 0, time.UTC) }}
+	for mediaType, field := range map[string]string{provider.Movie: "primary_release_date.gte", provider.Series: "first_air_date.gte"} {
+		if _, err := c.List(context.Background(), "upcoming", mediaType, "en"); err != nil {
+			t.Fatal(err)
+		}
+		if got.Get(field) != "2026-07-01" || got.Get("sort_by") != "popularity.desc" {
+			t.Errorf("%s: query %v", mediaType, got)
 		}
 	}
 }
