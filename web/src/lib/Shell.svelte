@@ -40,8 +40,8 @@
 			class="flex shrink-0 flex-wrap items-center gap-2 border-b border-raised px-4 py-3 md:sticky md:top-0 md:h-screen md:w-20 md:flex-col md:flex-nowrap md:gap-2.5 md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 md:py-5"
 			aria-label="Main"
 		>
-			<a href="/" aria-label="Hyper" title="Hyper" class="flex size-10 shrink-0 items-center justify-center rounded-icon bg-action text-on-accent md:mb-4.5">
-				<Icon name="hourglass" size={22} stroke={1.9} />
+			<a href="/" aria-label="Hyper" title="Hyper" class="size-10 shrink-0 rounded-icon md:mb-4.5 md:size-12">
+				<img src="/logo.svg" alt="" class="size-full" />
 			</a>
 			{#each nav.filter((i) => !i.admin || me.data.role === 'admin') as item (item.href)}
 				<a

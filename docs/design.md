@@ -11,6 +11,7 @@ The app is the source of truth for exact values:
 - **Colours, corners, fonts, grain:** `web/src/app.css`
 - **Shared styles** (buttons, fields, panels): `web/src/lib/style.ts`
 - **Icons and components:** `web/src/lib/ui/`
+- **Logo and browser tab icon:** `web/static/logo.svg`, an H in the movie, series and game colours
 
 Reuse these before adding anything new. Show each new shared component or style on the design page (`web/src/routes/design/`); a test fails if one is missing.
 
