@@ -4,12 +4,12 @@
 	import { coverGap, coverLayout } from '#lib/covers.ts';
 	import { ui } from '#lib/style.ts';
 
-	/** Sizes the covers and limits their number to fill whole rows; target is about how many to show. With `rows`, shows that many rows and a button for the rest, named by `label`. */
-	let { items, target, rows, label = '', children }: { items: T[]; target?: number; rows?: number; label?: string; children: Snippet<[T]> } = $props();
+	/** Sizes the covers and limits their number to fill whole rows; target is about how many to show, and `all` shows every one, the last row too. With `rows`, shows that many rows and a button for the rest, named by `label`. */
+	let { items, target, rows, all = false, label = '', children }: { items: T[]; target?: number; rows?: number; all?: boolean; label?: string; children: Snippet<[T]> } = $props();
 
 	let width = $state(0);
 	let open = $state(false);
-	const layout = $derived(coverLayout(width, items.length, { target, all: rows !== undefined }));
+	const layout = $derived(coverLayout(width, items.length, { target, all: all || rows !== undefined }));
 	const capped = $derived(rows !== undefined && items.length > rows * layout.cols);
 	const shown = $derived(items.slice(0, capped && !open ? rows! * layout.cols : layout.shown));
 

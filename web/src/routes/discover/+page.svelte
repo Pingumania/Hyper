@@ -1,57 +1,59 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { api, meQuery } from '#lib/api/index.ts';
-	import type { MediaType } from '#lib/api/types.ts';
+	import BrowseHeader from '#lib/BrowseHeader.svelte';
 	import { type DiscoverList, discoverLists, discoverQuery } from '#lib/discover.ts';
 	import { todayIn } from '#lib/dates.ts';
 	import ItemCard from '#lib/ItemCard.svelte';
-	import { ui } from '#lib/style.ts';
+	import { liveSearch } from '#lib/liveSearch.svelte.ts';
+	import { typeParam } from '#lib/search.ts';
+	import { mediaPlural, ui } from '#lib/style.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import CoverGrid from '#lib/ui/CoverGrid.svelte';
 
 	const me = createQuery(() => meQuery);
 	const today = $derived(todayIn(me.data?.timeZone || undefined));
-	const types: { type: MediaType; label: string }[] = [
-		{ type: 'movie', label: 'Movies' },
-		{ type: 'series', label: 'Series' },
-		{ type: 'game', label: 'Games' }
-	];
-	const titles: Record<DiscoverList, string> = { upcoming: 'Upcoming', popular: 'Popular', trending: 'Trending' };
 
-	let type = $state<MediaType>('movie');
-	const lists = discoverLists.map((list) => ({ list, q: createQuery(() => discoverQuery(api, list, type)) }));
+	const lists: Record<DiscoverList, string> = { upcoming: 'Upcoming', popular: 'Popular', trending: 'Trending' };
+	const list = $derived(discoverLists.find((l) => l === page.url.searchParams.get('list')) ?? 'upcoming');
+	/** '' lists movies but searches every Media type. */
+	const picked = $derived(typeParam(page.url));
+	const type = $derived(picked || 'movie');
+	const listed = createQuery(() => discoverQuery(api, list, type));
+
+	let q = $state('');
+	const term = $derived(q.trim());
+	const search = liveSearch(() => ({ q, scope: { scope: 'everywhere' }, type: picked }));
+
+	const items = $derived(term ? search.results : listed.data);
+	const error = $derived(term ? search.error : listed.error);
+	const searching = $derived(term !== '' && search.searching);
 	let failed = $state('');
 </script>
 
-<h1 class="mb-5 {ui.h1}">Discover</h1>
-
-<div role="tablist" aria-label="Media type" class="mb-8 {ui.segmented}">
-	{#each types as t (t.type)}
-		<button role="tab" aria-selected={type === t.type} onclick={() => (type = t.type)} class={ui.segment}>
-			{t.label}
-		</button>
-	{/each}
-</div>
+<BrowseHeader title="Discover" bind:q placeholder="Search movies, series and games" {lists} {list} type={term ? picked : type} all={term !== ''} />
 
 {#if failed}
 	<Alert class="mb-4">{failed}</Alert>
 {/if}
+{#if error}
+	<Alert class="mb-4">{error.message}</Alert>
+{/if}
 
-{#each lists as { list, q } (list)}
-	<section class="mb-10" aria-labelledby="list-{list}">
-		<h2 id="list-{list}" class="mb-4 {ui.h2}">{titles[list]}</h2>
-		{#if q.error}
-			<Alert>{q.error.message}</Alert>
-		{:else if q.data?.length === 0}
-			<p class={ui.muted}>Nothing here yet; Discover lists refresh every 6 hours.</p>
-		{:else if q.data}
-			<CoverGrid items={q.data}>
-				{#snippet children(item)}
-					<ItemCard {item} {today} onfail={(message) => (failed = message)} />
-				{/snippet}
-			</CoverGrid>
-		{:else}
-			<p class={ui.muted}>Loading…</p>
-		{/if}
-	</section>
-{/each}
+{#if items?.length}
+	<p class="mb-4 {ui.muted}">{items.length} {items.length === 1 ? 'Item' : 'Items'}{searching ? ', searching providers…' : ''}</p>
+	<CoverGrid {items} all>
+		{#snippet children(item)}
+			<ItemCard {item} {today} onfail={(message) => (failed = message)} />
+		{/snippet}
+	</CoverGrid>
+{:else if searching}
+	<p class={ui.muted}>Searching providers…</p>
+{:else if items}
+	<p class={ui.muted}>
+		{term ? `No ${picked ? mediaPlural[picked].toLowerCase() : 'Items'} match “${term}”.` : 'Nothing here yet; Discover lists refresh every 6 hours.'}
+	</p>
+{:else if !error}
+	<p class={ui.muted}>Loading…</p>
+{/if}

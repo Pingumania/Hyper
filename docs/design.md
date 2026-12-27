@@ -37,13 +37,14 @@ Reuse these before adding anything new. Show each new shared component or style 
 6. **Space Grotesk** for titles and big numbers, **Inter** for the rest. Both ship with the app.
 7. **Depth comes from tint, surfaces and film grain.** No shadows or glows, except behind an Item card's title, to keep it readable.
 8. **Show each fact once.**
-9. **Fill the width.** Pages use all the space beside the rail. Admin and the Collections list are centred at three quarters of it on wide screens. What does not fit wraps to a new line; nothing scrolls sideways. Every cover grid uses the largest covers up to 250 px wide that fit its width (`coverLayout`), so covers are the same size on every page. `CoverGrid` shows whole rows only; Library and Collections list every Item.
+9. **Fill the width.** Pages use all the space beside the rail. Admin and the Collections list are centred at three quarters of it on wide screens. What does not fit wraps to a new line; nothing scrolls sideways. Every cover grid uses the largest covers up to 250 px wide that fit its width (`coverLayout`), so covers are the same size on every page. `CoverGrid` shows whole rows only; Discover, Library and Collections list every Item.
 
 ## Layouts
 
-- **Every page:** icon rail on the left, a top bar on phones. Search sits above Discover and each Collection; Library has its own in its header.
+- **Every page:** icon rail on the left, a top bar on phones. Search sits above each Collection.
 - **Home:** Next up, then the release calendar beside date changes, then Discover.
-- **Library and each Collection:** grid of Item cards. Library has two switches above it: Upcoming / Released, and All / Movies / Series / Games. The Media type switch also narrows the Library search.
+- **Discover and Library:** one header (`BrowseHeader`): title and search on one line, then two switches, then a grid of Item cards. The first switch picks the list: Upcoming / Popular / Trending on Discover, Upcoming / Released on Library. The second picks the Media type and also narrows the search. Search results take the place of the grid.
+- **Collection:** grid of Item cards.
 - **Collections list:** rows, two across on wide screens.
 - **Item card:** a clear cover in an outlined card, with the title on a dark fade at the bottom of the cover, then a plain grey footer with a badge for Media type and countdown, and buttons. Pointing at it adds a frame in the colours of the cover. The folder button lists the Collections on the cover itself, ticked where the Item is, to add or remove it in place. The same Track button is used everywhere.
 - **Item page:** wide backdrop header, main column, facts sidebar.

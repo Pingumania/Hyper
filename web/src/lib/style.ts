@@ -1,6 +1,8 @@
 import type { MediaType } from './api/types.ts';
 
 export const mediaLabel: Record<MediaType, string> = { movie: 'Movie', series: 'Series', game: 'Game' };
+export const mediaPlural: Record<MediaType, string> = { movie: 'Movies', series: 'Series', game: 'Games' };
+export const mediaTypes: MediaType[] = ['movie', 'series', 'game'];
 
 // Full class names, so Tailwind finds them in the source.
 const tones: Record<MediaType, string> = {

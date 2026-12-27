@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scopeFor, searchPath } from './search.ts';
+import { scopeFor, searchPath, typeParam } from './search.ts';
 
 describe('scopeFor', () => {
 	it('defaults to the page the user is on', () => {
@@ -9,6 +9,16 @@ describe('scopeFor', () => {
 		expect(scopeFor('/collections')).toEqual({ scope: 'everywhere' });
 		expect(scopeFor('/')).toEqual({ scope: 'everywhere' });
 		expect(scopeFor('/items/3')).toEqual({ scope: 'everywhere' });
+	});
+});
+
+describe('typeParam', () => {
+	it('is empty unless the URL names a Media type', () => {
+		const type = (query: string) => typeParam(new URL('http://hyper/library' + query));
+		expect(type('?type=game')).toBe('game');
+		expect(type('?type=')).toBe('');
+		expect(type('?type=book')).toBe('');
+		expect(type('')).toBe('');
 	});
 });
 

@@ -70,8 +70,8 @@
 			</button>
 		</nav>
 		<div class="flex min-w-0 flex-1 flex-col">
-			<!-- The Library page has its own Library search in its header. -->
-			{#if page.url.pathname === '/discover' || scopeFor(page.url.pathname).scope === 'collection'}
+			<!-- Discover and Library have their own search in their headers. -->
+			{#if scopeFor(page.url.pathname).scope === 'collection'}
 				<header class="px-4 pt-6 md:px-9">
 					<Search />
 				</header>
