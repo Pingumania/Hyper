@@ -16,12 +16,15 @@
 	const zones = Intl.supportedValuesOf('timeZone');
 	let font = $state(headingFont());
 
-	let region = $state('');
-	let language = $state('');
-	let timeZone = $state('');
-	$effect.pre(() => {
-		if (me.data) ({ region, language, timeZone } = me.data);
-	});
+	// Saving one field reloads all of me; only a changed value may replace what the user typed.
+	const savedUsername = $derived(me.data?.username ?? '');
+	const savedRegion = $derived(me.data?.region ?? '');
+	const savedLanguage = $derived(me.data?.language ?? '');
+	const savedTimeZone = $derived(me.data?.timeZone ?? '');
+	let username = $derived(savedUsername);
+	let region = $derived(savedRegion);
+	let language = $derived(savedLanguage);
+	let timeZone = $derived(savedTimeZone);
 
 	const save = createMutation(() => ({
 		mutationFn: (p: Partial<Pick<Me, 'region' | 'language' | 'timeZone'>>) => api.send<Me>('PATCH', '/api/me', p),
@@ -54,14 +57,9 @@
 		if (file) upload.mutate(file);
 	}
 
-	let editing = $state<'' | 'username' | 'password'>('');
-	let username = $state('');
 	const rename = createMutation(() => ({
 		mutationFn: () => api.send<Me>('PATCH', '/api/me', { username }),
-		onSuccess: (m: Me) => {
-			setMe(m);
-			editing = '';
-		}
+		onSuccess: setMe
 	}));
 
 	let current = $state('');
@@ -71,18 +69,10 @@
 	const setPassword = createMutation(() => ({
 		mutationFn: () => api.send('PUT', '/api/me/password', { current, new: password }),
 		onSuccess: () => {
-			editing = '';
+			[current, password, repeated] = ['', '', ''];
 			return client.invalidateQueries({ queryKey: meQuery.queryKey });
 		}
 	}));
-
-	function edit(what: 'username' | 'password') {
-		rename.reset();
-		setPassword.reset();
-		username = me.data?.username ?? '';
-		[current, password, repeated] = ['', '', ''];
-		editing = what;
-	}
 
 	async function logout() {
 		await api.send('POST', '/api/logout');
@@ -91,11 +81,10 @@
 	}
 </script>
 
-{#snippet secret(label: string, autocomplete: 'current-password' | 'new-password', get: () => string, set: (v: string) => void, first = false)}
+{#snippet secret(label: string, autocomplete: 'current-password' | 'new-password', get: () => string, set: (v: string) => void)}
 	<label class="flex flex-col gap-1 text-sm">
 		{label}
-		<!-- svelte-ignore a11y_autofocus -->
-		<input type="password" {autocomplete} bind:value={get, set} required minlength={autocomplete === 'new-password' ? 8 : undefined} autofocus={first} class={ui.field} />
+		<input type="password" {autocomplete} bind:value={get, set} required minlength={autocomplete === 'new-password' ? 8 : undefined} class={ui.field} />
 	</label>
 {/snippet}
 
@@ -127,57 +116,38 @@
 		<div class="flex min-w-0 flex-col gap-6">
 			<section class={ui.panel}>
 				<h2 class="mb-4 {ui.h2}">Account</h2>
-				<div class="border-t border-line py-3">
-					{#if editing === 'username'}
-						<form onsubmit={(e) => (e.preventDefault(), rename.mutate())} class="flex flex-col gap-3">
-							<label class="flex max-w-sm flex-col gap-1 text-sm">
-								Username
-								<!-- svelte-ignore a11y_autofocus -->
-								<input bind:value={username} autocomplete="username" required maxlength="64" autofocus class={ui.field} />
-							</label>
-							{#if rename.error}<Alert>{rename.error.message}</Alert>{/if}
-							<div class="flex gap-2">
-								<button disabled={rename.isPending} class={ui.primary}>Save</button>
-								<button type="button" onclick={() => (editing = '')} class="h-11! {ui.quiet}">Cancel</button>
-							</div>
-						</form>
-					{:else}
-						<div class="flex items-center gap-4 text-sm">
-							<span class="w-24 shrink-0 text-muted sm:w-40">Username</span>
-							<span class="min-w-0 flex-1 wrap-anywhere">{me.data.username}</span>
-							<button type="button" aria-label="Change username" onclick={() => edit('username')} class={ui.quiet}>Change</button>
-						</div>
+				<form onsubmit={(e) => (e.preventDefault(), rename.mutate())} class="flex flex-col gap-3">
+					<label class="flex flex-col gap-1 text-sm">
+						Username
+						<span class="flex gap-2">
+							<input bind:value={username} autocomplete="username" required maxlength="64" class="max-w-sm min-w-0 flex-1 {ui.field}" />
+							<button disabled={rename.isPending} class={ui.primary}>Save</button>
+						</span>
+					</label>
+					{#if rename.error}
+						<Alert>{rename.error.message}</Alert>
+					{:else if rename.isSuccess}
+						<p role="status" class={ui.ok}>Saved.</p>
 					{/if}
-				</div>
-				<div class="border-t border-line pt-3">
-					{#if editing === 'password'}
-						<form onsubmit={(e) => (e.preventDefault(), mismatch || setPassword.mutate())} class="flex flex-col gap-3">
-							<!-- Tells password managers which account the new password belongs to. -->
-							<input value={me.data.username} autocomplete="username" readonly hidden />
-							<div class="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
-								{#if me.data.needsPassword}{@render secret('Current password', 'current-password', () => current, (v) => (current = v), true)}{/if}
-								{@render secret('New password', 'new-password', () => password, (v) => (password = v), !me.data.needsPassword)}
-								{@render secret('Repeat new password', 'new-password', () => repeated, (v) => (repeated = v))}
-							</div>
-							<p class={ui.muted}>At least 8 characters. Your other devices are logged out.</p>
-							{#if mismatch}<Alert>The new passwords differ.</Alert>{:else if setPassword.error}<Alert>{setPassword.error.message}</Alert>{/if}
-							<div class="flex gap-2">
-								<button disabled={setPassword.isPending} class={ui.primary}>Save</button>
-								<button type="button" onclick={() => (editing = '')} class="h-11! {ui.quiet}">Cancel</button>
-							</div>
-						</form>
-					{:else}
-						<div class="flex items-center gap-4 text-sm">
-							<span class="w-24 shrink-0 text-muted sm:w-40">Password</span>
-							<span class="min-w-0 flex-1">
-								{#if setPassword.isSuccess}<span role="status" class={ui.ok}>Saved.</span>{:else}{me.data.hasPassword ? 'Set' : 'Not set'}{/if}
-							</span>
-							<button type="button" aria-label={me.data.hasPassword ? 'Change password' : 'Set password'} onclick={() => edit('password')} class={ui.quiet}>
-								{me.data.hasPassword ? 'Change' : 'Set'}
-							</button>
-						</div>
+				</form>
+				<form onsubmit={(e) => (e.preventDefault(), mismatch || setPassword.mutate())} class="mt-5 flex flex-col gap-3 border-t border-line pt-5">
+					<!-- Tells password managers which account the new password belongs to. -->
+					<input value={me.data.username} autocomplete="username" readonly hidden />
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
+						{#if me.data.needsPassword}{@render secret('Current password', 'current-password', () => current, (v) => (current = v))}{/if}
+						{@render secret('New password', 'new-password', () => password, (v) => (password = v))}
+						{@render secret('Repeat new password', 'new-password', () => repeated, (v) => (repeated = v))}
+					</div>
+					<p class={ui.muted}>At least 8 characters. Your other devices are logged out.</p>
+					{#if mismatch}
+						<Alert>The new passwords differ.</Alert>
+					{:else if setPassword.error}
+						<Alert>{setPassword.error.message}</Alert>
+					{:else if setPassword.isSuccess}
+						<p role="status" class={ui.ok}>Password saved.</p>
 					{/if}
-				</div>
+					<button disabled={setPassword.isPending} class="self-start {ui.primary}">{me.data.hasPassword ? 'Change password' : 'Set password'}</button>
+				</form>
 			</section>
 
 			<form onsubmit={submit} class="flex flex-col gap-5 {ui.panel}">
