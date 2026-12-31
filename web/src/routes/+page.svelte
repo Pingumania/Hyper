@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
+	import { Popover } from 'bits-ui';
 	import { api, meQuery } from '#lib/api/index.ts';
 	import type { Agenda, CalendarEntry, ChangeGroup, Feed, MediaType } from '#lib/api/types.ts';
 	import BlurImage from '#lib/BlurImage.svelte';
@@ -63,6 +64,7 @@
 	let feed = $state('');
 	let feedType = $state<MediaType | ''>('');
 	let copied = $state(false);
+	let feedAnchor = $state<HTMLElement>();
 	const newFeed = createMutation(() => ({
 		mutationFn: () => api.send<Feed>('POST', '/api/feed'),
 		onSuccess: (f: Feed) => {
@@ -92,7 +94,47 @@
 	</a>
 {/snippet}
 
-<h1 class="mb-5 {ui.h1}">Calendar</h1>
+<header class="mb-5 flex items-center gap-4">
+	<h1 class={ui.h1}>Calendar</h1>
+	<Popover.Root>
+		<Popover.Trigger>
+			{#snippet child({ props })}
+				<!-- The popover hangs on this fixed box: the button shrinks while pressed and would shift it. -->
+				<div bind:this={feedAnchor} class="flex"><IconButton {...props} name="feed" label="Feed" size={40} /></div>
+			{/snippet}
+		</Popover.Trigger>
+		<Popover.Portal>
+			<Popover.Content
+				customAnchor={feedAnchor}
+				align="start"
+				sideOffset={6}
+				collisionPadding={8}
+				aria-label="Feed"
+				class="z-40 flex max-h-(--bits-popover-content-available-height) w-180 max-w-[calc(100vw-1rem)] flex-col gap-3 overflow-y-auto rounded-row border border-line bg-surface p-4 text-ink"
+			>
+				<p class={ui.muted}>
+					Subscribe to your Feed in any calendar app to see the day-precision Releases of your Library. Hyper shows the URL only once; a new URL
+					revokes the earlier one.
+				</p>
+				{#if newFeed.error}
+					<Alert>{newFeed.error.message}</Alert>
+				{/if}
+				<button
+					onclick={() => (!hasFeed || confirm('Regenerate the Feed URL? Calendar apps using the current URL stop updating.')) && newFeed.mutate()}
+					disabled={newFeed.isPending}
+					class={ui.quiet}>{hasFeed ? 'Regenerate Feed URL' : 'Get Feed URL'}</button
+				>
+				{#if shownFeed}
+					<Select value={feedType} onchange={(v) => (feedType = v)} label="Feed media type" options={types.map((t) => ({ value: t, label: typeName(t) }))} class={ui.select} />
+					<div class="flex gap-2">
+						<output aria-label="Feed URL" class="flex min-h-11 min-w-0 flex-1 items-center rounded-row border border-line px-4 py-2 text-sm break-all select-all">{shownFeed}</output>
+						<IconButton name={copied ? 'check' : 'copy'} label={copied ? 'Copied' : 'Copy'} size={44} onclick={copy} />
+					</div>
+				{/if}
+			</Popover.Content>
+		</Popover.Portal>
+	</Popover.Root>
+</header>
 
 <div class="mb-6 flex flex-wrap items-center gap-3">
 	<div role="group" aria-label="View" class={ui.segmented}>
@@ -224,26 +266,3 @@
 		</aside>
 	</div>
 {/if}
-
-<section class="mt-10 {ui.panel}">
-	<h2 class="mb-1.5 flex items-center gap-2.5 {ui.h2}"><span class="text-action"><Icon name="feed" /></span>Feed</h2>
-	<p class="mb-4 {ui.muted}">
-		Subscribe to your Feed in any calendar app to see the day-precision Releases of your Library. Hyper shows the URL only once; a new URL revokes
-		the earlier one.
-	</p>
-	{#if shownFeed}
-		<Select value={feedType} onchange={(v) => (feedType = v)} label="Feed media type" options={types.map((t) => ({ value: t, label: typeName(t) }))} class="mb-3 {ui.select}" />
-		<div class="mb-4 flex gap-2">
-			<input readonly value={shownFeed} aria-label="Feed URL" class="min-w-0 flex-1 {ui.field}" onfocus={(e) => e.currentTarget.select()} />
-			<IconButton name={copied ? 'check' : 'copy'} label={copied ? 'Copied' : 'Copy'} size={44} onclick={copy} />
-		</div>
-	{/if}
-	{#if newFeed.error}
-		<Alert class="mb-2">{newFeed.error.message}</Alert>
-	{/if}
-	<button
-		onclick={() => (!hasFeed || confirm('Regenerate the Feed URL? Calendar apps using the current URL stop updating.')) && newFeed.mutate()}
-		disabled={newFeed.isPending}
-		class={ui.primary}>{hasFeed ? 'Regenerate Feed URL' : 'Get Feed URL'}</button
-	>
-</section>

@@ -42,7 +42,7 @@ Reuse these before adding anything new. Show each new shared component or style 
 ## Layouts
 
 - **Every page:** icon rail on the left, a top bar on phones. Search sits above each Collection.
-- **Calendar:** the start page. One switch picks Agenda, Month or Year, a second the Media type. Agenda lists the next 7 days, then each month, then Later, beside the latest date changes. The Feed sits at the bottom.
+- **Calendar:** the start page. One switch picks Agenda, Month or Year, a second the Media type. Agenda lists the next 7 days, then each month, then Later, beside the latest date changes. The Feed button beside the title opens the Feed URL.
 - **Discover and Library:** one header (`BrowseHeader`): title and search on one line, then two switches, then a grid of Item cards. The first switch picks the list: Upcoming / Popular / Trending on Discover, Upcoming / Released on Library. The second picks the Media type and also narrows the search. Search results take the place of the grid. Discover is where users find new Items; an empty Upcoming list in the Library links there.
 - **Collection:** grid of Item cards.
 - **Collections list:** rows, two across on wide screens.
