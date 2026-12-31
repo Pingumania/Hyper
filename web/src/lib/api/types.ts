@@ -45,9 +45,15 @@ export interface Collection {
 	name: string;
 }
 
+/** GET /api/filters?scope=library|discover (optional type=movie|series|game): names a list can be narrowed to, most used first. */
+export interface Filters {
+	platforms: string[];
+	genres: string[];
+}
+
 /**
- * An Item in GET /api/search?q= (array; optional scope=everywhere|library|collection with collection={id}, type=movie|series|game, and local=1 to skip providers) and in Page<ItemSummary> from GET /api/library and GET /api/collections/{id}/items,
- * which take ?list=upcoming|released. Dates are YYYY-MM-DD strings: never pass them to `new Date()`. */
+ * An Item in GET /api/search?q= (array; optional scope=everywhere|library|collection with collection={id}, type=movie|series|game, repeatable platform= and genre= names, and local=1 to skip providers) and in Page<ItemSummary> from GET /api/library and GET /api/collections/{id}/items,
+ * which take ?list=upcoming|released, type, platform and genre. GET /api/filters?scope=library|discover answers the names as Filters. Dates are YYYY-MM-DD strings: never pass them to `new Date()`. */
 export interface ItemSummary {
 	id: number;
 	mediaType: MediaType;

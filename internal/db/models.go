@@ -80,6 +80,18 @@ type Item struct {
 	RefreshRequested int64
 }
 
+type ItemGenre struct {
+	ItemID   int64
+	Lang     string
+	Name     string
+	Position int64
+}
+
+type ItemPlatform struct {
+	ItemID   int64
+	Platform string
+}
+
 type ItemRelation struct {
 	ItemID    int64
 	Position  int64
@@ -98,7 +110,6 @@ type ItemText struct {
 	Name     string
 	Summary  string
 	Tagline  string
-	Genres   string
 	Keywords string
 }
 

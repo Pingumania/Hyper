@@ -131,13 +131,56 @@ func upsertShallow(ctx context.Context, q *db.Queries, providerName string, it p
 	if err := q.UpsertItemName(ctx, db.UpsertItemNameParams{ItemID: id, Lang: lang, Name: it.Name, Summary: it.Summary}); err != nil {
 		return 0, fmt.Errorf("store shallow item name: %w", err)
 	}
+	// None means unknown here, so the stored ones stay.
+	if len(it.Genres) > 0 {
+		if err := storeGenres(ctx, q, id, lang, it.Genres); err != nil {
+			return 0, fmt.Errorf("store shallow item genres: %w", err)
+		}
+	}
 	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
 		return 0, fmt.Errorf("store shallow item popularity: %w", err)
 	}
 	if err := q.SetItemViewed(ctx, db.SetItemViewedParams{Now: now, ID: id}); err != nil {
 		return 0, fmt.Errorf("store shallow item view: %w", err)
 	}
+	if err := storePlatforms(ctx, q, providerName, id, it); err != nil {
+		return 0, fmt.Errorf("store shallow item platforms: %w", err)
+	}
 	return id, nil
+}
+
+// storeGenres replaces an Item's genres in one Language, whose text must be stored already.
+func storeGenres(ctx context.Context, q *db.Queries, id int64, lang string, genres []string) error {
+	if err := q.DeleteItemGenres(ctx, db.DeleteItemGenresParams{ItemID: id, Lang: lang}); err != nil {
+		return err
+	}
+	for i, name := range genres {
+		if err := q.AddItemGenre(ctx, db.AddItemGenreParams{ItemID: id, Lang: lang, Name: name, Position: int64(i)}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// storePlatforms adds the platforms of a game and of its Releases to those stored for it.
+func storePlatforms(ctx context.Context, q *db.Queries, providerName string, id int64, it provider.Item) error {
+	platforms := slices.Clone(it.Platforms)
+	for _, r := range it.Releases {
+		if r.Platform != "" {
+			platforms = append(platforms, provider.Platform{ID: r.Platform, Name: r.PlatformName})
+		}
+	}
+	for _, p := range platforms {
+		if p.Name != "" {
+			if err := q.UpsertPlatform(ctx, db.UpsertPlatformParams{Provider: providerName, ID: p.ID, Name: p.Name}); err != nil {
+				return err
+			}
+		}
+		if err := q.AddItemPlatform(ctx, db.AddItemPlatformParams{ItemID: id, Platform: p.ID}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // List stores the first supporting provider's Discover list as shallow Items in every Language in use; ok is false when no provider serves the media type.
@@ -290,18 +333,17 @@ func (c *Catalog) storeFull(ctx context.Context, providerName string, id int64, 
 		return fmt.Errorf("store item %d: %w", id, err)
 	}
 	for lang, t := range texts {
-		genres, err := jsonList(t.Genres)
-		if err != nil {
-			return fmt.Errorf("item %d genres: %w", id, err)
-		}
 		keywords, err := jsonList(t.Keywords)
 		if err != nil {
 			return fmt.Errorf("item %d keywords: %w", id, err)
 		}
 		if err := q.UpsertItemText(ctx, db.UpsertItemTextParams{
-			ItemID: id, Lang: lang, Name: t.Name, Summary: t.Summary, Tagline: t.Tagline, Genres: genres, Keywords: keywords,
+			ItemID: id, Lang: lang, Name: t.Name, Summary: t.Summary, Tagline: t.Tagline, Keywords: keywords,
 		}); err != nil {
 			return fmt.Errorf("store item %d text: %w", id, err)
+		}
+		if err := storeGenres(ctx, q, id, lang, t.Genres); err != nil {
+			return fmt.Errorf("store item %d genres: %w", id, err)
 		}
 	}
 	if err := q.SetItemPopularity(ctx, db.SetItemPopularityParams{Popularity: it.Popularity, ID: id}); err != nil {
@@ -310,12 +352,11 @@ func (c *Catalog) storeFull(ctx context.Context, providerName string, id int64, 
 	if err := storeRelated(ctx, q, providerName, id, langs, texts, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d related: %w", id, err)
 	}
-	for _, r := range it.Releases {
-		if r.PlatformName != "" {
-			if err := q.UpsertPlatform(ctx, db.UpsertPlatformParams{Provider: providerName, ID: r.Platform, Name: r.PlatformName}); err != nil {
-				return fmt.Errorf("item %d platform: %w", id, err)
-			}
-		}
+	if err := q.DeleteItemPlatforms(ctx, id); err != nil {
+		return fmt.Errorf("item %d platforms: %w", id, err)
+	}
+	if err := storePlatforms(ctx, q, providerName, id, it); err != nil {
+		return fmt.Errorf("item %d platforms: %w", id, err)
 	}
 	if err := storeReleases(ctx, q, id, it.Releases, skip, c.Now().Unix()); err != nil {
 		return fmt.Errorf("store item %d releases: %w", id, err)

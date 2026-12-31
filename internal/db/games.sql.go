@@ -10,6 +10,30 @@ import (
 	"database/sql"
 )
 
+const addItemPlatform = `-- name: AddItemPlatform :exec
+INSERT INTO item_platforms (item_id, platform) VALUES (?, ?)
+ON CONFLICT DO NOTHING
+`
+
+type AddItemPlatformParams struct {
+	ItemID   int64
+	Platform string
+}
+
+func (q *Queries) AddItemPlatform(ctx context.Context, arg AddItemPlatformParams) error {
+	_, err := q.db.ExecContext(ctx, addItemPlatform, arg.ItemID, arg.Platform)
+	return err
+}
+
+const deleteItemPlatforms = `-- name: DeleteItemPlatforms :exec
+DELETE FROM item_platforms WHERE item_id = ?
+`
+
+func (q *Queries) DeleteItemPlatforms(ctx context.Context, itemID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteItemPlatforms, itemID)
+	return err
+}
+
 const insertGameRelease = `-- name: InsertGameRelease :exec
 INSERT INTO releases (item_id, platform, region, date, precision) VALUES (?, ?, ?, ?, ?)
 `

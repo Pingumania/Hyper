@@ -23,7 +23,7 @@ ON CONFLICT DO NOTHING;
 DELETE FROM collection_items WHERE collection_id = ? AND user_id = ? AND item_id = ?;
 
 -- An Item is Released once the last day its Primary release date can mean has passed; a series never is.
--- list is empty (all), 'upcoming' or 'released'; an empty media_type means all; collection_id 0 means the whole Library.
+-- list is empty (all), 'upcoming' or 'released'; an empty media_type means all; platforms and genres are JSON arrays of names, of which an Item needs one each; empty means all; collection_id 0 means the whole Library.
 
 -- name: ListLibraryPage :many
 SELECT id, x.media_type, cover, name, primary_date, primary_precision, removed, COUNT(*) OVER () AS total
@@ -42,8 +42,15 @@ FROM (
     LEFT JOIN collection_items c ON c.collection_id = p.collection_id AND c.item_id = l.item_id
     WHERE l.user_id = sqlc.arg(user_id) AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
 ) x
-CROSS JOIN (SELECT CAST(sqlc.arg(today) AS TEXT) AS today, CAST(sqlc.arg(list) AS TEXT) AS list, CAST(sqlc.arg(media_type) AS TEXT) AS media_type) q
-WHERE (q.media_type = '' OR x.media_type = q.media_type) AND (q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
+CROSS JOIN (SELECT CAST(sqlc.arg(today) AS TEXT) AS today, CAST(sqlc.arg(list) AS TEXT) AS list, CAST(sqlc.arg(media_type) AS TEXT) AS media_type,
+    CAST(sqlc.arg(platforms) AS TEXT) AS platforms, CAST(sqlc.arg(genres) AS TEXT) AS genres) q
+WHERE (q.media_type = '' OR x.media_type = q.media_type)
+    AND (q.platforms = '' OR EXISTS (SELECT 1 FROM item_platforms ip JOIN items g ON g.id = ip.item_id
+        JOIN platforms pl ON pl.provider = g.provider AND pl.id = ip.platform
+        WHERE ip.item_id = x.id AND pl.name IN (SELECT value FROM json_each(q.platforms))))
+    AND (q.genres = '' OR EXISTS (SELECT 1 FROM item_genres ig WHERE ig.item_id = x.id
+        AND ig.lang IN (sqlc.arg(lang), sqlc.arg(instance_lang)) AND ig.name IN (SELECT value FROM json_each(q.genres))))
+    AND (q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
         WHEN 'day' THEN x.primary_date
         WHEN 'month' THEN date(x.primary_date, 'start of month', '+1 month', '-1 day')
         WHEN 'quarter' THEN date(x.primary_date, 'start of month', '+3 months', '-1 day')

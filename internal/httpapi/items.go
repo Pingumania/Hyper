@@ -200,7 +200,7 @@ func ftsQuery(q string) string {
 	return strings.Join(terms, " ")
 }
 
-// search takes q, scope (everywhere, library or collection with collection={id}), type and local=1; local results come first and only everywhere without local=1 asks providers.
+// search takes q, scope (everywhere, library or collection with collection={id}), type, platform= and genre= names and local=1; local results come first and only everywhere without local=1 asks providers.
 func (a API) search(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	q := strings.TrimSpace(query.Get("q"))
@@ -213,7 +213,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "type must be movie, series or game", http.StatusBadRequest)
 		return
 	}
-	p := db.SearchItemsParams{Term: q, Fts: ftsQuery(q), MediaType: mediaType, Lim: searchLimit}
+	p := db.SearchItemsParams{Term: q, Fts: ftsQuery(q), MediaType: mediaType, Platforms: names(r, "platform"), Genres: names(r, "genre"), Lim: searchLimit}
 	switch query.Get("scope") {
 	case "", "everywhere":
 	case "library":
@@ -260,7 +260,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		catalogError(w, r, err)
 		return
 	}
-	summaries, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
+	summaries, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Platforms: p.Platforms, Genres: p.Genres, Ids: ids})
 	if err != nil {
 		httperr.Internal(w, r, fmt.Errorf("list item summaries: %w", err))
 		return
@@ -270,7 +270,7 @@ func (a API) search(w http.ResponseWriter, r *http.Request) {
 		byID[row.ID] = a.withImage(r.Context(), ItemSummary{row.ID, row.MediaType, row.Name, row.Cover, row.PrimaryDate, row.PrimaryPrecision, row.Tracked != 0, "", false})
 	}
 	for _, id := range ids {
-		if s := byID[id]; !seen[id] && (mediaType == "" || s.MediaType == mediaType) {
+		if s, ok := byID[id]; ok && !seen[id] && (mediaType == "" || s.MediaType == mediaType) {
 			out = append(out, s)
 			seen[id] = true
 		}

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -239,6 +240,13 @@ func TestListHandmadeFixture(t *testing.T) {
 		if len(items) != 2 || items[0].ProviderID != "301" || items[0].Date != "2026-09-17" || items[0].Precision != provider.Day ||
 			items[0].Popularity != 290 || items[0].MediaType != provider.Game || items[0].Releases != nil {
 			t.Fatalf("%s: %+v", tc.list, items)
+		}
+		// Named by the game's platforms, else by its Releases.
+		if want := []provider.Platform{{ID: "6", Name: "PC (Microsoft Windows)"}, {ID: "8", Name: "PlayStation 2"}, {ID: "34", Name: "Android"}, {ID: "167", Name: "PlayStation 5"}}; !slices.Equal(items[0].Platforms, want) {
+			t.Errorf("%s: platforms %+v", tc.list, items[0].Platforms)
+		}
+		if want := []string{"Adventure", "Shooter"}; !slices.Equal(items[0].Genres, want) {
+			t.Errorf("%s: genres %q", tc.list, items[0].Genres)
 		}
 		if it := items[1]; it.Name != "Listed TBD Game" || it.Date != "" || it.Precision != provider.TBA {
 			t.Fatalf("%s: %+v", tc.list, it)

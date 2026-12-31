@@ -10,7 +10,7 @@ import (
 	"hyper/internal/httperr"
 )
 
-// discover serves one stored Discover list (list=upcoming|popular|trending, type=movie|series|game) in list order, upcoming without what is already out; the worker fills it.
+// discover serves one stored Discover list (list=upcoming|popular|trending, type=movie|series|game, optional platform= and genre= names) in list order, upcoming without what is already out; the worker fills it.
 func (a API) discover(w http.ResponseWriter, r *http.Request) {
 	list, mediaType := r.URL.Query().Get("list"), r.URL.Query().Get("type")
 	if list != "upcoming" && list != "popular" && list != "trending" {
@@ -31,7 +31,7 @@ func (a API) discover(w http.ResponseWriter, r *http.Request) {
 		httperr.Internal(w, r, fmt.Errorf("list discover items: %w", err))
 		return
 	}
-	rows, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Ids: ids})
+	rows, err := a.Q.ListItemSummaries(r.Context(), db.ListItemSummariesParams{UserID: v.userID, Region: v.region, Lang: v.lang, InstanceLang: v.instanceLang, Platforms: names(r, "platform"), Genres: names(r, "genre"), Ids: ids})
 	if err != nil {
 		httperr.Internal(w, r, fmt.Errorf("list item summaries: %w", err))
 		return
@@ -43,7 +43,10 @@ func (a API) discover(w http.ResponseWriter, r *http.Request) {
 	out := make([]ItemSummary, 0, len(ids))
 	today := a.Calendar.Today(auth.User(r.Context()))
 	for _, id := range ids {
-		it := byID[id]
+		it, ok := byID[id]
+		if !ok {
+			continue
+		}
 		if list == "upcoming" && it.PrimaryReleaseDate != "" && calendar.PeriodEnd(it.PrimaryReleaseDate, it.PrimaryReleasePrecision) <= today {
 			continue
 		}

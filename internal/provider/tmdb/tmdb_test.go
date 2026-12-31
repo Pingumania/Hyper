@@ -155,6 +155,9 @@ func TestSearchHandmadeFixture(t *testing.T) {
 		m.Cover != "https://image.tmdb.org/t/p/w500/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg" || m.Releases != nil {
 		t.Fatalf("first: %+v", m)
 	}
+	if want := []string{"Action", "Science Fiction"}; !slices.Equal(m.Genres, want) {
+		t.Errorf("genres %q", m.Genres)
+	}
 	if m.Popularity != 45.9823 {
 		t.Errorf("popularity %v", m.Popularity)
 	}
@@ -200,6 +203,9 @@ func TestListHandmadeFixtures(t *testing.T) {
 		t.Errorf("dated: %+v", m)
 	}
 	series, _ := c.List(context.Background(), "popular", provider.Series, "en")
+	if want := []string{"Sci-Fi & Fantasy"}; !slices.Equal(series[0].Genres, want) {
+		t.Errorf("series genres %q", series[0].Genres)
+	}
 	if s := series[0]; s.Name != "Popular Show" || s.OriginalName != "人気番組" || s.Date != "2023-01-05" {
 		t.Errorf("series: %+v", s)
 	}

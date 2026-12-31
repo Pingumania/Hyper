@@ -29,16 +29,21 @@ FROM (
 JOIN items i ON i.id = m.item_id
 CROSS JOIN (SELECT CAST(?3 AS TEXT) AS region, CAST(?4 AS INTEGER) AS user_id,
     CAST(?5 AS INTEGER) AS library, CAST(?6 AS INTEGER) AS collection_id,
-    CAST(?7 AS TEXT) AS media_type) p
-LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?8
-LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?9
+    CAST(?7 AS TEXT) AS media_type, CAST(?8 AS TEXT) AS platforms, CAST(?9 AS TEXT) AS genres) p
+LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?10
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?11
 LEFT JOIN library_items l ON l.user_id = p.user_id AND l.item_id = i.id
 WHERE (p.media_type = '' OR i.media_type = p.media_type)
+    AND (p.platforms = '' OR EXISTS (SELECT 1 FROM item_platforms ip JOIN items g ON g.id = ip.item_id
+        JOIN platforms pl ON pl.provider = g.provider AND pl.id = ip.platform
+        WHERE ip.item_id = i.id AND pl.name IN (SELECT value FROM json_each(p.platforms))))
+    AND (p.genres = '' OR EXISTS (SELECT 1 FROM item_genres ig WHERE ig.item_id = i.id
+        AND ig.lang IN (?10, ?11) AND ig.name IN (SELECT value FROM json_each(p.genres))))
     AND (p.library = 0 OR l.item_id IS NOT NULL)
     AND (p.collection_id = 0 OR EXISTS (SELECT 1 FROM collection_items c
         WHERE c.collection_id = p.collection_id AND c.user_id = p.user_id AND c.item_id = i.id))
 ORDER BY tracked DESC, m.exact DESC, m.prefix DESC, i.popularity DESC, i.id
-LIMIT ?10
+LIMIT ?12
 `
 
 type SearchItemsParams struct {
@@ -49,6 +54,8 @@ type SearchItemsParams struct {
 	Library      int64
 	CollectionID int64
 	MediaType    string
+	Platforms    string
+	Genres       string
 	Lang         string
 	InstanceLang string
 	Lim          int64
@@ -65,7 +72,7 @@ type SearchItemsRow struct {
 }
 
 // Ranks Library Items first, then an exact name, then a name prefix, then provider popularity.
-// library 1 limits to the user's Library; collection_id 0 means no Collection limit; an empty media_type means all.
+// library 1 limits to the user's Library; collection_id 0 means no Collection limit; an empty media_type means all; platforms and genres are JSON arrays of names, of which an Item needs one each; empty means all.
 func (q *Queries) SearchItems(ctx context.Context, arg SearchItemsParams) ([]SearchItemsRow, error) {
 	rows, err := q.db.QueryContext(ctx, searchItems,
 		arg.Term,
@@ -75,6 +82,8 @@ func (q *Queries) SearchItems(ctx context.Context, arg SearchItemsParams) ([]Sea
 		arg.Library,
 		arg.CollectionID,
 		arg.MediaType,
+		arg.Platforms,
+		arg.Genres,
 		arg.Lang,
 		arg.InstanceLang,
 		arg.Lim,

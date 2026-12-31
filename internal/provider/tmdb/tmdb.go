@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
@@ -40,6 +41,8 @@ type Client struct {
 	Now func() time.Time
 
 	once sync.Once
+	// genres caches genre names as map[int]string by media type and Language; the provider's lists hardly ever change.
+	genres sync.Map
 }
 
 func (c *Client) Name() string { return "tmdb" }
@@ -87,6 +90,49 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 	return nil
 }
 
+// listed is what only search and list entries carry: genres by ID, not by name.
+type listed struct {
+	GenreIDs []int `json:"genre_ids"`
+}
+
+func (l listed) genreNames(names map[int]string) []string {
+	var out []string
+	for _, id := range l.GenreIDs {
+		if n, ok := names[id]; ok {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// genreMap names the genres of a media type in lang. Without it Items only lack their genres, so a failure is logged and tried again next time.
+func (c *Client) genreMap(ctx context.Context, mediaType, lang string) map[int]string {
+	key := [2]string{mediaType, lang}
+	if names, ok := c.genres.Load(key); ok {
+		return names.(map[int]string)
+	}
+	path := "/3/genre/movie/list"
+	if mediaType == provider.Series {
+		path = "/3/genre/tv/list"
+	}
+	var res struct {
+		Genres []struct {
+			ID   int    `json:"id"`
+			Name string `json:"name"`
+		} `json:"genres"`
+	}
+	if err := c.get(ctx, path, url.Values{"language": {lang}}, &res); err != nil {
+		slog.Warn("tmdb genres", "type", mediaType, "lang", lang, "err", err)
+		return nil
+	}
+	names := map[int]string{}
+	for _, g := range res.Genres {
+		names[g.ID] = g.Name
+	}
+	c.genres.Store(key, names)
+	return names
+}
+
 type movie struct {
 	ID            int     `json:"id"`
 	Title         string  `json:"title"`
@@ -106,6 +152,7 @@ type movie struct {
 	Similar struct {
 		Results []movie `json:"results"`
 	} `json:"similar"`
+	listed
 	extras
 }
 
@@ -151,11 +198,15 @@ func (c *Client) Search(ctx context.Context, query, lang string) ([]provider.Ite
 		case "movie":
 			var m movie
 			err = json.Unmarshal(raw, &m)
-			items = append(items, m.item())
+			it := m.item()
+			it.Genres = m.genreNames(c.genreMap(ctx, provider.Movie, lang))
+			items = append(items, it)
 		case "tv":
 			var s series
 			err = json.Unmarshal(raw, &s)
-			items = append(items, s.item())
+			it := s.item()
+			it.Genres = s.genreNames(c.genreMap(ctx, provider.Series, lang))
+			items = append(items, it)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("tmdb search: decode: %w", err)
@@ -239,14 +290,17 @@ func (c *Client) List(ctx context.Context, list, mediaType, lang string) ([]prov
 	if mediaType == provider.Series {
 		fetch = listItems[series]
 	}
-	items, err := fetch(ctx, c, path, query)
+	items, err := fetch(ctx, c, path, query, c.genreMap(ctx, mediaType, lang))
 	if list == "upcoming" {
 		items = slices.DeleteFunc(items, func(it provider.Item) bool { return it.Cover == "" || it.Popularity < minUpcomingPopularity })
 	}
 	return items, err
 }
 
-func listItems[T interface{ item() provider.Item }](ctx context.Context, c *Client, path string, query url.Values) ([]provider.Item, error) {
+func listItems[T interface {
+	item() provider.Item
+	genreNames(map[int]string) []string
+}](ctx context.Context, c *Client, path string, query url.Values, genres map[int]string) ([]provider.Item, error) {
 	var items []provider.Item
 	// Entries can move to the next page between two requests.
 	seen := map[string]bool{}
@@ -262,6 +316,7 @@ func listItems[T interface{ item() provider.Item }](ctx context.Context, c *Clie
 		for _, r := range res.Results {
 			if it := r.item(); !seen[it.ProviderID] {
 				seen[it.ProviderID] = true
+				it.Genres = r.genreNames(genres)
 				items = append(items, it)
 			}
 		}

@@ -11,32 +11,71 @@ import (
 	"strings"
 )
 
+const addItemGenre = `-- name: AddItemGenre :exec
+INSERT INTO item_genres (item_id, lang, name, position) VALUES (?, ?, ?, ?)
+ON CONFLICT DO NOTHING
+`
+
+type AddItemGenreParams struct {
+	ItemID   int64
+	Lang     string
+	Name     string
+	Position int64
+}
+
+func (q *Queries) AddItemGenre(ctx context.Context, arg AddItemGenreParams) error {
+	_, err := q.db.ExecContext(ctx, addItemGenre,
+		arg.ItemID,
+		arg.Lang,
+		arg.Name,
+		arg.Position,
+	)
+	return err
+}
+
+const deleteItemGenres = `-- name: DeleteItemGenres :exec
+DELETE FROM item_genres WHERE item_id = ? AND lang = ?
+`
+
+type DeleteItemGenresParams struct {
+	ItemID int64
+	Lang   string
+}
+
+func (q *Queries) DeleteItemGenres(ctx context.Context, arg DeleteItemGenresParams) error {
+	_, err := q.db.ExecContext(ctx, deleteItemGenres, arg.ItemID, arg.Lang)
+	return err
+}
+
 const getItem = `-- name: GetItem :one
 
 SELECT i.id, i.media_type, i.depth, i.cover, i.original_name,
     CAST(COALESCE(NULLIF(t.name, ''), NULLIF(f.name, ''), i.original_name) AS TEXT) AS name,
     CAST(COALESCE(NULLIF(t.summary, ''), f.summary, '') AS TEXT) AS summary,
     CAST(COALESCE(NULLIF(t.tagline, ''), f.tagline, '') AS TEXT) AS tagline,
-    CAST(COALESCE(NULLIF(t.genres, '[]'), f.genres, '[]') AS TEXT) AS genres,
+    CAST((SELECT json_group_array(g.name) FROM (SELECT ig.name FROM item_genres ig WHERE ig.item_id = i.id
+        AND ig.lang = CASE WHEN EXISTS (SELECT 1 FROM item_genres o WHERE o.item_id = i.id AND o.lang = ?1)
+            THEN ?1 ELSE ?2 END
+        ORDER BY ig.position) g) AS TEXT) AS genres,
     CAST(COALESCE(NULLIF(t.keywords, '[]'), f.keywords, '[]') AS TEXT) AS keywords,
     i.details,
     CAST(COALESCE((SELECT r.date FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
         ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_date, '') AS TEXT) AS primary_date,
     CAST(COALESCE((SELECT r.precision FROM releases r WHERE r.item_id = i.id AND r.date IS NOT NULL
         ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_precision) AS TEXT) AS primary_precision,
-    EXISTS (SELECT 1 FROM library_items l WHERE l.user_id = ?1 AND l.item_id = i.id) AS tracked
+    EXISTS (SELECT 1 FROM library_items l WHERE l.user_id = ?3 AND l.item_id = i.id) AS tracked
 FROM items i
-CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region) p
-LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?3
-LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?4
+CROSS JOIN (SELECT CAST(?4 AS TEXT) AS region) p
+LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?1
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?2
 WHERE i.id = ?5
 `
 
 type GetItemParams struct {
-	UserID       int64
-	Region       string
 	Lang         string
 	InstanceLang string
+	UserID       int64
+	Region       string
 	ID           int64
 }
 
@@ -61,10 +100,10 @@ type GetItemRow struct {
 // The Primary release date is the earliest dated Release in the Region, else the earliest anywhere, else the shallow date.
 func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (GetItemRow, error) {
 	row := q.db.QueryRowContext(ctx, getItem,
-		arg.UserID,
-		arg.Region,
 		arg.Lang,
 		arg.InstanceLang,
+		arg.UserID,
+		arg.Region,
 		arg.ID,
 	)
 	var i GetItemRow
@@ -142,15 +181,22 @@ SELECT i.id, i.media_type, i.cover,
         ORDER BY r.country IS NOT p.region, r.date LIMIT 1), i.shallow_precision) AS TEXT) AS primary_precision,
     EXISTS (SELECT 1 FROM library_items l WHERE l.user_id = ?1 AND l.item_id = i.id) AS tracked
 FROM items i
-CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region) p
-LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?3
-LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?4
-WHERE i.id IN (/*SLICE:ids*/?)
+CROSS JOIN (SELECT CAST(?2 AS TEXT) AS region, CAST(?3 AS TEXT) AS platforms, CAST(?4 AS TEXT) AS genres) p
+LEFT JOIN item_texts t ON t.item_id = i.id AND t.lang = ?5
+LEFT JOIN item_texts f ON f.item_id = i.id AND f.lang = ?6
+WHERE (p.platforms = '' OR EXISTS (SELECT 1 FROM item_platforms ip JOIN items g ON g.id = ip.item_id
+        JOIN platforms pl ON pl.provider = g.provider AND pl.id = ip.platform
+        WHERE ip.item_id = i.id AND pl.name IN (SELECT value FROM json_each(p.platforms))))
+    AND (p.genres = '' OR EXISTS (SELECT 1 FROM item_genres ig WHERE ig.item_id = i.id
+        AND ig.lang IN (?5, ?6) AND ig.name IN (SELECT value FROM json_each(p.genres))))
+    AND i.id IN (/*SLICE:ids*/?)
 `
 
 type ListItemSummariesParams struct {
 	UserID       int64
 	Region       string
+	Platforms    string
+	Genres       string
 	Lang         string
 	InstanceLang string
 	Ids          []int64
@@ -166,11 +212,14 @@ type ListItemSummariesRow struct {
 	Tracked          int64
 }
 
+// platforms and genres are JSON arrays of names, of which an Item needs one each; empty means all.
 func (q *Queries) ListItemSummaries(ctx context.Context, arg ListItemSummariesParams) ([]ListItemSummariesRow, error) {
 	query := listItemSummaries
 	var queryParams []interface{}
 	queryParams = append(queryParams, arg.UserID)
 	queryParams = append(queryParams, arg.Region)
+	queryParams = append(queryParams, arg.Platforms)
+	queryParams = append(queryParams, arg.Genres)
 	queryParams = append(queryParams, arg.Lang)
 	queryParams = append(queryParams, arg.InstanceLang)
 	if len(arg.Ids) > 0 {
@@ -352,9 +401,9 @@ func (q *Queries) UpsertItemName(ctx context.Context, arg UpsertItemNameParams) 
 }
 
 const upsertItemText = `-- name: UpsertItemText :exec
-INSERT INTO item_texts (item_id, lang, name, summary, tagline, genres, keywords) VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO item_texts (item_id, lang, name, summary, tagline, keywords) VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT (item_id, lang) DO UPDATE SET
-    name = excluded.name, summary = excluded.summary, tagline = excluded.tagline, genres = excluded.genres, keywords = excluded.keywords
+    name = excluded.name, summary = excluded.summary, tagline = excluded.tagline, keywords = excluded.keywords
 `
 
 type UpsertItemTextParams struct {
@@ -363,7 +412,6 @@ type UpsertItemTextParams struct {
 	Name     string
 	Summary  string
 	Tagline  string
-	Genres   string
 	Keywords string
 }
 
@@ -374,7 +422,6 @@ func (q *Queries) UpsertItemText(ctx context.Context, arg UpsertItemTextParams) 
 		arg.Name,
 		arg.Summary,
 		arg.Tagline,
-		arg.Genres,
 		arg.Keywords,
 	)
 	return err

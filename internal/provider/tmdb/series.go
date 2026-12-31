@@ -49,6 +49,7 @@ type series struct {
 	Similar struct {
 		Results []series `json:"results"`
 	} `json:"similar"`
+	listed
 	extras
 }
 

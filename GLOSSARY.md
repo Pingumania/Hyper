@@ -23,6 +23,10 @@ An Item known only from a list (search, Discover, related): name, cover, year, M
 A provider's upcoming, popular or trending list of one Media type, stored as Shallow Items and refreshed by the worker every 6 hours.
 _Avoid_: Feed, chart
 
+**Platform**:
+What a game runs on, such as Windows or PlayStation 5. Movies and series have none.
+_Avoid_: Console, system, device
+
 ## Library
 
 **Track**:

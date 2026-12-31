@@ -176,8 +176,15 @@ FROM (
     LEFT JOIN collection_items c ON c.collection_id = p.collection_id AND c.item_id = l.item_id
     WHERE l.user_id = ?5 AND (p.collection_id = 0 OR c.item_id IS NOT NULL)
 ) x
-CROSS JOIN (SELECT CAST(?6 AS TEXT) AS today, CAST(?7 AS TEXT) AS list, CAST(?8 AS TEXT) AS media_type) q
-WHERE (q.media_type = '' OR x.media_type = q.media_type) AND (q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
+CROSS JOIN (SELECT CAST(?6 AS TEXT) AS today, CAST(?7 AS TEXT) AS list, CAST(?8 AS TEXT) AS media_type,
+    CAST(?9 AS TEXT) AS platforms, CAST(?10 AS TEXT) AS genres) q
+WHERE (q.media_type = '' OR x.media_type = q.media_type)
+    AND (q.platforms = '' OR EXISTS (SELECT 1 FROM item_platforms ip JOIN items g ON g.id = ip.item_id
+        JOIN platforms pl ON pl.provider = g.provider AND pl.id = ip.platform
+        WHERE ip.item_id = x.id AND pl.name IN (SELECT value FROM json_each(q.platforms))))
+    AND (q.genres = '' OR EXISTS (SELECT 1 FROM item_genres ig WHERE ig.item_id = x.id
+        AND ig.lang IN (?3, ?4) AND ig.name IN (SELECT value FROM json_each(q.genres))))
+    AND (q.list = '' OR (q.list = 'released') = (x.media_type <> 'series' AND x.primary_date <> '' AND CASE x.primary_precision
         WHEN 'day' THEN x.primary_date
         WHEN 'month' THEN date(x.primary_date, 'start of month', '+1 month', '-1 day')
         WHEN 'quarter' THEN date(x.primary_date, 'start of month', '+3 months', '-1 day')
@@ -188,7 +195,7 @@ ORDER BY
     CASE q.list WHEN 'upcoming' THEN x.primary_date END,
     CASE q.list WHEN 'released' THEN x.primary_date END DESC,
     x.added_at DESC, x.id
-LIMIT ?10 OFFSET ?9
+LIMIT ?12 OFFSET ?11
 `
 
 type ListLibraryPageParams struct {
@@ -200,6 +207,8 @@ type ListLibraryPageParams struct {
 	Today        string
 	List         string
 	MediaType    string
+	Platforms    string
+	Genres       string
 	Off          int64
 	Lim          int64
 }
@@ -216,7 +225,7 @@ type ListLibraryPageRow struct {
 }
 
 // An Item is Released once the last day its Primary release date can mean has passed; a series never is.
-// list is empty (all), 'upcoming' or 'released'; an empty media_type means all; collection_id 0 means the whole Library.
+// list is empty (all), 'upcoming' or 'released'; an empty media_type means all; platforms and genres are JSON arrays of names, of which an Item needs one each; empty means all; collection_id 0 means the whole Library.
 func (q *Queries) ListLibraryPage(ctx context.Context, arg ListLibraryPageParams) ([]ListLibraryPageRow, error) {
 	rows, err := q.db.QueryContext(ctx, listLibraryPage,
 		arg.Region,
@@ -227,6 +236,8 @@ func (q *Queries) ListLibraryPage(ctx context.Context, arg ListLibraryPageParams
 		arg.Today,
 		arg.List,
 		arg.MediaType,
+		arg.Platforms,
+		arg.Genres,
 		arg.Off,
 		arg.Lim,
 	)

@@ -139,3 +139,71 @@ func TestGameReleaseKeyIsThePlatformIDNotItsName(t *testing.T) {
 	}
 	assertEvents(t, ics(t, a, feed), `fake:77:6:europe@hyper 20260621 Keyed (Windows\, europe)`)
 }
+
+func TestItemsAreFilteredByPlatformAndGenre(t *testing.T) {
+	a := apptest.New(t) // today is 2026-06-01
+	c := a.LoginAdmin(t)
+	pc, ps5 := provider.Platform{ID: "6", Name: "PC"}, provider.Platform{ID: "167", Name: "PlayStation 5"}
+	game := func(id, name, genre string, platforms ...provider.Platform) provider.Item {
+		it := dated(id, name, provider.Game, "2027-01-01", provider.Day)
+		it.Genres, it.Platforms = []string{genre}, platforms
+		return it
+	}
+	a.Provider.Add(game("game/2", "Quest Two", "Shooter", pc, ps5), game("game/3", "Quest Three", "Puzzle", ps5))
+	a.Provider.SetList("popular", provider.Game, "game/3", "game/2")
+	runWorker(t, a)
+	// The tracked game names its platform only through its Release.
+	tracked := game("game/1", "Quest One", "Puzzle")
+	tracked.Releases = []provider.Release{{Platform: "6", PlatformName: "PC", Region: "worldwide", Date: "2027-01-01", Precision: provider.Day}}
+	trackOne(t, a, c, tracked)
+
+	for query, want := range map[string]string{
+		"": "Quest Three;Quest Two;", "&platform=PC": "Quest Two;", "&platform=PC&platform=PlayStation+5": "Quest Three;Quest Two;",
+		"&genre=Puzzle": "Quest Three;", "&genre=Puzzle&genre=Shooter": "Quest Three;Quest Two;", "&platform=PC&genre=Puzzle": "", "&platform=Amiga": "",
+	} {
+		if got := discoverNames(t, a, c, "list=popular&type=game"+query); got != want {
+			t.Errorf("discover %s: got %q, want %q", query, got, want)
+		}
+	}
+	for query, want := range map[string]string{"platform=PC&genre=Puzzle": "[Quest One]", "platform=PlayStation+5": "[]", "genre=Shooter": "[]"} {
+		if got := names(items(t, a, c, "/api/library?type=game&"+query)); got != want {
+			t.Errorf("library %s: got %s, want %s", query, got, want)
+		}
+	}
+	// Found only by the provider step of the search, on and off the filters.
+	a.Provider.Add(game("game/4", "Quest Four", "Puzzle", pc), game("game/5", "Quest Five", "Shooter", ps5))
+	for query, want := range map[string]int{"&platform=PC": 3, "&platform=PlayStation+5": 3, "&platform=PC&scope=library": 1, "&genre=Puzzle": 3, "&genre=Puzzle&platform=PC": 2} {
+		if got := decode[[]httpapi.ItemSummary](t, a.Do(t, "GET", "/api/search?q=quest"+query, nil, c)); len(got) != want {
+			t.Errorf("search %s: got %+v, want %d Items", query, got, want)
+		}
+	}
+}
+
+func TestFiltersAreThoseOfTheListedItems(t *testing.T) {
+	a := apptest.New(t)
+	c := a.LoginAdmin(t)
+	game := dated("game/1", "Quest", provider.Game, "2027-01-01", provider.Day)
+	game.Genres, game.Platforms = []string{"Puzzle"}, []provider.Platform{{ID: "6", Name: "PC"}}
+	drama, both := dated("movie/1", "Sad", provider.Movie, "2027-01-01", provider.Day), dated("movie/2", "Sad and Loud", provider.Movie, "2027-01-01", provider.Day)
+	drama.Genres, both.Genres = []string{"Drama"}, []string{"Action", "Drama"}
+	a.Provider.Add(drama, both)
+	a.Provider.SetList("popular", provider.Movie, "movie/1", "movie/2")
+	runWorker(t, a)
+	trackOne(t, a, c, game)
+
+	for query, want := range map[string]httpapi.Filters{
+		"scope=library":             {Platforms: []string{"PC"}, Genres: []string{"Puzzle"}},
+		"scope=library&type=movie":  {Platforms: []string{}, Genres: []string{}},
+		"scope=discover&type=movie": {Platforms: []string{}, Genres: []string{"Drama", "Action"}},
+		"scope=discover&type=game":  {Platforms: []string{}, Genres: []string{}},
+	} {
+		if got := decode[httpapi.Filters](t, a.Do(t, "GET", "/api/filters?"+query, nil, c)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: got %+v, want %+v", query, got, want)
+		}
+	}
+	for _, query := range []string{"", "scope=everywhere", "scope=library&type=book"} {
+		if res := a.Do(t, "GET", "/api/filters?"+query, nil, c); res.Code != http.StatusBadRequest {
+			t.Errorf("%q: status %d", query, res.Code)
+		}
+	}
+}

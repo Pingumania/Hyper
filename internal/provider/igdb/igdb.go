@@ -131,18 +131,36 @@ type game struct {
 	TotalRatingCount float64           `json:"total_rating_count"`
 	Cover            expanded[image]   `json:"cover"`
 	ReleaseDates     list[releaseDate] `json:"release_dates"`
+	Genres           list[named]       `json:"genres"`
+	Platforms        list[struct {
+		ID   int    `json:"id"`
+		Name string `json:"name"`
+	}] `json:"platforms"`
 }
 
+// item builds the Item without its Releases; it gives rels IGDB's own platform names where the game lists them.
 func (g game) item(rels []provider.Release) provider.Item {
 	it := provider.Item{
 		ProviderID: strconv.Itoa(g.ID), MediaType: provider.Game,
 		Name: g.Name, OriginalName: g.Name, Summary: g.Summary,
-		Precision: provider.TBA, Popularity: g.Hypes + g.TotalRatingCount,
+		Precision: provider.TBA, Popularity: g.Hypes + g.TotalRatingCount, Genres: names(g.Genres),
 	}
 	if g.Cover.Ok && g.Cover.V.ImageID != "" {
 		it.Cover = g.Cover.V.url("1080p")
 	}
-	for _, r := range rels {
+	platforms := map[string]string{}
+	for _, p := range g.Platforms {
+		id := strconv.Itoa(p.ID)
+		platforms[id] = p.Name
+		it.Platforms = append(it.Platforms, provider.Platform{ID: id, Name: p.Name})
+	}
+	for i, r := range rels {
+		if name, ok := platforms[r.Platform]; ok {
+			rels[i].PlatformName = name
+		} else {
+			platforms[r.Platform] = r.PlatformName
+			it.Platforms = append(it.Platforms, provider.Platform{ID: r.Platform, Name: r.PlatformName})
+		}
 		if r.Date != "" && (it.Date == "" || r.Date < it.Date) {
 			it.Date, it.Precision = r.Date, r.Precision
 		}
@@ -196,7 +214,7 @@ func (c *Client) Fetch(ctx context.Context, providerID, lang string) (provider.I
 	rels := releases(rds)
 	it := g.item(rels)
 	it.Releases = rels
-	it.Genres, it.Keywords = names(g.Genres), names(g.Keywords)
+	it.Keywords = names(g.Keywords)
 	it.Details = g.details()
 	it.Details.TimeToBeat = ttb
 	it.Related = g.related()

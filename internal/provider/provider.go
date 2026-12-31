@@ -76,8 +76,11 @@ type Item struct {
 	OriginalLang string
 	Summary      string
 	Tagline      string
-	Genres       []string
-	Keywords     []string
+	// Genres are known for most shallow Items too.
+	Genres   []string
+	Keywords []string
+	// Platforms are a game's platforms, known for shallow Items too.
+	Platforms []Platform
 	// Cover is an absolute image URL, empty when the provider has none.
 	Cover string
 	// Date and Precision are the provider's own headline date, used until Releases are fetched; Date is empty when unknown.
@@ -94,6 +97,12 @@ type Item struct {
 	Details  Details
 	// Related are shallow Items linked to this one, in display order.
 	Related []Related
+}
+
+// Platform is a game platform: the provider's stable ID and the display name.
+type Platform struct {
+	ID   string
+	Name string
 }
 
 // Relations of a Related Item.

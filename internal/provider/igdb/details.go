@@ -59,7 +59,6 @@ func (i image) url(size string) string { return imageURL + "t_" + size + "/" + i
 
 type gameDetails struct {
 	game
-	Genres             list[named] `json:"genres"`
 	Themes             list[named] `json:"themes"`
 	Keywords           list[named] `json:"keywords"`
 	GameModes          list[named] `json:"game_modes"`
@@ -122,7 +121,7 @@ type gameDetails struct {
 }
 
 // relatedFields are what a related game needs to be stored shallow.
-var relatedFields = "name,cover.image_id,hypes,total_rating_count,release_dates." + strings.ReplaceAll(releaseFields, ",", ",release_dates.")
+var relatedFields = "name,cover.image_id,hypes,total_rating_count,platforms.name,genres.name,release_dates." + strings.ReplaceAll(releaseFields, ",", ",release_dates.")
 
 func expand(prefix, fields string) string {
 	return prefix + "." + strings.ReplaceAll(fields, ",", ","+prefix+".")
@@ -130,7 +129,7 @@ func expand(prefix, fields string) string {
 
 // detailFields expands the references a full fetch shows, on top of fields *.
 var detailFields = strings.Join([]string{
-	"cover.image_id", "genres.name", "themes.name", "keywords.name", "game_modes.name", "player_perspectives.name", "game_engines.name",
+	"cover.image_id", "platforms.name", "genres.name", "themes.name", "keywords.name", "game_modes.name", "player_perspectives.name", "game_engines.name",
 	"multiplayer_modes.*", "language_supports.language.name", "involved_companies.company.name", "involved_companies.developer", "involved_companies.publisher",
 	"videos.name", "videos.video_id", "screenshots.image_id", "artworks.image_id",
 	"age_ratings.organization.name", "age_ratings.rating_category.rating", "websites.url", "websites.type.type",
