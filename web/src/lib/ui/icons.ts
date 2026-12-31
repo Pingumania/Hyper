@@ -1,6 +1,7 @@
 // Duotone glyphs on a 24 px grid: the <svg> strokes and fills with currentColor at 28%; open lines set fill="none".
 const line = (d: string) => `<path d="${d}" fill="none"/>`;
 const ticket = '<path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/>';
+const sidebar = '<path d="M9 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3z"/>' + line('M9 4h9a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H9');
 const calendar = '<rect x="3" y="5" width="18" height="16" rx="3"/>';
 
 export const icons = {
@@ -46,6 +47,8 @@ export const icons = {
 	prev: line('m15 6-6 6 6 6'),
 	next: line('m9 6 6 6-6 6'),
 	sync: line('M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5L20 15M20 20v-5h-5'),
+	collapse: sidebar + line('m16.5 9-3 3 3 3'),
+	expand: sidebar + line('m13.5 9 3 3-3 3'),
 	copy: '<rect x="8" y="8" width="12" height="12" rx="2"/>' + line('M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'),
 	feed: line('M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14') + '<circle cx="6" cy="18" r="1.5"/>',
 	image: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/>' + line('m21 16-5-5-8 8'),
